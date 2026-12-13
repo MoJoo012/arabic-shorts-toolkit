@@ -1,5 +1,10 @@
 # Arabic Shorts Toolkit
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
+
 Open-source Python CLI for Arabic YouTube Shorts creators: generate a
 publishing package (title, description, relevant hashtags for Egypt / Arab /
 world audiences, tags, pinned comment) and check a video file against Shorts
@@ -48,3 +53,11 @@ python -m pytest tests/   # or: python -m unittest discover -s tests
 ## License
 
 MIT — see [LICENSE](LICENSE). Contributions welcome via issues and PRs.
+
+## Example output
+
+See [examples/example-package.md](examples/example-package.md) for a full generated package.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) — good first issues are labeled `good first issue`.
