@@ -32,8 +32,15 @@ No third-party Python dependencies. Python 3.10+.
 python -m arabic_shorts.cli package "٤ حيل بسيطة ستدهشك" --category hacks \
   --hook "الأخيرة هي الأقوى!" --question "أي حيلة ستجرّبها أولًا؟"
 
+# machine-readable output, e.g. to pipe into other tools
+python -m arabic_shorts.cli package "٤ حيل بسيطة ستدهشك" --category hacks --json
+
 python -m arabic_shorts.cli check my-short.mp4
 ```
+
+`--json` prints the package as a JSON object with `title`, `description`,
+`hashtags`, `tags` and `pinned_comment`. Hashtags are listed without the leading
+`#` that the Markdown output adds. Without `--json` the output is Markdown.
 
 Categories: `hacks`, `comedy`, `kids`, `football`, `islamic`, `general`.
 
