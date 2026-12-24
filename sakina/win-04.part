@@ -8800,6 +8800,287 @@ tjHtml=function(text){
 };
 })();
 
+/* ===== سَكينة 13.19: المظاهر دقيقة + مظهر صفحة المصحف متزامن =====
+   ملاحظة ديكو 2026-12-25: كل المظاهر تغييرها دقيق واحترافي
+   بالواجهة ككل ويظهر كل الكلام حرفيًا دون أخطاء، وصفحات المصحف
+   بالواجهة الجديدة عند تغيير مظهر الصفحة نفسه لا تتغير بتزامن.
+   السبب: قاعدة الواجهة الجديدة كانت تفرض خلفية المصحف الرمادية
+   بـ!important على كل صفحة فتلغي اختيار الخلفية (كريمي/أبيض/
+   ليلي/أخضر/ورقي) في العادي والموسع معًا. الآن الخلفية المختارة
+   تُطبق فورًا وبتزامن على كل صفحات المصحف في كل الأقسام
+   والواجهتين (عادي وموسع وتسميع وحفظ)، وكل قوائم اختيارها
+   ورقائق الإعدادات متزامنة، والافتراضي يبقى رمادي صورة ديكو.
+   وتباين المظاهر الخمسة أُصلح في الواجهتين: أزرار ووسوم وبطاقة
+   البودكاست/الفيديوهات وبوصلة القبلة وشريط اسم السورة وأسماء
+   الله، فلا كلام فاتح على فاتح ولا داكن على داكن. */
+(function(){
+"use strict";
+const style=document.createElement("style");
+style.textContent=`
+/* ===== مظهر صفحة المصحف: الخلفية المختارة تحكم كل الصفحات ===== */
+.mushaf[data-r17-bg="cream"],.r17-frame[data-r17-bg="cream"]{
+ --qbg:linear-gradient(180deg,#e9e5da,#d9d4c8);--qink:#14120e;
+ --qstrip-bg:#efe9d8;--qstrip-ink:#5c4712;--qborder:#b7ad96;--qorn:#8a6d1f}
+.mushaf[data-r17-bg="white"],.r17-frame[data-r17-bg="white"]{
+ --qbg:linear-gradient(180deg,#ffffff,#f4f4ef);--qink:#161616;
+ --qstrip-bg:#f1efe7;--qstrip-ink:#5c4712;--qborder:#cfc9b8;--qorn:#8a6d1f}
+.mushaf[data-r17-bg="green"],.r17-frame[data-r17-bg="green"]{
+ --qbg:linear-gradient(180deg,#f2fbf5,#dcefe0);--qink:#12241a;
+ --qstrip-bg:#e2f0e4;--qstrip-ink:#27543a;--qborder:#a9cbb2;--qorn:#2b6b45}
+.mushaf[data-r17-bg="sepia"],.r17-frame[data-r17-bg="sepia"]{
+ --qbg:linear-gradient(180deg,#f7ecd4,#eed9ae);--qink:#2b1f0e;
+ --qstrip-bg:#f3e3bd;--qstrip-ink:#6b4d16;--qborder:#cdb27e;--qorn:#8a6414}
+.mushaf[data-r17-bg="night"],.r17-frame[data-r17-bg="night"]{
+ --qbg:linear-gradient(180deg,#16283f,#0d1b2c 58%,#0a1626);--qink:#f2f6fa;
+ --qstrip-bg:linear-gradient(180deg,#1d3552,#142740);--qstrip-ink:#ffe9a8;
+ --qborder:#c9a45c;--qorn:#f2c14e}
+#page .mushaf[data-r17-bg],#page .r17-frame[data-r17-bg],
+.fs-overlay .mushaf[data-r17-bg],.fs-overlay .r17-frame[data-r17-bg],
+#fsReader .mushaf[data-r17-bg],#fsReader .r17-frame[data-r17-bg]{
+ background:var(--qbg)!important;color:var(--qink)!important;
+ border:1.5px solid var(--qborder)!important;border-radius:18px!important}
+#page .mushaf[data-r17-bg] .ayah,#page .r17-frame[data-r17-bg] .ayah,
+.fs-overlay .mushaf[data-r17-bg] .ayah,.fs-overlay .r17-frame[data-r17-bg] .ayah,
+#fsReader .mushaf[data-r17-bg] .ayah,#fsReader .r17-frame[data-r17-bg] .ayah{
+ color:var(--qink)!important}
+#page .mushaf[data-r17-bg] .basmala,#page .r17-frame[data-r17-bg] .r17-basmala,
+.fs-overlay .r17-frame[data-r17-bg] .r17-basmala,
+#fsReader .r17-frame[data-r17-bg] .r17-basmala{color:var(--qink)!important}
+.mushaf[data-r17-bg="night"] .basmala,.r17-frame[data-r17-bg="night"] .r17-basmala{
+ color:#ffe9a8!important}
+#page .r17-frame[data-r17-bg] .r17-strip,#page .r17-frame[data-r17-bg] .r17-foot,
+#fsReader .r17-frame[data-r17-bg] .r17-strip,
+#fsReader .r17-frame[data-r17-bg] .r17-foot{color:var(--qstrip-ink)!important}
+#page .r17-frame[data-r17-bg] .r17-strip span,
+#fsReader .r17-frame[data-r17-bg] .r17-strip span{
+ background:var(--qstrip-bg)!important;color:var(--qstrip-ink)!important;
+ border-color:var(--qborder)!important}
+.r17-frame[data-r17-bg]::before,.r17-frame[data-r17-bg]::after{
+ color:var(--qorn)!important;background:transparent!important}
+.mushaf[data-r17-bg] .ayah.sel,.r17-frame[data-r17-bg] .ayah.sel{
+ background:rgba(217,164,65,.34)!important;border-radius:10px}
+.mushaf[data-r17-bg="night"] .ayah.sel,.r17-frame[data-r17-bg="night"] .ayah.sel{
+ background:rgba(242,193,78,.3)!important}
+/* شريط اسم السورة: داكن دائمًا وكلامه كريمي واضح، ويتزامن لونه
+   مع مظهر الواجهة الحالي في الواجهتين */
+#page .r17-band,.fs-overlay .r17-band,#fsReader .r17-band{
+ background:linear-gradient(90deg,#06302a,#0b5c46 50%,#06302a)!important;
+ color:#fff8dc!important}
+html[data-theme="layl"] #page .r17-band,html[data-theme="layl"] #fsReader .r17-band{
+ background:linear-gradient(90deg,#0a1f38,#17456e 50%,#0a1f38)!important}
+html[data-theme="ramadan"] #page .r17-band,html[data-theme="ramadan"] #fsReader .r17-band{
+ background:linear-gradient(90deg,#2a1450,#4c2a86 50%,#2a1450)!important}
+html[data-theme="eid"] #page .r17-band,html[data-theme="eid"] #fsReader .r17-band{
+ background:linear-gradient(90deg,#04382a,#0a6b4c 50%,#04382a)!important}
+html[data-theme="sahra"] #page .r17-band,html[data-theme="sahra"] #fsReader .r17-band{
+ background:linear-gradient(90deg,#3d2410,#6e4517 50%,#3d2410)!important}
+html.mihrab #page .r17-band,html.mihrab #fsReader .r17-band{
+ background:linear-gradient(90deg,var(--mh-bg),
+  color-mix(in srgb,var(--mh-accent) 52%,#000) 50%,var(--mh-bg))!important;
+ color:#fff8e8!important;border:1px solid var(--mh-line)!important}
+
+/* ===== تباين المظاهر: الواجهة القديمة ===== */
+html:not(.mihrab) .btn:not(.ghost):not(.gold),
+html:not(.mihrab) .chip.on{
+ background:linear-gradient(135deg,#0a6b52,#07503c)!important;color:#fff!important;
+ border-color:#07503c!important}
+html:not(.mihrab)[data-theme="ramadan"] .btn:not(.ghost):not(.gold),
+html:not(.mihrab)[data-theme="ramadan"] .chip.on{
+ background:linear-gradient(135deg,#5b3ea8,#402a7d)!important;border-color:#402a7d!important}
+html:not(.mihrab)[data-theme="sahra"] .btn:not(.ghost):not(.gold),
+html:not(.mihrab)[data-theme="sahra"] .chip.on{
+ background:linear-gradient(135deg,#7a5320,#5c3d14)!important;border-color:#5c3d14!important}
+html:not(.mihrab)[data-theme="layl"] .chip.on{
+ background:linear-gradient(135deg,#1d4e79,#14365a)!important;color:#fff!important;
+ border-color:#14365a!important}
+html:not(.mihrab) .card .tag,html:not(.mihrab) .tile .tag,
+html:not(.mihrab) .library-item .tag,html:not(.mihrab) .modal .box .tag,
+html:not(.mihrab) .zikr .tag,html:not(.mihrab) .surah .tag,
+html:not(.mihrab) .quizopt .tag,html:not(.mihrab) .rd-tools .tag{
+ color:#0a6b52!important}
+html:not(.mihrab)[data-theme="ramadan"] .card .tag,
+html:not(.mihrab)[data-theme="ramadan"] .library-item .tag,
+html:not(.mihrab)[data-theme="ramadan"] .modal .box .tag{color:#5b3ea8!important}
+html:not(.mihrab)[data-theme="sahra"] .card .tag,
+html:not(.mihrab)[data-theme="sahra"] .library-item .tag,
+html:not(.mihrab)[data-theme="sahra"] .modal .box .tag{color:#7a5320!important}
+html:not(.mihrab)[data-theme="layl"] .card .tag,
+html:not(.mihrab)[data-theme="layl"] .library-item .tag{color:#7fe3c3!important}
+html:not(.mihrab)[data-theme="sahra"]{--teal:#7a5320}
+.countbtn{color:#241703!important}
+
+/* بطاقة البودكاست/الفيديوهات: تدرج داكن حتى آخره فالكلام الأبيض
+   واضح على كل جزء منه في كل المظاهر والواجهتين */
+#page>section[style*="#0b3b4f"]{
+ background:linear-gradient(135deg,#07293a,#0d5c48 60%,#7a5410)!important;color:#fff!important}
+#page>section[style*="#3b1440"]{
+ background:linear-gradient(135deg,#2a0e30,#6e2140 60%,#7a5410)!important;color:#fff!important}
+#page>section[style*="#0b3b4f"] h2,#page>section[style*="#3b1440"] h2{
+ color:#ffe9a8!important}
+
+/* بوصلة القبلة وجهها فاتح دائمًا فكلامها داكن دائمًا */
+#page .compass{color:#17313d!important}
+#page .compass .mut,html.mihrab #page .compass .mut,
+html[data-theme="layl"] #page .compass .mut{color:#3d4f57!important}
+#page .compass .center{color:#17313d!important}
+
+/* ===== تباين المظاهر: الواجهة الجديدة ===== */
+html.mihrab #page .card b[style*="9a6d14"],
+html.mihrab #page .tile b[style*="9a6d14"],
+html.mihrab #page .library-item b[style*="9a6d14"]{color:var(--mh-gold2)!important}
+html.mihrab select option{background:var(--mh-panel);color:var(--mh-ink)}
+html.mihrab input[type="range"],html.mihrab input[type="checkbox"],
+html.mihrab input[type="radio"]{accent-color:var(--mh-gold)}
+html:not(.mihrab) input[type="range"],html:not(.mihrab) input[type="checkbox"],
+html:not(.mihrab) input[type="radio"]{accent-color:var(--teal)}
+html.mihrab ::selection{background:var(--mh-gold);color:#1a1204}
+html.mihrab #page :focus-visible,html.mihrab .modal :focus-visible,
+html.mihrab #mihrabMore :focus-visible{
+ outline:2px solid var(--mh-gold2);outline-offset:2px}
+html.mihrab #sakinaDock button,html.mihrab .toast{
+ background:var(--mh-panel)!important;color:var(--mh-gold2)!important;
+ border:1.5px solid var(--mh-line)!important}
+html.mihrab .fs19-panel,html.mihrab #fsReader .fs19-tools{
+ background:linear-gradient(160deg,var(--mh-panel2),var(--mh-panel))!important;
+ color:var(--mh-ink)!important;border-color:var(--mh-line)!important}
+html.mihrab .fs19-panel .mut,html.mihrab .fs19-panel small{
+ color:var(--mh-mut)!important}
+html.mihrab .fs19-panel select,html.mihrab .fs19-panel input{
+ background:var(--mh-bg)!important;color:var(--mh-ink)!important;
+ border:1.5px solid var(--mh-line)!important}
+/* ألوان حبر داكنة مضمّنة داخل بطاقات الواجهة الجديدة الداكنة
+   (مفضلتي، ذكر السبحة، أسماء الله) تصبح ذهبية واضحة */
+html.mihrab #page [style*="color:#17313d"],
+html.mihrab #page [style*="color:#9a6d14"],
+html.mihrab #page [style*="color:#7a5c14"],
+html.mihrab #page [style*="color:#8a6d1f"]{color:var(--mh-gold2)!important}
+html.mihrab #page .compass [style*="color:#17313d"]{color:#17313d!important}
+/* بقايا تباين الواجهة القديمة: زر الإنجاز ووسوم الليلي وعناوين
+   حروف المفردات على خلفية الصفحة نفسها */
+html:not(.mihrab) #page button[style*="color:#159a7c"],
+html:not(.mihrab) #page button[style*="color:#0e9f6e"]{color:#0a6b52!important}
+html:not(.mihrab)[data-theme="layl"] #page .tag{color:#7fe3c3!important}
+#vocabList>h3{color:var(--onbg)!important}
+html.mihrab #vocabList>h3{color:var(--mh-gold2)!important}
+html.mihrab #homeFavBox{
+ background:linear-gradient(160deg,var(--mh-panel2),var(--mh-panel))!important;
+ color:var(--mh-ink)!important;border-color:var(--mh-line)!important}
+html.mihrab #homeFavBox b{color:var(--mh-gold2)!important}
+html.mihrab .namecard b{color:var(--mh-gold2)!important}
+html:not(.mihrab):not([data-theme="layl"]) .pray button{
+ color:#0a6b52!important;font-weight:800}
+`;
+document.head.appendChild(style);
+
+const BGN55={cream:"كريمي",white:"أبيض",night:"ليلي",green:"أخضر هادئ",sepia:"ورقي"};
+const BGVAL55={
+ cream:"linear-gradient(180deg,#e9e5da,#d9d4c8)",white:"#ffffff",
+ night:"linear-gradient(180deg,#16283f,#0d1b2c 58%,#0a1626)",
+ green:"linear-gradient(180deg,#f2fbf5,#dcefe0)",
+ sepia:"linear-gradient(180deg,#f7ecd4,#eed9ae)"};
+const BGINK55={cream:"#14120e",white:"#161616",night:"#f2f6fa",
+ green:"#12241a",sepia:"#2b1f0e"};
+const CUSTOM55={cream:"#fffaf0",white:"#ffffff",night:"#101d2e",
+ green:"#eef7e8",sepia:"#f3e9d2"};
+const THEME55={noor:"نور",layl:"ليلي",ramadan:"رمضان",eid:"عيد",sahra:"صحراء"};
+const BGSEL="[data-r17-bg],[data-rd-bg],[data-fs19-bg],#fsBg";
+
+function applyMushafBg55(v){
+ if(!BGVAL55[v])v="cream";
+ S.fs=S.fs||{};S.fs.bg=v;
+ S.custom=S.custom||{};S.custom.mushafBg=CUSTOM55[v];
+ save();
+ document.querySelectorAll(".mushaf,.r17-frame").forEach(f=>{
+  if(f.dataset.r17Bg!==v)f.dataset.r17Bg=v;
+  f.style.setProperty("background",BGVAL55[v],"important");
+  f.style.setProperty("color",BGINK55[v],"important");
+ });
+ document.querySelectorAll("select"+BGSEL.split(",").join(",select"))
+  .forEach(s=>{if(s.value!==v)s.value=v});
+ document.querySelectorAll("[data-mbg]").forEach(b=>
+  b.classList.toggle("on",b.dataset.mbg===CUSTOM55[v]));
+ return v;
+}
+function syncThemeUI55(){
+ const v=S.theme in THEME55?S.theme:"noor";
+ document.querySelectorAll("[data-fs19-theme]").forEach(s=>{
+  if(s.value!==v)s.value=v});
+ document.querySelectorAll("#page button[data-theme]").forEach(b=>
+  b.classList.toggle("on",b.dataset.theme===v));
+ const label="المظهر: "+THEME55[v]+" — اضغط للتغيير";
+ ["#mhThemeBtn","#themeBtn"].forEach(sel=>{
+  const b=document.querySelector(sel);
+  if(b){b.title=label;b.setAttribute("aria-label",label)}});
+ const mh=document.querySelector("#mhTheme");
+ if(mh)mh.textContent="🎨 تغيير المظهر ("+THEME55[v]+")";
+}
+function applyTheme55(v,announce){
+ if(!(v in THEME55))v="noor";
+ S.theme=v;document.documentElement.dataset.theme=v;save();
+ syncThemeUI55();applyMushafBg55(S.fs&&S.fs.bg);
+ if(announce&&typeof toast==="function")toast("🎨 المظهر: "+THEME55[v]);
+}
+
+/* تغيير خلفية المصحف من أي قائمة في أي قسم أو التوسيع:
+   يطبق فورًا على كل الصفحات وكل القوائم بتزامن كامل */
+document.addEventListener("change",e=>{
+ const s=e.target;
+ if(s&&s.matches&&s.matches("select"+BGSEL.split(",").join(",select"))){
+  const v=applyMushafBg55(s.value);
+  if((s.matches("[data-rd-bg]")||s.id==="fsBg")&&typeof toast==="function")
+   toast("خلفية المصحف الآن: "+BGN55[v]);
+ }
+ if(s&&s.matches&&s.matches("[data-fs19-theme]"))
+  applyTheme55(s.value,false);
+},true);
+/* رقائق خلفية المصحف في الإعدادات نفس الاختيار نفسه */
+document.addEventListener("click",e=>{
+ const b=e.target&&e.target.closest?e.target.closest("[data-mbg]"):null;
+ if(!b)return;
+ const v=Object.keys(CUSTOM55).find(k=>CUSTOM55[k]===b.dataset.mbg)||"cream";
+ applyMushafBg55(v);
+},true);
+/* زر المظهر في الواجهتين: دورة دقيقة باسم عربي واضح */
+const themeBtn=document.querySelector("#themeBtn");
+if(themeBtn)themeBtn.onclick=function(){
+ const order=["noor","layl","ramadan","eid","sahra"];
+ applyTheme55(order[(order.indexOf(S.theme)+1)%order.length],true);
+};
+/* أي تغيير مظهر من الإعدادات أو الاقتراحات الجاهزة يتزامن كله */
+new MutationObserver(()=>{
+ const v=document.documentElement.dataset.theme;
+ if(v in THEME55&&S.theme!==v){S.theme=v;save()}
+ syncThemeUI55();applyMushafBg55(S.fs&&S.fs.bg);
+}).observe(document.documentElement,{attributes:true,
+ attributeFilter:["data-theme","class"]});
+/* صفحات وقوائم تظهر لاحقًا تأخذ الاختيار نفسه فورًا */
+let pending55=false;
+new MutationObserver(()=>{
+ if(pending55)return;pending55=true;
+ setTimeout(()=>{pending55=false;
+  const v=(S.fs&&S.fs.bg)||"cream";
+  const stale=[...document.querySelectorAll(".mushaf,.r17-frame")]
+   .some(f=>f.dataset.r17Bg!==v);
+  const staleSel=[...document.querySelectorAll(
+   "select"+BGSEL.split(",").join(",select"))].some(s=>s.value!==v);
+  if(stale||staleSel)applyMushafBg55(v);
+  syncThemeUI55();
+ },60);
+}).observe(document.body,{childList:true,subtree:true});
+
+applyMushafBg55(S.fs&&S.fs.bg);
+syncThemeUI55();
+window.__SAKINA_V55=()=>({
+ theme:S.theme,bg:S.fs&&S.fs.bg,
+ frames:[...document.querySelectorAll(".mushaf,.r17-frame")].map(f=>({
+  bg:f.dataset.r17Bg,
+  computed:getComputedStyle(f).backgroundImage||getComputedStyle(f).backgroundColor,
+  color:getComputedStyle(f).color})),
+ selects:[...document.querySelectorAll(
+  "select"+BGSEL.split(",").join(",select"))].map(s=>s.value),
+ themeSelects:[...document.querySelectorAll("[data-fs19-theme]")].map(s=>s.value)});
+})();
+
 </script>
 <script type="text/plain" data-sakina-chunk="content-fiqh-life.js">const EXP_FIQH_LIFE=[
 ["الطهارة · وجوب إزالة النجاسة عن البدن والثوب للصلاة", "الأصل في الأشياء الطهارة حتى تثبت نجاستها بدليل، والطهارة شرط لصحة الصلاة تزال فيه النجاسة بالماء وما يقوم مقامه عند جمهور الفقهاء. وفي مسألة «وجوب إزالة النجاسة عن البدن والثوب للصلاة» يضبط الحكم بتحقق الصورة الواقعية كما هي، لأن إصدار الحكم قبل تصور المسألة تصورا صحيحا من أسباب الخطأ في الفتوى. وفي هذه المسألة تفاصيل وخلاف معتبر بين المذاهب في بعض صورها، فلا يقدم القول المختلف فيه على أنه يقين، وإنما يرجح بالدليل ويراعى حال السائل. ومن كانت له واقعة خاصة أو التبس عليه الحكم فليعرض تفاصيلها على أهل العلم الموثوقين قبل العمل، فالفتوى الخاصة تتغير بتغير الحال والزمان والمكان.", "المائدة 6؛ حديث «الطهور شطر الإيمان» رواه مسلم"],
@@ -10220,33 +10501,4 @@ tjHtml=function(text){
  [
   "خطب العيدين · أطفالنا وفرحة العيد",
   "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «أطفالنا وفرحة العيد»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «وَلِتُكْمِلُوا الْعِدَّةَ وَلِتُكَبِّرُوا اللَّهَ عَلَىٰ مَا هَدَاكُمْ وَلَعَلَّكُمْ تَشْكُرُونَ» [البقرة: 185]. وقال النبي ﷺ: «إن لكل قوم عيدا، وهذا عيدنا» [متفق عليه].\n\nأولًا: الصدقة على الفقراء تجعل فرحة العيد عامة لا خاصة بالأغنياء وحدهم، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\nثانيًا: الاستمرار على الطاعة بعد الموسم علامة قبول العمل عند الله، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\nثالثًا: العيد شكر لله على تمام النعمة لا غفلة عن المنعم ولا إسراف في الفرح، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\n\nومن التطبيق العملي أن يبدأ كل واحد منا بنفسه اليوم قبل غد في باب أطفالنا وفرحة العيد بخطوة صغيرة ثابتة لا تنقطع. وخلاصة القول أن «أطفالنا وفرحة العيد» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم تقبل طاعتنا واجعل أعيادنا فرحا بطاعتك وصلة لأرحامنا وسرورا لقلوبنا، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم البقرة: 185؛ الحديث: متفق عليه"
- ],
- [
-  "خطب العيدين · الثبات بعد موسم الطاعة",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «الثبات بعد موسم الطاعة»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «فَصَلِّ لِرَبِّكَ وَانْحَرْ» [الكوثر: 2]. وقال النبي ﷺ: «من غدا إلى المسجد أو راح أعد الله له في الجنة نزلا كلما غدا أو راح» [متفق عليه].\n\nأولًا: الاستمرار على الطاعة بعد الموسم علامة قبول العمل عند الله، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\nثانيًا: العيد شكر لله على تمام النعمة لا غفلة عن المنعم ولا إسراف في الفرح، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثالثًا: التكبير إعلان لعظمة الله واعتراف بأن الفضل كله منه سبحانه، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\n\nوليس المطلوب كثرة الكلام عن الثبات بعد موسم الطاعة بل صدق العمل به في البيت والعمل ومع الناس جميعا. وخلاصة القول أن «الثبات بعد موسم الطاعة» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم تقبل طاعتنا واجعل أعيادنا فرحا بطاعتك وصلة لأرحامنا وسرورا لقلوبنا، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم الكوثر: 2؛ الحديث: متفق عليه"
- ],
- [
-  "خطب الحج وعرفة · الحج رحلة إلى الله",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «الحج رحلة إلى الله»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «وَأَذِّن فِي النَّاسِ بِالْحَجِّ يَأْتُوكَ رِجَالًا وَعَلَىٰ كُلِّ ضَامِرٍ يَأْتِينَ مِن كُلِّ فَجٍّ عَمِيقٍ» [الحج: 27]. وقال النبي ﷺ: «الحج عرفة» [أبو داود والترمذي، وهو حديث صحيح].\n\nأولًا: الحج رحلة العمر إلى الله يتجرد فيها العبد من زينة الدنيا وغرورها، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\nثانيًا: التلبية إعلان التوحيد والاستسلام الكامل لأمر الله وحده، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\nثالثًا: يوم عرفة يوم الدعاء والعتق من النار فلا يضيع بساعات الغفلة، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\n\nومن صدق في باب الحج رحلة إلى الله ظهر أثره على أخلاقه وبيته ومن حوله من غير تكلف ولا ادعاء. وخلاصة القول أن «الحج رحلة إلى الله» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ارزقنا حجا مبرورا ووقوفا بعرفة مقبولا واغفر لنا ولحجاج بيتك الحرام، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم الحج: 27؛ الحديث: أبو داود والترمذي، وهو حديث صحيح"
- ],
- [
-  "خطب الحج وعرفة · يوم عرفة يوم العتق",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «يوم عرفة يوم العتق»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «وَتَزَوَّدُوا فَإِنَّ خَيْرَ الزَّادِ التَّقْوَىٰ» [البقرة: 197]. وقال النبي ﷺ: «من حج فلم يرفث ولم يفسق رجع كيوم ولدته أمه» [متفق عليه].\n\nأولًا: التلبية إعلان التوحيد والاستسلام الكامل لأمر الله وحده، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\nثانيًا: يوم عرفة يوم الدعاء والعتق من النار فلا يضيع بساعات الغفلة، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\nثالثًا: رمي الجمرات رمز لمحاربة الشيطان ووساوسه في كل زمان ومكان، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\n\nفلا تؤجل إصلاح نفسك في باب يوم عرفة يوم العتق فإن العمر قصير والأجل قريب والفرصة لا تعود. وخلاصة القول أن «يوم عرفة يوم العتق» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ارزقنا حجا مبرورا ووقوفا بعرفة مقبولا واغفر لنا ولحجاج بيتك الحرام، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم البقرة: 197؛ الحديث: متفق عليه"
- ],
- [
-  "خطب الحج وعرفة · التلبية ومعنى التوحيد",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «التلبية ومعنى التوحيد»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «وَلِلَّهِ عَلَى النَّاسِ حِجُّ الْبَيْتِ مَنِ اسْتَطَاعَ إِلَيْهِ سَبِيلًا» [آل عمران: 97]. وقال النبي ﷺ: «الحج عرفة» [أبو داود والترمذي، وهو حديث صحيح].\n\nأولًا: يوم عرفة يوم الدعاء والعتق من النار فلا يضيع بساعات الغفلة، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\nثانيًا: رمي الجمرات رمز لمحاربة الشيطان ووساوسه في كل زمان ومكان، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\nثالثًا: الحج المبرور يغير صاحبه فيعود أنقى قلبا وأحسن خلقا وأقرب إلى الله، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\n\nواجعل نيتك في باب التلبية ومعنى التوحيد خالصة لله وحده فإن العمل بلا إخلاص كالجسد بلا روح. وخلاصة القول أن «التلبية ومعنى التوحيد» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ارزقنا حجا مبرورا ووقوفا بعرفة مقبولا واغفر لنا ولحجاج بيتك الحرام، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم آل عمران: 97؛ الحديث: أبو داود والترمذي، وهو حديث صحيح"
- ],
- [
-  "خطب الحج وعرفة · مناسك الحج دروس وحكم",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «مناسك الحج دروس وحكم»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «وَأَذِّن فِي النَّاسِ بِالْحَجِّ يَأْتُوكَ رِجَالًا وَعَلَىٰ كُلِّ ضَامِرٍ يَأْتِينَ مِن كُلِّ فَجٍّ عَمِيقٍ» [الحج: 27]. وقال النبي ﷺ: «من حج فلم يرفث ولم يفسق رجع كيوم ولدته أمه» [متفق عليه].\n\nأولًا: رمي الجمرات رمز لمحاربة الشيطان ووساوسه في كل زمان ومكان، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\nثانيًا: الحج المبرور يغير صاحبه فيعود أنقى قلبا وأحسن خلقا وأقرب إلى الله، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثالثًا: الحج رحلة العمر إلى الله يتجرد فيها العبد من زينة الدنيا وغرورها، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\n\nوتذكر أن الله يراك في باب مناسك الحج دروس وحكم في السر كما يراك في العلن فاستح منه أن يراك حيث نهاك. وخلاصة القول أن «مناسك الحج دروس وحكم» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ارزقنا حجا مبرورا ووقوفا بعرفة مقبولا واغفر لنا ولحجاج بيتك الحرام، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم الحج: 27؛ الحديث: متفق عليه"
- ],
- [
-  "خطب الحج وعرفة · الحج المبرور علاماته",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «الحج المبرور علاماته»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «وَتَزَوَّدُوا فَإِنَّ خَيْرَ الزَّادِ التَّقْوَىٰ» [البقرة: 197]. وقال النبي ﷺ: «الحج عرفة» [أبو داود والترمذي، وهو حديث صحيح].\n\nأولًا: الحج المبرور يغير صاحبه فيعود أنقى قلبا وأحسن خلقا وأقرب إلى الله، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثانيًا: الحج رحلة العمر إلى الله يتجرد فيها العبد من زينة الدنيا وغرورها، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\nثالثًا: التلبية إعلان التوحيد والاستسلام الكامل لأمر الله وحده، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\n\nفمن أراد النجاة فليأخذ من باب الحج المبرور علاماته بحظ وافر علما وعملا ودعاء وصبرا على الطريق. وخلاصة القول أن «الحج المبرور علاماته» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ارزقنا حجا مبرورا ووقوفا بعرفة مقبولا واغفر لنا ولحجاج بيتك الحرام، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على
+  "القرآن الكريم البقرة: 185؛ الحديث: متفق
