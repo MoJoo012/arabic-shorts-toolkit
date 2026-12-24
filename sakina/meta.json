@@ -1,0 +1,14 @@
+{
+ "apk_size": 16349099,
+ "apk_sha256": "dc1fab2de985f6f385891afaf83ab6b5e22323870dfb3e751bb24858ec56ca6e",
+ "win_size": 33746310,
+ "win_sha256": "a441efe5277183cda0eac0039c7046a4f6a525168c9a0973d54913547c96f746",
+ "files": {
+  "README.md": 153,
+  "apk-0.b64": 10899400,
+  "apk-1.b64": 10899400,
+  "win-0.part": 251974,
+  "win-1.part": 16668066,
+  "win-2.part": 16826270
+ }
+}
