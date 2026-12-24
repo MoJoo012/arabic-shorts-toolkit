@@ -9081,6 +9081,434 @@ window.__SAKINA_V55=()=>({
  themeSelects:[...document.querySelectorAll("[data-fs19-theme]")].map(s=>s.value)});
 })();
 
+/* ===== سَكينة 13.20: الاقتراح الأول الأسود الذهبي في كل شيء =====
+   ديكو اختار الاقتراح الأول وطلب مثله تمامًا حقًا: كل الأقسام
+   بالداخل بنفس التصميم والتميز والواجهة ككل، لا كالقديمة نهائيًا،
+   كل شيء مختلف تمامًا كهذا العرض في كل الأقسام والخيارات
+   والاقتراحات والمربعات وكل شيء. تصميم أصلي مستلهم من الصورة
+   دون نسخ أصول محمية: أسود عميق وذهب، قوس محراب، زخرفة هندسية
+   خفيفة، بطاقات بإطار ذهبي مزدوج وزوايا مزخرفة، عناوين بخطوط
+   ونجمة، أيقونات ميدالية ذهبية، وشريط سفلي عائم. الواجهة القديمة
+   لا تتغير، وكل العمل والبيانات مشتركة محفوظة في الواجهتين. */
+(function(){
+"use strict";
+const style=document.createElement("style");
+style.textContent=`
+/* ===== الهوية: أسود وذهب وزخرفة هندسية خفيفة في الخلفية كلها ===== */
+html.mihrab{--mh-bg:#020202;--mh-bg2:#0a0703;--mh-panel:#0b0906;--mh-panel2:#161109;
+ --mh-ink:#fffaf0;--mh-mut:#e3d0a4;--mh-gold:#c9972f;--mh-gold2:#f2cf6b;
+ --mh-line:rgba(201,151,47,.72);--mh-line2:rgba(242,207,107,.34);
+ --mh-soft:rgba(201,151,47,.16);--mh-deep:#050403}
+html.mihrab body{
+ background:
+  radial-gradient(820px 460px at 50% -10%,rgba(242,207,107,.17),transparent 62%),
+  radial-gradient(680px 520px at -18% 108%,rgba(201,151,47,.13),transparent 58%),
+  radial-gradient(680px 520px at 118% 72%,rgba(201,151,47,.09),transparent 58%),
+  linear-gradient(180deg,var(--mh-bg2),var(--mh-bg) 42%)!important}
+html.mihrab body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+ background:
+  repeating-linear-gradient(45deg,transparent 0 46px,rgba(201,151,47,.045) 46px 47px,transparent 47px 92px),
+  repeating-linear-gradient(-45deg,transparent 0 46px,rgba(201,151,47,.04) 46px 47px,transparent 47px 92px);
+ -webkit-mask-image:radial-gradient(120% 90% at 50% 0,#000 30%,transparent 92%);
+ mask-image:radial-gradient(120% 90% at 50% 0,#000 30%,transparent 92%)}
+html.mihrab .layout,html.mihrab .topbar{position:relative;z-index:1}
+html.mihrab main{max-width:920px;padding-inline:.85rem!important}
+html.phone.mihrab main{max-width:660px;padding-inline:.7rem!important}
+html.mihrab ::-webkit-scrollbar{width:9px;height:9px}
+html.mihrab ::-webkit-scrollbar-thumb{background:linear-gradient(var(--mh-gold2),var(--mh-gold));border-radius:99px;border:2px solid var(--mh-bg)}
+html.mihrab ::-webkit-scrollbar-track{background:var(--mh-deep)}
+
+/* ===== الرأس: شعار وسطي أعرض، أزرار دائرية بإطار ذهبي، خط مزخرف ===== */
+html.mihrab .topbar{border-bottom:1px solid var(--mh-line2);
+ background:linear-gradient(180deg,rgba(201,151,47,.13),rgba(201,151,47,.03) 72%,transparent)!important}
+html.mihrab .topbar::after{content:"◆";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);
+ color:var(--mh-gold2);font-size:.72rem;background:var(--mh-bg);padding:0 .55rem;line-height:1}
+html.mihrab .topbar .logo .mark{width:66px!important;height:30px!important}
+html.mihrab .topbar .logo .mark svg{width:66px!important;height:44px!important;filter:drop-shadow(0 3px 8px rgba(201,151,47,.45))}
+html.mihrab .topbar .logo h1{font-size:2rem!important;text-shadow:0 2px 14px rgba(201,151,47,.4)}
+html.mihrab .topbar .logo small{letter-spacing:.42em!important;color:var(--mh-gold2)!important}
+html.mihrab #notifBtn,html.mihrab #mhSettingsBtn,html.mihrab #mhThemeBtn{
+ border:1.5px solid var(--mh-line)!important;border-radius:50%!important;
+ background:radial-gradient(circle at 50% 30%,var(--mh-panel2),var(--mh-deep))!important;
+ color:var(--mh-gold2)!important;box-shadow:inset 0 0 0 3px var(--mh-deep),inset 0 0 0 4.5px var(--mh-line2),0 8px 20px rgba(0,0,0,.45)!important}
+html.mihrab #mihrabBtn{box-shadow:inset 0 0 0 3px rgba(26,18,4,.55),inset 0 0 0 4.5px rgba(255,248,220,.5),0 10px 24px rgba(201,151,47,.35)!important}
+
+/* ===== كل سطح في كل قسم: إطار ذهبي مزدوج وزوايا مزخرفة ===== */
+html.mihrab #page .card,html.mihrab #page .tile,html.mihrab #page .library-item,
+html.mihrab #page .zikr,html.mihrab #page .praycard,html.mihrab #page .surah,
+html.mihrab #page .quizopt,html.mihrab #page .rd-tools,html.mihrab #page .reciterbar,
+html.mihrab #page .option-explain,html.mihrab #page .r17-tools,html.mihrab #page .media-card,
+html.mihrab #page .namecard,html.mihrab #page .section-library,html.mihrab #page details,
+html.mihrab #page .sakina-notif-card,html.mihrab #page .sakina-custom-card,
+html.mihrab .modal .box,html.mihrab #mihrabMore .mh-item,html.mihrab #mhControls button,
+html.mihrab .gs-card,html.mihrab .gs-panel,html.mihrab .fs19-panel{
+ position:relative;
+ background:
+  radial-gradient(120px 70px at 0 0,rgba(242,207,107,.13),transparent 70%),
+  radial-gradient(120px 70px at 100% 100%,rgba(242,207,107,.09),transparent 70%),
+  linear-gradient(165deg,var(--mh-panel2),var(--mh-panel) 58%,var(--mh-deep))!important;
+ border:1.5px solid var(--mh-line)!important;border-radius:20px!important;
+ box-shadow:inset 0 0 0 1px var(--mh-deep),inset 0 0 0 2.5px var(--mh-line2),
+  0 16px 36px rgba(0,0,0,.5)!important;color:var(--mh-ink)!important}
+html.mihrab #page .card::before,html.mihrab #page .tile::before,
+html.mihrab #page .library-item::before,html.mihrab .modal .box::before{
+ content:"✦";position:absolute;top:.32rem;inset-inline-start:.55rem;z-index:1;
+ color:var(--mh-gold2);font-size:.68rem;opacity:.85;pointer-events:none}
+html.mihrab #page .card::after,html.mihrab #page .tile::after,
+html.mihrab #page .library-item::after,html.mihrab .modal .box::after{
+ content:"✦";position:absolute;bottom:.32rem;inset-inline-end:.55rem;z-index:1;
+ color:var(--mh-gold2);font-size:.68rem;opacity:.65;pointer-events:none}
+html.mihrab #page .tile,html.mihrab #page .library-item{overflow:hidden}
+html.mihrab #page .tile:active,html.mihrab #page .library-item:active,
+html.mihrab #mihrabMore .mh-item:active{transform:scale(.97)}
+
+/* عناوين كل قسم: وسطية ذهبية بخطين ونجمة مثل العرض */
+html.mihrab #page>div:first-child h2,html.mihrab #page>.rowflex:first-child h2{
+ position:relative;display:inline-block;padding:0 2.6rem}
+html.mihrab #page>div:first-child h2::before,html.mihrab #page>.rowflex:first-child h2::before,
+html.mihrab #page>div:first-child h2::after,html.mihrab #page>.rowflex:first-child h2::after{
+ content:"";position:absolute;top:50%;width:2.1rem;height:1.5px;
+ background:linear-gradient(90deg,transparent,var(--mh-gold2))}
+html.mihrab #page>div:first-child h2::before,html.mihrab #page>.rowflex:first-child h2::before{inset-inline-start:0}
+html.mihrab #page>div:first-child h2::after,html.mihrab #page>.rowflex:first-child h2::after{
+ inset-inline-end:0;background:linear-gradient(90deg,var(--mh-gold2),transparent)}
+html.mihrab #page h3{position:relative}
+html.mihrab #page .card>h3:first-child,html.mihrab #page .section-library-head h3{
+ padding-bottom:.45rem;border-bottom:1px solid var(--mh-line2)}
+html.mihrab #page .card>h3:first-child::after,html.mihrab #page .section-library-head h3::after{
+ content:"◆";position:absolute;bottom:-.52rem;inset-inline-start:1.2rem;
+ color:var(--mh-gold2);font-size:.6rem;background:var(--mh-panel);padding:0 .3rem}
+
+/* أزرار وخيارات واقتراحات: كبسولات ذهبية وحدود مزدوجة */
+html.mihrab #page .btn,html.mihrab .modal .btn,html.mihrab #mhSearchBtn{
+ border-radius:999px!important;font-weight:900!important;
+ background:linear-gradient(180deg,#f7dc8a,var(--mh-gold2) 42%,var(--mh-gold))!important;
+ color:#211503!important;border:1.5px solid #ffe9a8!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 10px 24px rgba(201,151,47,.32)!important}
+html.mihrab #page .btn.ghost,html.mihrab .modal .btn.ghost{
+ background:radial-gradient(circle at 50% 0,rgba(242,207,107,.14),transparent 72%),var(--mh-deep)!important;
+ color:var(--mh-gold2)!important;border:1.5px solid var(--mh-line)!important;
+ box-shadow:inset 0 0 0 1px var(--mh-deep),inset 0 0 0 2.5px var(--mh-line2)!important}
+html.mihrab #page .btn:active,html.mihrab .modal .btn:active{transform:scale(.97)}
+html.mihrab #page .chip,html.mihrab #page .gs-chip,html.mihrab #page .sakina-font-opt,
+html.mihrab #page .sakina-preset{
+ background:var(--mh-deep)!important;color:var(--mh-mut)!important;
+ border:1.5px solid var(--mh-line2)!important;border-radius:999px!important;font-weight:800}
+html.mihrab #page .chip.on,html.mihrab #page .gs-chip.on,html.mihrab #page .quizopt.on,
+html.mihrab #page .sakina-font-opt.on,html.mihrab #page .sakina-preset.on{
+ background:linear-gradient(180deg,#f7dc8a,var(--mh-gold))!important;color:#211503!important;
+ border-color:#ffe9a8!important;box-shadow:0 8px 20px rgba(201,151,47,.35)!important}
+html.mihrab #page .tag{background:rgba(201,151,47,.18)!important;color:var(--mh-gold2)!important;
+ border:1px solid var(--mh-line)!important;border-radius:999px!important}
+html.mihrab #page input,html.mihrab #page select,html.mihrab #page textarea,
+html.mihrab .modal input,html.mihrab .modal select,html.mihrab .modal textarea,
+html.mihrab #mhControls input{
+ background:linear-gradient(180deg,var(--mh-deep),var(--mh-panel))!important;
+ color:var(--mh-ink)!important;border:1.5px solid var(--mh-line)!important;
+ border-radius:15px!important;box-shadow:inset 0 0 0 1px var(--mh-deep),inset 0 0 0 2.5px var(--mh-line2)!important}
+html.mihrab #page input:focus,html.mihrab #page select:focus,html.mihrab #page textarea:focus{
+ outline:2px solid var(--mh-gold2)!important;outline-offset:1px}
+html.mihrab #page table{border-collapse:separate;border-spacing:0;overflow:hidden;
+ border:1.5px solid var(--mh-line);border-radius:16px}
+html.mihrab #page th{background:rgba(201,151,47,.18)!important;color:var(--mh-gold2)!important}
+html.mihrab #page td,html.mihrab #page th{border-color:var(--mh-line2)!important}
+html.mihrab #page .progress{background:rgba(201,151,47,.18)!important;border:1px solid var(--mh-line2);border-radius:99px;overflow:hidden}
+html.mihrab #page .progress i{background:linear-gradient(90deg,var(--mh-gold),var(--mh-gold2))!important}
+html.mihrab #page .stat{color:var(--mh-gold2)!important;text-shadow:0 2px 12px rgba(201,151,47,.35)}
+html.mihrab #page summary{color:var(--mh-gold2)!important;font-weight:900;cursor:pointer}
+html.mihrab #page hr{border:none;height:1.5px;
+ background:linear-gradient(90deg,transparent,var(--mh-line),transparent)}
+
+/* أيقونات المربعات: ميدالية ذهبية بخط مزدوج مثل العرض */
+html.mihrab #page .tile .tic,html.mihrab #page .library-item .tic{
+ width:62px!important;height:62px!important;font-size:1.85rem!important;
+ display:grid!important;place-items:center;margin-inline:auto;
+ background:radial-gradient(circle at 50% 28%,rgba(242,207,107,.28),var(--mh-deep) 72%)!important;
+ color:var(--mh-gold2)!important;border:1.5px solid var(--mh-line)!important;border-radius:50%!important;
+ box-shadow:inset 0 0 0 3px var(--mh-deep),inset 0 0 0 4.5px var(--mh-line2),0 10px 22px rgba(0,0,0,.45)!important;
+ filter:sepia(.65) saturate(2.4) hue-rotate(2deg) brightness(1.08)}
+html.mihrab #page .tile b,html.mihrab #page .library-item b{color:#fff!important}
+html.mihrab #page .tile span,html.mihrab #page .library-item span{color:var(--mh-mut)!important}
+
+/* شبكات الأقسام: مربعات حقيقية لا صفوف القديمة */
+html.mihrab #page .tiles,html.mihrab #page .library-tiles{
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:.7rem!important}
+html.mihrab #page .library-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:.7rem!important}
+html.mihrab #page .grid.g2{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.75rem!important}
+html.mihrab #page .grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:.75rem!important}
+html.mihrab #page .grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:.75rem!important}
+html.phone.mihrab #page .grid.g3,html.phone.mihrab #page .grid.g4{
+ grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html.phone.mihrab #page .library-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+
+/* ===== رئيسية العرض: ترحيب، محراب الصلاة، مواقيت، آية، ذكر وختمة ===== */
+html.mihrab #mhHomeStack{display:grid!important;grid-template-columns:1fr 1fr;
+ gap:.85rem!important;align-items:stretch}
+html.mihrab #mhWelcome,html.mihrab #mhHomeStack>.hero,html.mihrab #mhTimes,
+html.mihrab #mhAyah{grid-column:1/-1}
+html.mihrab #mhZikr{grid-column:1}
+html.mihrab #mhKhatma{grid-column:2}
+html.mihrab #mhWelcome{min-height:0!important;padding:1rem 1.15rem!important;
+ grid-template-columns:86px minmax(0,1fr)!important}
+html.mihrab #mhWelcome .mh-mosque{width:86px!important;height:86px!important;flex-basis:86px!important;
+ background:radial-gradient(circle at 50% 28%,rgba(242,207,107,.32),var(--mh-deep) 74%)!important;
+ color:var(--mh-gold2)!important;border:2px solid var(--mh-line)!important;
+ box-shadow:inset 0 0 0 4px var(--mh-deep),inset 0 0 0 5.5px var(--mh-line2),0 14px 30px rgba(0,0,0,.5)!important}
+html.mihrab #mhWelcome h2{color:#fff!important;font-size:1.78rem!important}
+html.mihrab #mhWelcome .mh-greet-sub{color:var(--mh-gold2);font-weight:800;margin-top:.15rem}
+html.mihrab #mhWelcome .mh-dates{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem 1.1rem;
+ border-top:1px solid var(--mh-line2)!important;padding-top:.65rem;color:var(--mh-ink)!important}
+html.mihrab #page .hero{
+ min-height:252px!important;padding:2.5rem 1.3rem 1.2rem 44%!important;
+ border-radius:190px 190px 0 0/120px 120px 0 0!important;border-bottom:none!important;
+ background:
+  radial-gradient(150px 150px at 18% 66%,rgba(255,166,66,.62),rgba(255,116,32,.22) 48%,transparent 72%),
+  radial-gradient(520px 300px at 8% 96%,rgba(255,126,34,.42),transparent 64%),
+  linear-gradient(165deg,#241708,var(--mh-bg) 66%)!important;
+ box-shadow:inset 0 0 0 1px var(--mh-deep),inset 0 0 0 2.5px var(--mh-line2),
+  inset 0 26px 44px rgba(242,207,107,.1),0 18px 40px rgba(0,0,0,.55)!important}
+html.mihrab #page .hero::before{content:"☾";position:absolute;top:2.1rem;left:24%;
+ color:#ffe9a8;font-size:2.3rem;text-shadow:0 0 22px rgba(255,217,120,.9);pointer-events:none}
+html.mihrab #page .hero::after{content:"✦ ✦ ✦";position:absolute;top:1.15rem;left:9%;
+ color:rgba(255,233,168,.85);font-size:.72rem;letter-spacing:.7rem;pointer-events:none}
+html.mihrab #page .hero .mh-sunset{width:62%!important;max-width:330px!important;
+ filter:drop-shadow(0 0 18px rgba(255,150,50,.35))}
+html.mihrab #page .hero h2{font-size:1.18rem!important;letter-spacing:.02em;margin-inline-start:1.35rem!important}
+html.mihrab #page .hero .next,html.mihrab #page .hero .count,html.mihrab #page .hero .meta{margin-inline-start:.35rem}
+html.mihrab #page .hero .next{font-size:2.05rem!important;white-space:nowrap;text-shadow:0 3px 18px rgba(0,0,0,.65)}
+html.mihrab #page .hero .count{display:inline-block;margin-top:.35rem;padding:.28rem .95rem;
+ border:1.5px solid var(--mh-line);border-radius:999px;background:rgba(0,0,0,.42);
+ color:#ffe9a8!important;font-size:1.22rem!important;letter-spacing:.04em}
+html.mihrab #page .hero .meta{margin-top:.55rem;color:var(--mh-mut)!important}
+html.mihrab #page .hero .mh-remind{position:absolute;bottom:1rem;left:1rem;z-index:2;
+ padding:.5rem 1.05rem;border-radius:999px;cursor:pointer;font:inherit;font-weight:900;
+ background:rgba(0,0,0,.5);color:#ffe9a8;border:1.5px solid var(--mh-line)}
+html.mihrab #mhTimes{transform:translateY(-1.32rem);margin-bottom:-1.32rem!important;border-radius:0 0 22px 22px!important;
+ border-top:1px solid var(--mh-line2)!important;padding:.75rem .6rem .9rem!important}
+html.mihrab #mhTimes>h3{display:none!important}
+html.mihrab #mhTimes::before,html.mihrab #mhTimes::after{display:none!important}
+html.mihrab #mhTimes .pray{border-radius:16px!important;padding:.55rem .08rem!important}
+html.mihrab #mhTimes .pray .pn{font-size:.92rem!important}
+html.mihrab #mhTimes .pray .pt{font-size:1.02rem!important;font-weight:900}
+html.mihrab #mhTimes .pray.nextp{
+ background:linear-gradient(180deg,#f7dc8a,var(--mh-gold))!important;
+ box-shadow:0 10px 24px rgba(201,151,47,.4)!important}
+html.mihrab #mhTimes .pray.nextp .pn,html.mihrab #mhTimes .pray.nextp .pt{color:#211503!important}
+html.mihrab #mhAyah{text-align:center;padding:1.15rem 1.25rem!important}
+html.mihrab #mhAyah h3{text-align:center;border-bottom:none!important}
+html.mihrab #mhAyah h3::after{display:none!important}
+html.mihrab #mhAyah .qtext{position:relative;padding-inline:1.7rem;color:#fff!important}
+html.mihrab #mhAyah .qtext::before,html.mihrab #mhAyah .qtext::after{
+ content:"❖";position:absolute;top:50%;transform:translateY(-50%);
+ color:var(--mh-gold2);font-size:1.25rem}
+html.mihrab #mhAyah .qtext::before{inset-inline-start:0}
+html.mihrab #mhAyah .qtext::after{inset-inline-end:0}
+html.mihrab #mhZikr,html.mihrab #mhKhatma{text-align:center;padding:1.05rem .85rem!important;height:100%}
+html.mihrab #mhZikr h3,html.mihrab #mhKhatma h3{text-align:center;border-bottom:none!important}
+html.mihrab #mhZikr h3::after,html.mihrab #mhKhatma h3::after{display:none!important}
+html.mihrab #mhZikr .qtext{font-size:1.62rem!important;line-height:1.9!important;color:var(--mh-gold2)!important}
+.mh-ring{--p:0;width:132px;height:132px;margin:.75rem auto;border-radius:50%;
+ display:grid;place-items:center;position:relative;
+ background:conic-gradient(var(--mh-gold2) calc(var(--p)*1%),rgba(201,151,47,.18) 0);
+ box-shadow:0 14px 30px rgba(0,0,0,.45),inset 0 0 0 1.5px var(--mh-line2)}
+.mh-ring::before{content:"";position:absolute;inset:11px;border-radius:50%;
+ background:radial-gradient(circle at 50% 30%,var(--mh-panel2),var(--mh-deep));
+ border:1.5px solid var(--mh-line2)}
+.mh-ring b{position:relative;font-size:1.85rem;color:#fff;line-height:1.15}
+.mh-ring small{position:relative;display:block;color:var(--mh-mut);font-size:.78rem}
+.mh-count{width:104px;height:104px;margin:.7rem auto .35rem;border-radius:50%;cursor:pointer;
+ display:grid;place-items:center;font:inherit;color:#fff;background:
+ radial-gradient(circle at 50% 30%,var(--mh-panel2),var(--mh-deep));
+ border:3px solid var(--mh-gold);box-shadow:inset 0 0 0 4px var(--mh-deep),
+ inset 0 0 0 5.5px var(--mh-line2),0 14px 30px rgba(0,0,0,.45)}
+.mh-count b{font-size:2rem;line-height:1}
+.mh-count:active{transform:scale(.95)}
+html.mihrab #mhKhatma .mh-bar{display:none!important}
+html.mihrab #mhKhatma>.rowflex b{display:none!important}
+html.mihrab #mhKhatma>.rowflex{justify-content:center!important}
+html.mihrab #mhRestTitle{position:relative;padding:0 3rem}
+html.mihrab #mhRestTitle::before,html.mihrab #mhRestTitle::after{content:"";position:absolute;
+ top:50%;width:2.5rem;height:1.5px;background:linear-gradient(90deg,transparent,var(--mh-gold2))}
+html.mihrab #mhRestTitle::before{inset-inline-start:0}
+html.mihrab #mhRestTitle::after{inset-inline-end:0;background:linear-gradient(90deg,var(--mh-gold2),transparent)}
+html.mihrab #homeLibrary .rowflex h2{color:#fff!important}
+html.mihrab #homeLibrary .tile{min-height:148px!important;padding:1rem .45rem!important;
+ display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:.42rem}
+html.mihrab #homeMediaBoxes>button{
+ border:1.5px solid var(--mh-line)!important;border-radius:20px!important;
+ box-shadow:inset 0 0 0 1px var(--mh-deep),inset 0 0 0 2.5px var(--mh-line2),0 16px 36px rgba(0,0,0,.5)!important}
+html.mihrab #homeFavBox,html.mihrab #markNotice{
+ background:linear-gradient(165deg,var(--mh-panel2),var(--mh-deep))!important;
+ color:var(--mh-ink)!important;border:1.5px solid var(--mh-line)!important;border-radius:20px!important}
+html.mihrab #homeFavBox b,html.mihrab #markNotice b{color:var(--mh-gold2)!important}
+
+/* المصحف داخل الإطار الذهبي، وصفحة المصحف نفسها كما اختارها ديكو */
+html.mihrab #page .mushaf,html.mihrab #page .r17-frame,
+html.mihrab .fs-overlay .mushaf,html.mihrab .fs-overlay .r17-frame,
+html.mihrab #fsReader .mushaf,html.mihrab #fsReader .r17-frame{
+ box-shadow:0 0 0 1.5px var(--mh-line),0 0 0 5px var(--mh-deep),
+  0 0 0 6.5px var(--mh-line2),0 22px 48px rgba(0,0,0,.6)!important;border-radius:20px!important}
+
+/* المزيد وكل الأقسام: نفس الميداليات والعناوين المزخرفة */
+html.mihrab #mihrabMore{
+ background:radial-gradient(820px 460px at 50% -10%,rgba(242,207,107,.16),transparent 62%),
+ linear-gradient(180deg,var(--mh-bg2),var(--mh-bg))!important}
+html.mihrab #mihrabMore h2{position:relative;display:table;margin-inline:auto;padding:0 3rem;color:#fff!important}
+html.mihrab #mihrabMore h2::before,html.mihrab #mihrabMore h2::after{content:"";position:absolute;
+ top:50%;width:2.5rem;height:1.5px;background:linear-gradient(90deg,transparent,var(--mh-gold2))}
+html.mihrab #mihrabMore h2::before{inset-inline-start:0}
+html.mihrab #mihrabMore h2::after{inset-inline-end:0;background:linear-gradient(90deg,var(--mh-gold2),transparent)}
+html.mihrab #mihrabMore .mh-group{display:flex;align-items:center;gap:.8rem;color:var(--mh-gold2)!important}
+html.mihrab #mihrabMore .mh-group::after{content:"";flex:1;height:1.5px;
+ background:linear-gradient(90deg,var(--mh-line),transparent)}
+html.mihrab #mihrabMore .mh-item{min-height:112px;justify-content:center}
+html.mihrab #mihrabMore .mh-item .mi{width:56px;height:56px;display:grid;place-items:center;
+ border-radius:50%;font-size:1.65rem!important;
+ background:radial-gradient(circle at 50% 28%,rgba(242,207,107,.28),var(--mh-deep) 72%);
+ border:1.5px solid var(--mh-line);
+ box-shadow:inset 0 0 0 3px var(--mh-deep),inset 0 0 0 4.5px var(--mh-line2);
+ filter:sepia(.65) saturate(2.4) hue-rotate(2deg) brightness(1.08)}
+html.mihrab #mihrabMore .mh-item.on{background:linear-gradient(180deg,#f7dc8a,var(--mh-gold))!important;color:#211503!important}
+html.mihrab #mhMoreClose{background:radial-gradient(circle at 50% 30%,var(--mh-panel2),var(--mh-deep))!important;
+ border:1.5px solid var(--mh-line)!important;color:var(--mh-gold2)!important;
+ box-shadow:inset 0 0 0 3px var(--mh-deep),inset 0 0 0 4.5px var(--mh-line2)!important}
+
+/* الشريط السفلي العائم بقوس ونجمة، والخيار الحالي ميدالية ذهبية */
+html.mihrab #mihrabBar{
+ left:.55rem!important;right:.55rem!important;bottom:calc(.45rem + env(safe-area-inset-bottom,0px))!important;
+ width:auto!important;transform:none!important;border-radius:26px!important;
+ border:1.5px solid var(--mh-line)!important;
+ background:linear-gradient(180deg,rgba(22,17,9,.97),rgba(3,3,3,.98))!important;
+ box-shadow:inset 0 0 0 1px var(--mh-deep),inset 0 0 0 2.5px var(--mh-line2),
+  0 20px 44px rgba(0,0,0,.65)!important;padding:.55rem .45rem!important}
+html.mihrab #mihrabBar::before{content:"◆";position:absolute;top:-10px;left:50%;
+ transform:translateX(-50%);color:var(--mh-gold2);font-size:.72rem;
+ background:var(--mh-bg);padding:0 .55rem;line-height:1}
+html:not(.phone).mihrab #mihrabBar{left:50%!important;right:auto!important;
+ transform:translateX(-50%)!important;width:min(820px,calc(100vw - 1.1rem))!important}
+html.mihrab #mihrabBar button{border-radius:19px!important;color:var(--mh-mut)!important}
+html.mihrab #mihrabBar button .mi{filter:sepia(.8) saturate(2.6) hue-rotate(2deg) brightness(1.1)}
+html.mihrab #mihrabBar button.on{
+ background:radial-gradient(circle at 50% 18%,rgba(242,207,107,.34),rgba(201,151,47,.13) 72%)!important;
+ color:#ffe9a8!important;box-shadow:inset 0 0 0 1.5px var(--mh-line),
+ inset 0 0 0 4px var(--mh-deep),inset 0 0 0 5px var(--mh-line2)!important}
+html.mihrab #mihrabBar{gap:.42rem!important;padding:.72rem .5rem!important}
+html.mihrab #mihrabBar button{min-height:84px!important;padding:.68rem .05rem!important;
+ gap:.3rem!important;font-size:.88rem!important;border-radius:21px!important;line-height:1.3}
+html.mihrab #mihrabBar button .mi{font-size:2.05rem!important;line-height:1.02}
+html.mihrab main{padding-bottom:178px!important}
+html.mihrab #sakinaDock{bottom:calc(158px + env(safe-area-inset-bottom,0px))!important}
+html.mihrab .toast{bottom:calc(158px + env(safe-area-inset-bottom,0px))!important;
+ background:linear-gradient(165deg,var(--mh-panel2),var(--mh-deep))!important;
+ color:#ffe9a8!important;border:1.5px solid var(--mh-line)!important;border-radius:999px!important}
+html.mihrab .modal{background:rgba(0,0,0,.78)!important}
+html.mihrab .modal .box{border-radius:24px!important}
+@media(max-width:430px){
+ html.mihrab #page .hero{min-height:238px!important;padding:2.35rem 1rem 1.1rem 42%!important}
+ html.mihrab #page .hero .next{font-size:1.82rem!important}
+ html.mihrab #mhWelcome{grid-template-columns:76px minmax(0,1fr)!important}
+ html.mihrab #mhWelcome .mh-mosque{width:76px!important;height:76px!important;flex-basis:76px!important}
+ html.mihrab #mhWelcome h2{font-size:1.58rem!important}
+ html.mihrab #mhZikr .qtext{font-size:1.42rem!important}
+ .mh-ring{width:116px;height:116px}
+ .mh-count{width:92px;height:92px}
+ html.mihrab #mihrabBar button{min-height:80px!important;font-size:.82rem!important}
+ html.mihrab #mihrabBar button .mi{font-size:1.92rem!important}
+ html.mihrab #homeLibrary .tile{min-height:138px!important}
+ html.mihrab #page .tile .tic,html.mihrab #page .library-item .tic{width:56px!important;height:56px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ html.mihrab *{transition:none!important;animation:none!important}
+}
+`;
+document.head.appendChild(style);
+
+const on=()=>document.documentElement.classList.contains("mihrab");
+let busy=false;
+
+function decorateHome56(){
+ if(busy||!on()||typeof curPage==="undefined"||curPage!=="home")return;
+ const welcome=document.querySelector("#mhWelcome");
+ const hero=document.querySelector("#mhHomeStack>.hero,#page>.hero");
+ const zikr=document.querySelector("#mhZikr");
+ const khatma=document.querySelector("#mhKhatma");
+ if(!welcome&&!hero&&!zikr&&!khatma)return;
+ busy=true;
+ try{
+  if(welcome&&!welcome.dataset.v56){
+   welcome.dataset.v56="1";
+   const h=welcome.querySelector("h2");
+   if(h){
+    const hour=new Date().getHours();
+    h.innerHTML="السلام عليكم";
+    const sub=document.createElement("div");
+    sub.className="mh-greet-sub";
+    sub.textContent=(hour>=4&&hour<12?"☾ صباح النور والطمأنينة":"☾ مساء النور والطمأنينة");
+    h.after(sub);
+   }
+  }
+  if(hero&&!hero.querySelector(".mh-remind")){
+   const b=document.createElement("button");
+   b.type="button";b.className="mh-remind";b.textContent="🔔 التذكير";
+   b.onclick=()=>{const n=document.querySelector("#notifBtn");if(n)n.click()};
+   hero.appendChild(b);
+  }
+  if(zikr&&!zikr.querySelector(".mh-count")){
+   const text=(zikr.querySelector(".qtext")||{}).textContent||"";
+   const m=zikr.textContent.match(/(\d+)\s*مرة/);
+   const target=m?+m[1]:100;
+   const today=new Date().toDateString();
+   if(!S.mhDailyZikr||S.mhDailyZikr.day!==today||S.mhDailyZikr.text!==text)
+    S.mhDailyZikr={day:today,text:text,count:0,target:target};
+   const b=document.createElement("button");
+   b.type="button";b.className="mh-count";
+   b.setAttribute("aria-label","اضغط للتسبيح");
+   const paint=()=>{b.innerHTML="<span><b>"+S.mhDailyZikr.count+"</b></span>"};
+   paint();
+   b.onclick=()=>{
+    S.mhDailyZikr.count=Math.min(target,S.mhDailyZikr.count+1);
+    save();paint();
+    if(S.mhDailyZikr.count>=target&&typeof toast==="function")
+     toast("🌟 أتممت ذكر اليوم، تقبل الله");
+   };
+   const hint=document.createElement("div");
+   hint.className="mut";hint.textContent="اضغط للتسبيح";
+   zikr.appendChild(b);zikr.appendChild(hint);
+  }
+  if(khatma&&!khatma.querySelector(".mh-ring")){
+   const m=khatma.textContent.match(/(\d+)\s*%/);
+   const pct=m?Math.max(0,Math.min(100,+m[1])):0;
+   const ring=document.createElement("div");
+   ring.className="mh-ring";ring.style.setProperty("--p",pct);
+   ring.innerHTML="<span><b>"+pct+"%</b><small>مكتمل</small></span>";
+   const bar=khatma.querySelector(".mh-bar");
+   if(bar)bar.before(ring);else khatma.appendChild(ring);
+   const goBtn=document.createElement("button");
+   goBtn.type="button";goBtn.className="btn";goBtn.textContent="واصل القراءة ‹";
+   goBtn.style.cssText="width:100%;margin-top:.7rem";
+   goBtn.onclick=()=>go("mushaf");
+   khatma.appendChild(goBtn);
+  }
+ }finally{busy=false}
+}
+
+const page=document.querySelector("#page");
+if(page&&window.MutationObserver)
+ new MutationObserver(()=>{if(on())requestAnimationFrame(decorateHome56)})
+  .observe(page,{childList:true,subtree:true});
+const prevGo56=go;
+go=function(id,arg){prevGo56(id,arg);if(on())requestAnimationFrame(decorateHome56)};
+requestAnimationFrame(decorateHome56);
+window.__SAKINA_V56=()=>({
+ on:on(),page:typeof curPage!=="undefined"?curPage:null,
+ stack:[...document.querySelectorAll("#mhHomeStack>*")].map(e=>e.id||e.className),
+ ring:!!document.querySelector(".mh-ring"),
+ counter:!!document.querySelector(".mh-count"),
+ remind:!!document.querySelector(".mh-remind"),
+ barItems:document.querySelectorAll("#mihrabBar [data-mh]").length,
+ libraryTiles:document.querySelectorAll("#homeLibrary .tile").length});
+})();
+
 </script>
 <script type="text/plain" data-sakina-chunk="content-fiqh-life.js">const EXP_FIQH_LIFE=[
 ["الطهارة · وجوب إزالة النجاسة عن البدن والثوب للصلاة", "الأصل في الأشياء الطهارة حتى تثبت نجاستها بدليل، والطهارة شرط لصحة الصلاة تزال فيه النجاسة بالماء وما يقوم مقامه عند جمهور الفقهاء. وفي مسألة «وجوب إزالة النجاسة عن البدن والثوب للصلاة» يضبط الحكم بتحقق الصورة الواقعية كما هي، لأن إصدار الحكم قبل تصور المسألة تصورا صحيحا من أسباب الخطأ في الفتوى. وفي هذه المسألة تفاصيل وخلاف معتبر بين المذاهب في بعض صورها، فلا يقدم القول المختلف فيه على أنه يقين، وإنما يرجح بالدليل ويراعى حال السائل. ومن كانت له واقعة خاصة أو التبس عليه الحكم فليعرض تفاصيلها على أهل العلم الموثوقين قبل العمل، فالفتوى الخاصة تتغير بتغير الحال والزمان والمكان.", "المائدة 6؛ حديث «الطهور شطر الإيمان» رواه مسلم"],
@@ -10450,55 +10878,4 @@ window.__SAKINA_V55=()=>({
  ],
  [
   "خطب رمضان · زكاة الفطر طهرة للصائم",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «زكاة الفطر طهرة للصائم»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «يَا أَيُّهَا الَّذِينَ آمَنُوا كُتِبَ عَلَيْكُمُ الصِّيَامُ كَمَا كُتِبَ عَلَى الَّذِينَ مِن قَبْلِكُمْ لَعَلَّكُمْ تَتَّقُونَ» [البقرة: 183]. وقال النبي ﷺ: «الصيام جنة، فإذا كان يوم صوم أحدكم فلا يرفث ولا يصخب» [متفق عليه].\n\nأولًا: الصدقة وإطعام الطعام في رمضان من أعظم أبواب الأجر والقرب، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\nثانيًا: ليلة القدر فرصة العمر فمن حرم خيرها فقد حرم خيرا كثيرا، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\nثالثًا: الصيام مدرسة التقوى لأنه يربي النفس على مراقبة الله في الخلوة، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\n\nواحذر أن يكون حظك من زكاة الفطر طهرة للصائم سماعا بلا عمل فإن العلم حجة على صاحبه إن لم يعمل به. وخلاصة القول أن «زكاة الفطر طهرة للصائم» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم تقبل صيامنا وقيامنا واجعل رمضان شاهدا لنا لا علينا وبلغنا ليلة القدر، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم البقرة: 183؛ الحديث: متفق عليه"
- ],
- [
-  "خطب رمضان · ماذا بعد رمضان",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «ماذا بعد رمضان»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «شَهْرُ رَمَضَانَ الَّذِي أُنزِلَ فِيهِ الْقُرْآنُ هُدًى لِّلنَّاسِ وَبَيِّنَاتٍ مِّنَ الْهُدَىٰ وَالْفُرْقَانِ» [البقرة: 185]. وقال النبي ﷺ: «من صام رمضان إيمانا واحتسابا غفر له ما تقدم من ذنبه» [متفق عليه].\n\nأولًا: ليلة القدر فرصة العمر فمن حرم خيرها فقد حرم خيرا كثيرا، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\nثانيًا: الصيام مدرسة التقوى لأنه يربي النفس على مراقبة الله في الخلوة، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\nثالثًا: حفظ اللسان والجوارح جزء من الصيام فلا يليق بالصائم لغو ولا أذى، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\n\nومن التطبيق العملي أن يبدأ كل واحد منا بنفسه اليوم قبل غد في باب ماذا بعد رمضان بخطوة صغيرة ثابتة لا تنقطع. وخلاصة القول أن «ماذا بعد رمضان» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم تقبل صيامنا وقيامنا واجعل رمضان شاهدا لنا لا علينا وبلغنا ليلة القدر، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم البقرة: 185؛ الحديث: متفق عليه"
- ],
- [
-  "خطب العيدين · عيد الفطر فرحة الطاعة",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «عيد الفطر فرحة الطاعة»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «فَصَلِّ لِرَبِّكَ وَانْحَرْ» [الكوثر: 2]. وقال النبي ﷺ: «إن لكل قوم عيدا، وهذا عيدنا» [متفق عليه].\n\nأولًا: العيد شكر لله على تمام النعمة لا غفلة عن المنعم ولا إسراف في الفرح، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثانيًا: التكبير إعلان لعظمة الله واعتراف بأن الفضل كله منه سبحانه، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\nثالثًا: صلة الرحم وإدخال السرور على الأهل والجيران من أجمل معاني العيد، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\n\nفاجعل لنفسك في باب عيد الفطر فرحة الطاعة وردا يوميا لا تتركه ولو قل فإن أحب الأعمال إلى الله أدومها وإن قل. وخلاصة القول أن «عيد الفطر فرحة الطاعة» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم تقبل طاعتنا واجعل أعيادنا فرحا بطاعتك وصلة لأرحامنا وسرورا لقلوبنا، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم الكوثر: 2؛ الحديث: متفق عليه"
- ],
- [
-  "خطب العيدين · عيد الأضحى ومعنى التضحية",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «عيد الأضحى ومعنى التضحية»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «قَدْ أَفْلَحَ مَن تَزَكَّىٰ وَذَكَرَ اسْمَ رَبِّهِ فَصَلَّىٰ» [الأعلى: 14-15]. وقال النبي ﷺ: «من غدا إلى المسجد أو راح أعد الله له في الجنة نزلا كلما غدا أو راح» [متفق عليه].\n\nأولًا: التكبير إعلان لعظمة الله واعتراف بأن الفضل كله منه سبحانه، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\nثانيًا: صلة الرحم وإدخال السرور على الأهل والجيران من أجمل معاني العيد، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\nثالثًا: الصدقة على الفقراء تجعل فرحة العيد عامة لا خاصة بالأغنياء وحدهم، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\n\nومن صدق في باب عيد الأضحى ومعنى التضحية ظهر أثره على أخلاقه وبيته ومن حوله من غير تكلف ولا ادعاء. وخلاصة القول أن «عيد الأضحى ومعنى التضحية» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم تقبل طاعتنا واجعل أعيادنا فرحا بطاعتك وصلة لأرحامنا وسرورا لقلوبنا، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم الأعلى: 14-15؛ الحديث: متفق عليه"
- ],
- [
-  "خطب العيدين · التكبير في العيد",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «التكبير في العيد»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «وَلِتُكْمِلُوا الْعِدَّةَ وَلِتُكَبِّرُوا اللَّهَ عَلَىٰ مَا هَدَاكُمْ وَلَعَلَّكُمْ تَشْكُرُونَ» [البقرة: 185]. وقال النبي ﷺ: «إن لكل قوم عيدا، وهذا عيدنا» [متفق عليه].\n\nأولًا: صلة الرحم وإدخال السرور على الأهل والجيران من أجمل معاني العيد، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\nثانيًا: الصدقة على الفقراء تجعل فرحة العيد عامة لا خاصة بالأغنياء وحدهم، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\nثالثًا: الاستمرار على الطاعة بعد الموسم علامة قبول العمل عند الله، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\n\nفلا تؤجل إصلاح نفسك في باب التكبير في العيد فإن العمر قصير والأجل قريب والفرصة لا تعود. وخلاصة القول أن «التكبير في العيد» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم تقبل طاعتنا واجعل أعيادنا فرحا بطاعتك وصلة لأرحامنا وسرورا لقلوبنا، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم البقرة: 185؛ الحديث: متفق عليه"
- ],
- [
-  "خطب العيدين · صلة الرحم يوم العيد",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «صلة الرحم يوم العيد»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «فَصَلِّ لِرَبِّكَ وَانْحَرْ» [الكوثر: 2]. وقال النبي ﷺ: «من غدا إلى المسجد أو راح أعد الله له في الجنة نزلا كلما غدا أو راح» [متفق عليه].\n\nأولًا: الصدقة على الفقراء تجعل فرحة العيد عامة لا خاصة بالأغنياء وحدهم، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\nثانيًا: الاستمرار على الطاعة بعد الموسم علامة قبول العمل عند الله، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\nثالثًا: العيد شكر لله على تمام النعمة لا غفلة عن المنعم ولا إسراف في الفرح، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\n\nواجعل نيتك في باب صلة الرحم يوم العيد خالصة لله وحده فإن العمل بلا إخلاص كالجسد بلا روح. وخلاصة القول أن «صلة الرحم يوم العيد» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم تقبل طاعتنا واجعل أعيادنا فرحا بطاعتك وصلة لأرحامنا وسرورا لقلوبنا، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم الكوثر: 2؛ الحديث: متفق عليه"
- ],
- [
-  "خطب العيدين · الفرح المشروع في الإسلام",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «الفرح المشروع في الإسلام»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «قَدْ أَفْلَحَ مَن تَزَكَّىٰ وَذَكَرَ اسْمَ رَبِّهِ فَصَلَّىٰ» [الأعلى: 14-15]. وقال النبي ﷺ: «إن لكل قوم عيدا، وهذا عيدنا» [متفق عليه].\n\nأولًا: الاستمرار على الطاعة بعد الموسم علامة قبول العمل عند الله، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\nثانيًا: العيد شكر لله على تمام النعمة لا غفلة عن المنعم ولا إسراف في الفرح، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثالثًا: التكبير إعلان لعظمة الله واعتراف بأن الفضل كله منه سبحانه، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\n\nوتذكر أن الله يراك في باب الفرح المشروع في الإسلام في السر كما يراك في العلن فاستح منه أن يراك حيث نهاك. وخلاصة القول أن «الفرح المشروع في الإسلام» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم تقبل طاعتنا واجعل أعيادنا فرحا بطاعتك وصلة لأرحامنا وسرورا لقلوبنا، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم الأعلى: 14-15؛ الحديث: متفق عليه"
- ],
- [
-  "خطب العيدين · الصدقة وفرحة الفقير",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «الصدقة وفرحة الفقير»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «وَلِتُكْمِلُوا الْعِدَّةَ وَلِتُكَبِّرُوا اللَّهَ عَلَىٰ مَا هَدَاكُمْ وَلَعَلَّكُمْ تَشْكُرُونَ» [البقرة: 185]. وقال النبي ﷺ: «من غدا إلى المسجد أو راح أعد الله له في الجنة نزلا كلما غدا أو راح» [متفق عليه].\n\nأولًا: العيد شكر لله على تمام النعمة لا غفلة عن المنعم ولا إسراف في الفرح، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثانيًا: التكبير إعلان لعظمة الله واعتراف بأن الفضل كله منه سبحانه، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\nثالثًا: صلة الرحم وإدخال السرور على الأهل والجيران من أجمل معاني العيد، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\n\nفمن أراد النجاة فليأخذ من باب الصدقة وفرحة الفقير بحظ وافر علما وعملا ودعاء وصبرا على الطريق. وخلاصة القول أن «الصدقة وفرحة الفقير» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم تقبل طاعتنا واجعل أعيادنا فرحا بطاعتك وصلة لأرحامنا وسرورا لقلوبنا، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم البقرة: 185؛ الحديث: متفق عليه"
- ],
- [
-  "خطب العيدين · الأضحية أحكام وحكم",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «الأضحية أحكام وحكم»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «فَصَلِّ لِرَبِّكَ وَانْحَرْ» [الكوثر: 2]. وقال النبي ﷺ: «إن لكل قوم عيدا، وهذا عيدنا» [متفق عليه].\n\nأولًا: التكبير إعلان لعظمة الله واعتراف بأن الفضل كله منه سبحانه، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\nثانيًا: صلة الرحم وإدخال السرور على الأهل والجيران من أجمل معاني العيد، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\nثالثًا: الصدقة على الفقراء تجعل فرحة العيد عامة لا خاصة بالأغنياء وحدهم، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\n\nولا يغرنك كثرة الغافلين عن الأضحية أحكام وحكم فإن الحق لا يعرف بالكثرة بل يعرف بالدليل والاتباع. وخلاصة القول أن «الأضحية أحكام وحكم» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم تقبل طاعتنا واجعل أعيادنا فرحا بطاعتك وصلة لأرحامنا وسرورا لقلوبنا، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم الكوثر: 2؛ الحديث: متفق عليه"
- ],
- [
-  "خطب العيدين · العيد وشكر النعم",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «العيد وشكر النعم»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «قَدْ أَفْلَحَ مَن تَزَكَّىٰ وَذَكَرَ اسْمَ رَبِّهِ فَصَلَّىٰ» [الأعلى: 14-15]. وقال النبي ﷺ: «من غدا إلى المسجد أو راح أعد الله له في الجنة نزلا كلما غدا أو راح» [متفق عليه].\n\nأولًا: صلة الرحم وإدخال السرور على الأهل والجيران من أجمل معاني العيد، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\nثانيًا: الصدقة على الفقراء تجعل فرحة العيد عامة لا خاصة بالأغنياء وحدهم، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\nثالثًا: الاستمرار على الطاعة بعد الموسم علامة قبول العمل عند الله، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\n\nواحذر أن يكون حظك من العيد وشكر النعم سماعا بلا عمل فإن العلم حجة على صاحبه إن لم يعمل به. وخلاصة القول أن «العيد وشكر النعم» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم تقبل طاعتنا واجعل أعيادنا فرحا بطاعتك وصلة لأرحامنا وسرورا لقلوبنا، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم الأعلى: 14-15؛ الحديث: متفق عليه"
- ],
- [
-  "خطب العيدين · أطفالنا وفرحة العيد",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «أطفالنا وفرحة العيد»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «وَلِتُكْمِلُوا الْعِدَّةَ وَلِتُكَبِّرُوا اللَّهَ عَلَىٰ مَا هَدَاكُمْ وَلَعَلَّكُمْ تَشْكُرُونَ» [البقرة: 185]. وقال النبي ﷺ: «إن لكل قوم عيدا، وهذا عيدنا» [متفق عليه].\n\nأولًا: الصدقة على الفقراء تجعل فرحة العيد عامة لا خاصة بالأغنياء وحدهم، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\nثانيًا: الاستمرار على الطاعة بعد الموسم علامة قبول العمل عند الله، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\nثالثًا: العيد شكر لله على تمام النعمة لا غفلة عن المنعم ولا إسراف في الفرح، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\n\nومن التطبيق العملي أن يبدأ كل واحد منا بنفسه اليوم قبل غد في باب أطفالنا وفرحة العيد بخطوة صغيرة ثابتة لا تنقطع. وخلاصة القول أن «أطفالنا وفرحة العيد» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم تقبل طاعتنا واجعل أعيادنا فرحا بطاعتك وصلة لأرحامنا وسرورا لقلوبنا، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم البقرة: 185؛ الحديث: متفق
+  "الحمد لله رب العالمين، نح
