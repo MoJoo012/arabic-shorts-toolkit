@@ -8591,6 +8591,215 @@ window.__SAKINA_MIHRAB53=()=>({on:on(),saved:!!S.mihrabUI,page:curPage,
  order:[...document.querySelectorAll("#mhHomeStack>*")].map(e=>e.id||e.className)});
 })();
 
+/* ===== سَكينة 13.18: تطوير الواجهة الجديدة من كل النواحي =====
+   طلب ديكو 2026-12-25:
+   - الشريط السفلي أطول قليلًا وأيقوناته أكبر قليلًا، وأضيف الفقه
+     والفتاوى والحديث الشريف، غير ملتصقين وباحترافية.
+   - أيقونة التطبيق بالأعلى بالمنتصف أكبر وأعرض قليلًا، بالعرض فقط
+     دون زيادة طولها فوق وأسفل.
+   - علامة × أعلى شمال المصحف الموسع لا تُقص من الأطراف وتُضغط.
+   - حروف التجويد الملونة قبل التوسيع تظهر مضبوطة كما في التوسيع
+     في الواجهتين، نفس التلوين دون تغير شكل الحروف.
+   - خيار المظهر وتغييره فوق على الشمال بجانب أيقونة تغيير الواجهة،
+     وأيقونة الإعدادات فوق باليمين جانب الجرس.
+   - الواجهة القديمة بوضع الهاتف: زر تغيير الواجهة مزاح لليسار
+     بجانب الوقت.
+   - حجم خط الرئيسية بالواجهة الجديدة 107% دائمًا، وSAKINA أسفل
+     «سَكينة» بمسافة واضحة لا تتداخل مع خط البطاقة تحتها. */
+(function(){
+"use strict";
+const style=document.createElement("style");
+style.textContent=`
+/* ===== الشريط السفلي: أطول قليلًا، أيقونات أكبر، 7 خيارات متباعدة ===== */
+html.mihrab #mihrabBar{grid-template-columns:repeat(7,minmax(0,1fr))!important;
+ gap:.38rem;padding:.6rem .55rem calc(.6rem + env(safe-area-inset-bottom,0px))!important}
+html.mihrab #mihrabBar button{min-height:66px;padding:.55rem .08rem!important;
+ gap:.22rem!important;font-size:.8rem!important;border-radius:17px!important;
+ line-height:1.35;transition:background .15s,color .15s}
+html.mihrab #mihrabBar button .mi{font-size:1.68rem!important;line-height:1.05}
+html.mihrab #mihrabBar button.on{background:var(--mh-soft)!important;
+ box-shadow:inset 0 0 0 1.5px var(--mh-line)}
+html.mihrab #mihrabBar button:active{transform:scale(.95)}
+html.mihrab main{padding-bottom:140px!important}
+html.mihrab #sakinaDock{bottom:calc(122px + env(safe-area-inset-bottom,0px))!important}
+html.mihrab .toast{bottom:calc(122px + env(safe-area-inset-bottom,0px))!important}
+/* ===== رأس الواجهة الجديدة: جرس+إعدادات يمين، مظهر+محراب شمال ===== */
+html.mihrab .topbar{grid-template-columns:50px 50px minmax(0,1fr) 50px 50px!important}
+html.mihrab .topbar .logo{grid-column:3!important}
+html.mihrab #notifBtn{grid-column:1!important}
+html.mihrab #mhSettingsBtn{grid-column:2;grid-row:1;justify-self:center}
+html.mihrab #mhThemeBtn{grid-column:4;grid-row:1;justify-self:center}
+html.mihrab #mihrabBtn{grid-column:5!important}
+#mhThemeBtn,#mhSettingsBtn{display:none}
+html.mihrab #mhThemeBtn,html.mihrab #mhSettingsBtn{display:grid;place-items:center;
+ width:50px;height:50px;min-width:50px;padding:0;border-radius:50%;cursor:pointer;
+ background:transparent;border:1.5px solid var(--mh-line);color:var(--mh-gold2);
+ font-size:1.38rem;line-height:1;box-shadow:none;
+ touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html.mihrab #mhThemeBtn:active,html.mihrab #mhSettingsBtn:active{transform:scale(.94)}
+/* أيقونة التطبيق بالمنتصف: أعرض قليلًا فقط، نفس الطول فوق وأسفل */
+html.mihrab .topbar .logo .mark{width:58px!important;height:28px!important}
+html.mihrab .topbar .logo .mark svg{width:58px!important;height:42px!important}
+/* SAKINA أسفل «سَكينة» بمسافة واضحة وخلفية، لا تتداخل مع خط
+   البطاقة التي تحتها نهائيًا: رأس أطول قليلًا وكلمة بخلفية صريحة */
+html.mihrab .topbar{height:150px!important;min-height:150px!important}
+html.mihrab .layout{height:calc(100dvh - 150px)!important}
+html.mihrab .topbar .logo small{margin-top:.55rem!important;
+ padding:.12rem .7rem .12rem .95rem;border-radius:99px;
+ background:var(--mh-bg)!important;position:relative;z-index:2}
+/* ===== علامة × بالموسع: كاملة داخل الشاشة وقابلة للضغط دائمًا ===== */
+html.mihrab #sakinaOverlayClose{width:46px!important;height:46px!important;
+ min-width:46px!important;min-height:46px!important;font-size:1.45rem!important;
+ transform:translate(calc(10px + env(safe-area-inset-left,0px)),
+                     calc(10px + env(safe-area-inset-top,0px)))}
+html.mihrab #sakinaOverlayClose:active{transform:translate(
+ calc(10px + env(safe-area-inset-left,0px)),
+ calc(10px + env(safe-area-inset-top,0px))) scale(.94)}
+/* ===== الواجهة القديمة بالهاتف: زر تغيير الواجهة لليسار بجانب الوقت ===== */
+html.phone:not(.mihrab) #mihrabBtn{margin-inline-start:auto}
+/* لمسات احترافية خفيفة على الواجهة الجديدة كلها */
+html.mihrab #mihrabBar button:focus-visible,
+html.mihrab #mhThemeBtn:focus-visible,html.mihrab #mhSettingsBtn:focus-visible,
+html.mihrab #mihrabMore .mh-item:focus-visible{
+ outline:2px solid var(--mh-gold2);outline-offset:2px}
+html.mihrab #mihrabMore .mh-item:active{transform:scale(.97)}
+@media(max-width:430px){
+ html.mihrab .topbar{grid-template-columns:46px 46px minmax(0,1fr) 46px 46px!important;
+  padding-inline:.55rem!important}
+ html.mihrab #notifBtn,html.mihrab #mihrabBtn,
+ html.mihrab #mhThemeBtn,html.mihrab #mhSettingsBtn{
+  width:46px!important;height:46px!important;min-width:46px!important}
+ html.mihrab #mihrabBar button{font-size:.74rem!important;min-height:62px}
+ html.mihrab #mihrabBar button .mi{font-size:1.55rem!important}
+}
+`;
+document.head.appendChild(style);
+
+/* ===== الشريط السفلي بسبعة خيارات: الفقه والحديث مضافان ===== */
+function rebuildBar(){
+ const bar=document.querySelector("#mihrabBar");
+ if(!bar||bar.dataset.v54)return;
+ bar.dataset.v54="1";
+ bar.innerHTML=[["home","🏠","الرئيسية"],["mushaf","📖","المصحف"],
+  ["azkar","📿","الأذكار"],["qibla","🧭","القبلة"],
+  ["fiqh","⚖️","الفقه"],["hadith","📜","الحديث"],["__more","▦","المزيد"]]
+  .map(([id,ic,n])=>'<button type="button" data-mh="'+id+
+   '" title="'+(id==="fiqh"?"الفقه والفتاوى":id==="hadith"?"الحديث الشريف":n)+
+   '"><span class="mi">'+ic+"</span>"+n+"</button>").join("");
+ bar.querySelectorAll("[data-mh]").forEach(b=>b.onclick=function(){
+  const id=b.dataset.mh;
+  if(id==="__more"){openMore54();return}
+  const more=document.querySelector("#mihrabMore");
+  if(more)more.classList.remove("open");
+  go(id);
+ });
+ markBar54();
+}
+function openMore54(){
+ const more=document.querySelector("#mihrabMore");if(!more)return;
+ let groups=[];
+ try{groups=NAV}catch(e){}
+ more.innerHTML='<button id="mhMoreClose" type="button" aria-label="إغلاق">✕</button>'+
+  "<h2>▦ كل الأقسام</h2>"+
+  groups.map(([g,items])=>'<div class="mh-group">'+esc(g)+'</div><div class="mh-grid">'+
+   items.map(([id,ic,n])=>'<button type="button" class="mh-item'+
+    (typeof curPage!=="undefined"&&curPage===id?" on":"")+'" data-mhgo="'+id+
+    '"><span class="mi">'+ic+"</span>"+esc(n)+"</button>").join("")+"</div>").join("");
+ more.classList.add("open");more.scrollTop=0;
+ more.querySelector("#mhMoreClose").onclick=()=>more.classList.remove("open");
+ more.querySelectorAll("[data-mhgo]").forEach(b=>b.onclick=function(){
+  more.classList.remove("open");go(b.dataset.mhgo);
+ });
+}
+function markBar54(){
+ const bar=document.querySelector("#mihrabBar");if(!bar)return;
+ bar.querySelectorAll("[data-mh]").forEach(b=>
+  b.classList.toggle("on",typeof curPage!=="undefined"&&b.dataset.mh===curPage));
+}
+
+/* ===== زرا المظهر والإعدادات في رأس الواجهة الجديدة ===== */
+function injectHeadBtns(){
+ const top=document.querySelector(".topbar");
+ if(!top||document.querySelector("#mhThemeBtn"))return;
+ const theme=document.createElement("button");
+ theme.id="mhThemeBtn";theme.type="button";theme.textContent="🎨";
+ theme.title="تغيير المظهر";
+ theme.setAttribute("aria-label","تغيير المظهر");
+ theme.onclick=function(){
+  const b=document.querySelector("#themeBtn");if(b)b.click();
+ };
+ const settings=document.createElement("button");
+ settings.id="mhSettingsBtn";settings.type="button";settings.textContent="⚙️";
+ settings.title="الإعدادات";
+ settings.setAttribute("aria-label","الإعدادات");
+ settings.onclick=function(){go("settings")};
+ top.appendChild(theme);
+ top.appendChild(settings);
+}
+
+/* حجم خط الصفحة الرئيسية بالواجهة الجديدة 107% دائمًا،
+   وخارج الرئيسية يعود حجم الوضع المحفوظ أو الأساسي كما كان */
+function homeFont54(){
+ const mihrab=document.documentElement.classList.contains("mihrab");
+ const home=typeof curPage!=="undefined"&&curPage==="home";
+ const p=document.querySelector("#page");
+ if(mihrab&&home){
+  S.uiFontScale=1.07;
+  if(p)p.style.zoom=1.07;
+ }else{
+  const mode=document.documentElement.classList.contains("phone")?"phone":"desktop";
+  const v=(S.fontUserSet&&typeof S.fontUserSet[mode]==="number")
+   ?S.fontUserSet[mode]:(mode==="phone"?1:1.21);
+  S.uiFontScale=v;
+  if(p)p.style.zoom=v;
+ }
+}
+rebuildBar();
+injectHeadBtns();
+const prevGo54=go;
+go=function(id,arg){prevGo54(id,arg);markBar54();homeFont54()};
+const vb54=document.getElementById("viewBtn");
+if(vb54&&!vb54.dataset.homeFont54){
+ vb54.dataset.homeFont54="1";
+ const prevVb54=vb54.onclick;
+ vb54.onclick=function(ev){
+  if(prevVb54)prevVb54.call(vb54,ev);
+  homeFont54();setTimeout(homeFont54,140);
+ };
+}
+markBar54();
+homeFont54();
+window.__SAKINA_V54=()=>({
+ barItems:document.querySelectorAll("#mihrabBar [data-mh]").length,
+ barIds:[...document.querySelectorAll("#mihrabBar [data-mh]")].map(b=>b.dataset.mh),
+ themeBtn:!!document.querySelector("#mhThemeBtn"),
+ settingsBtn:!!document.querySelector("#mhSettingsBtn"),
+ zoom:(document.querySelector("#page")||{}).style?.zoom||null,
+ scale:S.uiFontScale});
+})();
+
+/* ===== تلوين التجويد: نفس الألوان دون كسر اتصال الحروف =====
+   السبب: تكبير الحرف الملون وحده (font-size:1.02em) كان يكسر
+   اتصال الحرف بما حوله في متصفح الهاتف فيظهر مشوهًا قبل التوسيع،
+   بينما يخفيه الحجم الكبير في التوسيع. الآن التلوين باللون فقط،
+   وكل علامات الحرف الملون داخله فتتلون معه ويبقى الشكل مضبوطًا
+   في العرض العادي والموسع والواجهتين بالمثل. */
+(function(){
+const M="[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED]*";
+tjHtml=function(text){
+ let h=esc(text);
+ h=h.replace(new RegExp("([نم])(\\u0651"+M+")","g"),
+  '<span style="color:#d6336c">$1$2</span>');
+ h=h.replace(new RegExp("([قطبجد])(\\u0652"+M+")","g"),
+  '<span style="color:#1971c2">$1$2</span>');
+ h=h.replace(new RegExp("(\\u0646)(\\u0652"+M+")(?=\\s*[تثجدذزسشصضطظفقك])","g"),
+  '<span style="color:#e8590c">$1$2</span>');
+ h=h.replace(new RegExp("([\\u064E\\u064F\\u0650])([اوي]"+M+")","g"),
+  '$1<span style="color:#2b8a3e">$2</span>');
+ return h;
+};
+})();
+
 </script>
 <script type="text/plain" data-sakina-chunk="content-fiqh-life.js">const EXP_FIQH_LIFE=[
 ["الطهارة · وجوب إزالة النجاسة عن البدن والثوب للصلاة", "الأصل في الأشياء الطهارة حتى تثبت نجاستها بدليل، والطهارة شرط لصحة الصلاة تزال فيه النجاسة بالماء وما يقوم مقامه عند جمهور الفقهاء. وفي مسألة «وجوب إزالة النجاسة عن البدن والثوب للصلاة» يضبط الحكم بتحقق الصورة الواقعية كما هي، لأن إصدار الحكم قبل تصور المسألة تصورا صحيحا من أسباب الخطأ في الفتوى. وفي هذه المسألة تفاصيل وخلاف معتبر بين المذاهب في بعض صورها، فلا يقدم القول المختلف فيه على أنه يقين، وإنما يرجح بالدليل ويراعى حال السائل. ومن كانت له واقعة خاصة أو التبس عليه الحكم فليعرض تفاصيلها على أهل العلم الموثوقين قبل العمل، فالفتوى الخاصة تتغير بتغير الحال والزمان والمكان.", "المائدة 6؛ حديث «الطهور شطر الإيمان» رواه مسلم"],
@@ -10040,29 +10249,4 @@ window.__SAKINA_MIHRAB53=()=>({on:on(),saved:!!S.mihrabUI,page:curPage,
  ],
  [
   "خطب الحج وعرفة · الحج المبرور علاماته",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «الحج المبرور علاماته»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «وَتَزَوَّدُوا فَإِنَّ خَيْرَ الزَّادِ التَّقْوَىٰ» [البقرة: 197]. وقال النبي ﷺ: «الحج عرفة» [أبو داود والترمذي، وهو حديث صحيح].\n\nأولًا: الحج المبرور يغير صاحبه فيعود أنقى قلبا وأحسن خلقا وأقرب إلى الله، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثانيًا: الحج رحلة العمر إلى الله يتجرد فيها العبد من زينة الدنيا وغرورها، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\nثالثًا: التلبية إعلان التوحيد والاستسلام الكامل لأمر الله وحده، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\n\nفمن أراد النجاة فليأخذ من باب الحج المبرور علاماته بحظ وافر علما وعملا ودعاء وصبرا على الطريق. وخلاصة القول أن «الحج المبرور علاماته» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ارزقنا حجا مبرورا ووقوفا بعرفة مقبولا واغفر لنا ولحجاج بيتك الحرام، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم البقرة: 197؛ الحديث: أبو داود والترمذي، وهو حديث صحيح"
- ],
- [
-  "خطب الحج وعرفة · عشر ذي الحجة فضلها",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «عشر ذي الحجة فضلها»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «وَلِلَّهِ عَلَى النَّاسِ حِجُّ الْبَيْتِ مَنِ اسْتَطَاعَ إِلَيْهِ سَبِيلًا» [آل عمران: 97]. وقال النبي ﷺ: «من حج فلم يرفث ولم يفسق رجع كيوم ولدته أمه» [متفق عليه].\n\nأولًا: الحج رحلة العمر إلى الله يتجرد فيها العبد من زينة الدنيا وغرورها، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\nثانيًا: التلبية إعلان التوحيد والاستسلام الكامل لأمر الله وحده، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\nثالثًا: يوم عرفة يوم الدعاء والعتق من النار فلا يضيع بساعات الغفلة، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\n\nولا يغرنك كثرة الغافلين عن عشر ذي الحجة فضلها فإن الحق لا يعرف بالكثرة بل يعرف بالدليل والاتباع. وخلاصة القول أن «عشر ذي الحجة فضلها» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ارزقنا حجا مبرورا ووقوفا بعرفة مقبولا واغفر لنا ولحجاج بيتك الحرام، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم آل عمران: 97؛ الحديث: متفق عليه"
- ],
- [
-  "خطب الحج وعرفة · الأضحية وقصة إبراهيم",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «الأضحية وقصة إبراهيم»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «وَأَذِّن فِي النَّاسِ بِالْحَجِّ يَأْتُوكَ رِجَالًا وَعَلَىٰ كُلِّ ضَامِرٍ يَأْتِينَ مِن كُلِّ فَجٍّ عَمِيقٍ» [الحج: 27]. وقال النبي ﷺ: «الحج عرفة» [أبو داود والترمذي، وهو حديث صحيح].\n\nأولًا: التلبية إعلان التوحيد والاستسلام الكامل لأمر الله وحده، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\nثانيًا: يوم عرفة يوم الدعاء والعتق من النار فلا يضيع بساعات الغفلة، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\nثالثًا: رمي الجمرات رمز لمحاربة الشيطان ووساوسه في كل زمان ومكان، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\n\nواحذر أن يكون حظك من الأضحية وقصة إبراهيم سماعا بلا عمل فإن العلم حجة على صاحبه إن لم يعمل به. وخلاصة القول أن «الأضحية وقصة إبراهيم» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ارزقنا حجا مبرورا ووقوفا بعرفة مقبولا واغفر لنا ولحجاج بيتك الحرام، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم الحج: 27؛ الحديث: أبو داود والترمذي، وهو حديث صحيح"
- ],
- [
-  "خطب الحج وعرفة · زمزم ماء مبارك",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «زمزم ماء مبارك»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «وَتَزَوَّدُوا فَإِنَّ خَيْرَ الزَّادِ التَّقْوَىٰ» [البقرة: 197]. وقال النبي ﷺ: «من حج فلم يرفث ولم يفسق رجع كيوم ولدته أمه» [متفق عليه].\n\nأولًا: يوم عرفة يوم الدعاء والعتق من النار فلا يضيع بساعات الغفلة، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\nثانيًا: رمي الجمرات رمز لمحاربة الشيطان ووساوسه في كل زمان ومكان، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\nثالثًا: الحج المبرور يغير صاحبه فيعود أنقى قلبا وأحسن خلقا وأقرب إلى الله، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\n\nومن التطبيق العملي أن يبدأ كل واحد منا بنفسه اليوم قبل غد في باب زمزم ماء مبارك بخطوة صغيرة ثابتة لا تنقطع. وخلاصة القول أن «زمزم ماء مبارك» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ارزقنا حجا مبرورا ووقوفا بعرفة مقبولا واغفر لنا ولحجاج بيتك الحرام، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم البقرة: 197؛ الحديث: متفق عليه"
- ],
- [
-  "خطب الحج وعرفة · الطواف حول البيت",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «الطواف حول البيت»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «وَلِلَّهِ عَلَى النَّاسِ حِجُّ الْبَيْتِ مَنِ اسْتَطَاعَ إِلَيْهِ سَبِيلًا» [آل عمران: 97]. وقال النبي ﷺ: «الحج عرفة» [أبو داود والترمذي، وهو حديث صحيح].\n\nأولًا: رمي الجمرات رمز لمحاربة الشيطان ووساوسه في كل زمان ومكان، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\nثانيًا: الحج المبرور يغير صاحبه فيعود أنقى قلبا وأحسن خلقا وأقرب إلى الله، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثالثًا: الحج رحلة العمر إلى الله يتجرد فيها العبد من زينة الدنيا وغرورها، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\n\nوليس المطلوب كثرة الكلام عن الطواف حول البيت بل صدق العمل به في البيت والعمل ومع الناس جميعا. وخلاصة القول أن «الطواف حول البيت» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ارزقنا حجا مبرورا ووقوفا بعرفة مقبولا واغفر لنا ولحجاج بيتك الحرام، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم آل عمران: 97؛ الحديث: أبو داود والترمذي، وهو حديث صحيح"
- ],
- [
-  "خطب الحج وعرفة · الدعاء يوم عرفة",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «الدعاء يوم عرفة»، وه
+  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «الحج المبرور علاماته»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «وَتَزَوَّدُوا فَإِنَّ خَيْرَ الزَّادِ التَّقْوَىٰ» [البقرة: 197]. وقال النبي ﷺ: «الحج عرفة» [أبو داود والترمذي، وهو حديث صحيح].\n\nأولًا: الحج المبرور يغير صاحبه فيعود أنقى قلبا وأحسن خلقا وأقرب إلى الله، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثانيًا: الحج رحلة العمر إلى الله يتجرد فيها العبد من زينة الدنيا وغرورها، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\nثالثًا: التلبية إعلان التوحيد والاستسلام الكامل لأمر الله وحده، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\n\nفمن أراد النجاة فليأخذ من باب الحج المبرور علاماته بحظ وافر علما وعملا ودعاء وصبرا على الطريق. وخلاصة القول أن «الحج المبرور علاماته» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ارزقنا حجا مبرورا ووقوفا بعرفة مقبولا واغفر لنا ولحجاج بيتك الحرام، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على
