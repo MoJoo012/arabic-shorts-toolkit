@@ -39,8 +39,8 @@ const KIND={
  videos:{icon:"🎬",title:"الفيديوهات الدينية",verb:"شاهد",done:"شاهدته",data:()=>window.SAKINA_VIDEOS||[],
   sub:"أشهر السلاسل والفيديوهات الدينية المنتشرة والمحبوبة: مؤثرة وصادقة وموثوقة",
   grad:"linear-gradient(135deg,#3b1440,#8a2a4b 55%,#d9a441)"}};
-const st={podcasts:{q:"",cat:"الكل",sort:"pick",view:"grid",fav:false,fresh:false,show:72},
-          videos:{q:"",cat:"الكل",sort:"pick",view:"grid",fav:false,fresh:false,show:72}};
+const st={podcasts:{q:"",cat:"الكل",sort:"pick",view:"grid",fav:false,fresh:false,show:36},
+          videos:{q:"",cat:"الكل",sort:"pick",view:"grid",fav:false,fresh:false,show:36}};
 const itemId=(kind,i)=>kind+":"+i;
 const dailyPick=kind=>{const d=KIND[kind].data();return d.length?d[dayIdx()%d.length]:null};
 const coverHTML=(it,kind,big)=>{
@@ -132,8 +132,9 @@ function renderMedia(kind){
   +(s.q?' لبحث «'+esc(s.q)+'» الشامل في العنوان والمقدم والتصنيف والشرح':"")+"</div>"
   +(rows.length
     ?'<div style="display:grid;gap:1rem;grid-template-columns:'+(s.view==="grid"?"repeat(auto-fill,minmax(255px,1fr))":"1fr")+'">'
-     +rows.map(([it,i])=>cardHTML(kind,it,i,s.view)).join("")+"</div>"
+     +rows.slice(0,s.show||36).map(([it,i])=>cardHTML(kind,it,i,s.view)).join("")+"</div>"
     :'<div class="card" style="text-align:center;padding:2.2rem"><div style="font-size:2.4rem">🔍</div><b>لا نتائج مطابقة</b><div class="mut" style="margin-top:.4rem">جرّب كلمة أخرى أو امسح البحث والتصنيفات</div></div>')
+  +(rows.length>(s.show||36)?'<div style="text-align:center;margin-top:1rem"><button class="btn gold" id="mediaMore">عرض المزيد ('+Math.min(rows.length,(s.show||36)+36)+' من '+rows.length+')</button></div>':"")
   +'<div class="card" style="margin-top:1.2rem;border-inline-start:5px solid var(--gold)"><h3>💡 كيف تستفيد من هذا القسم؟</h3>'
   +'<ul style="line-height:2.05;margin:.4rem 0 0;padding-inline-start:1.2rem">'
   +'<li>كل بطاقة: صورة ورابط وشرح صغير جدًا عما يتحدث عنه '+(kind==="podcasts"?"البودكاست":"الفيديو")+'.</li>'
@@ -142,22 +143,22 @@ function renderMedia(kind){
   +(kind==="podcasts"?'<li>روابط Apple Podcasts مجانية بالكامل دون تسجيل، وتظهر كل حلقات البودكاست وتعمل مباشرة.</li>':"")
   +'<li>ابحث بحثًا شاملًا بزر «بحث شامل» بجانب شريط البحث، أو صفِّ بالتصنيفات أعلاه.</li>'
   +'</ul></div>';
- const doSearch=()=>{s.q=$("#mediaQ").value;s.show=72;renderMedia(kind)};
+ const doSearch=()=>{s.q=$("#mediaQ").value;s.show=36;renderMedia(kind)};
  $("#mediaSearch").onclick=doSearch;
  $("#mediaQ").onkeydown=e=>{if(e.key==="Enter")doSearch()};
  const clr=$("#mediaClear");if(clr)clr.onclick=()=>{s.q="";renderMedia(kind)};
- $$("[data-mcat]").forEach(b=>b.onclick=()=>{s.cat=b.dataset.mcat;s.fav=false;s.fresh=false;s.show=72;renderMedia(kind)});
+ $$("[data-mcat]").forEach(b=>b.onclick=()=>{s.cat=b.dataset.mcat;s.fav=false;s.fresh=false;s.show=36;renderMedia(kind)});
  $("#mediaFavOnly").onclick=()=>{s.fav=!s.fav;if(s.fav)s.fresh=false;renderMedia(kind)};
  $("#mediaFreshOnly").onclick=()=>{s.fresh=!s.fresh;if(s.fresh)s.fav=false;renderMedia(kind)};
- $("#mediaSort").onchange=e=>{s.sort=e.target.value;s.show=72;renderMedia(kind)};
+ $("#mediaSort").onchange=e=>{s.sort=e.target.value;s.show=36;renderMedia(kind)};
  $("#mediaGrid").onclick=()=>{s.view="grid";renderMedia(kind)};
  $("#mediaList").onclick=()=>{s.view="list";renderMedia(kind)};
  $("#mediaRandom").onclick=()=>{
   const pool=rows.length?rows:data.map((it,i)=>[it,i]);
   const[it,i]=pool[Math.floor(Math.random()*pool.length)];
   modal('<h3 style="margin-bottom:.7rem">🎲 اختيارنا لك الآن</h3>'+cardHTML(kind,it,i,"list"));
-  const more=$("#mediaMore");if(more)more.onclick=()=>{s.show+=72;renderMedia(kind)};
- bindCards(kind)};
+  bindCards(kind)};
+ const moreBtn=$("#mediaMore");if(moreBtn)moreBtn.onclick=()=>{s.show=(s.show||36)+36;renderMedia(kind)};
  bindCards(kind)}
 PAGES.podcasts=()=>renderMedia("podcasts");
 PAGES.videos=()=>renderMedia("videos");
@@ -188,6 +189,7 @@ function homeMediaBoxes(){
  if(lib&&lib.nextSibling!==box)page.insertBefore(box,lib.nextSibling);
  else if(!lib&&fav&&fav.previousSibling!==box)page.insertBefore(box,fav);
  if(fav&&box.nextSibling!==fav)page.insertBefore(fav,box.nextSibling)}
+window.__sakinaResetMedia=function(kind){const s=st[kind];if(s){s.cat='الكل';s.fav=false;s.fresh=false;s.q='';s.show=36}};
 setInterval(()=>{if(!document.hidden&&curPage==="home")homeMediaBoxes()},12000);setTimeout(homeMediaBoxes,250);
 })();
 
@@ -9582,6 +9584,115 @@ function syncFocusLabel(){
 }
 new MutationObserver(syncFocusLabel).observe(document.body,{attributes:true,attributeFilter:["class"]});
 syncFocusLabel();
+})();
+
+/* ===== سَكينة 12.9: × إغلاق أعلى اليسار، رجوع لأي خطوة، زوايا هاتف آمنة ===== */
+(function(){
+"use strict";
+const style=document.createElement("style");
+style.textContent=`
+/* ملاءمة زوايا أي هاتف: المحتوى كله داخل منطقة آمنة بعيدًا عن الحواف المنحنية */
+body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+ padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+.topbar{border-radius:0 0 22px 22px}
+main{padding-inline:.45rem!important}
+.modal{padding:max(10px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))!important}
+.modal .box{max-width:min(760px,100%)!important;max-height:calc(100dvh - 28px)!important}
+html.phone nav.side{bottom:6px!important;height:auto!important;right:6px!important;border-radius:22px!important}
+#sakinaDock{left:max(12px,env(safe-area-inset-left,0px))!important;bottom:max(14px,env(safe-area-inset-bottom,0px))!important}
+#sakinaTop{right:max(12px,env(safe-area-inset-right,0px))!important;bottom:max(14px,env(safe-area-inset-bottom,0px))!important}
+/* علامة × فوق بالأيسر لإغلاق التخصيص الفوري وكل نافذة */
+#sakinaModalClose{position:fixed;top:max(14px,env(safe-area-inset-top,0px));left:max(14px,env(safe-area-inset-left,0px));
+ z-index:10050;width:48px;height:48px;border-radius:50%;border:2px solid rgba(217,164,65,.8);
+ background:var(--nav);color:var(--navink);font-size:1.55rem;font-weight:900;line-height:1;cursor:pointer;
+ display:none;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#sakinaModalClose.show{display:flex}
+
+/* البحث ظاهر كما كان فوق القائمة: لا تمويه ولا إخفاء، والقائمة تبدأ تحت الهيدر كاملًا */
+.topbar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.topsearch{position:relative;z-index:150;filter:none!important}
+#menuBackdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+nav.side{filter:none!important;backdrop-filter:none!important}
+html.phone.menu-open .topsearch{visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+html.phone nav.side{padding-top:14px!important}
+`;
+document.head.appendChild(style);
+const closeBtn=document.createElement("button");
+closeBtn.id="sakinaModalClose";closeBtn.type="button";closeBtn.textContent="×";
+closeBtn.setAttribute("aria-label","إغلاق");closeBtn.title="إغلاق";
+document.body.appendChild(closeBtn);
+const modalEl=document.querySelector("#modal");
+function syncClose(){closeBtn.classList.toggle("show",!!(modalEl&&modalEl.classList.contains("open")))}
+closeBtn.onclick=()=>{if(modalEl)modalEl.classList.remove("open");syncClose()};
+if(modalEl)new MutationObserver(syncClose).observe(modalEl,{attributes:true,attributeFilter:["class"]});
+syncClose();
+
+/* صور البطاقات لا تُفك إلا عند الاقتراب منها */
+function lazyImgs(root){
+ (root||document).querySelectorAll("img:not([loading])").forEach(img=>{
+  img.loading="lazy";img.decoding="async"});
+}
+lazyImgs();
+let imgT=null;
+new MutationObserver(()=>{clearTimeout(imgT);imgT=setTimeout(()=>lazyImgs(),600)})
+ .observe(document.getElementById("page"),{childList:true,subtree:true});
+
+/* رجوع لأي خطوة داخل القسم: أي ضغط يفتح محتوى جديدًا داخل الصفحة
+   يُسجل خطوة، والرجوع يعيد عرض القسم من بدايته قبل أي رجوع بالصفحة */
+let stepDepth=0,stepPage=null;
+document.addEventListener("click",e=>{
+ const page=document.querySelector("#page");
+ if(!page||!page.contains(e.target))return;
+ const btn=e.target.closest("button,a,[role='button'],summary");
+ if(!btn||btn.closest("#modal"))return;
+ if(btn.matches("[data-fav-star],.sakina-listen,#continueBtn,#fontBtn,#sakinaCustomBtn"))return;
+ const beforePage=typeof curPage!=="undefined"?curPage:null;
+ const beforeHtml=page.innerHTML;
+ setTimeout(()=>{
+  if(typeof curPage==="undefined"||curPage!==beforePage)return;
+  if(document.querySelector("#modal.open,#sakinaNotifOverlay.open"))return;
+  if(page.innerHTML!==beforeHtml&&Math.abs(page.innerHTML.length-beforeHtml.length)>40){
+   if(stepPage!==curPage){stepPage=curPage;stepDepth=0}
+   stepDepth++;
+   try{history.pushState({id:curPage,step:stepDepth},"","#"+curPage)}catch(err){}
+  }
+ },450);
+},true);
+const _go40=go;
+go=function(id,arg){stepDepth=0;stepPage=id;_go40(id,arg)};
+const prevClose=window.__sakinaCloseTopOverlay;
+window.__sakinaCloseTopOverlay=function(){
+ if(prevClose&&prevClose())return true;
+ const det=document.querySelector("#page details[open]");
+ if(det){det.removeAttribute("open");return true}
+ const generic=[...document.querySelectorAll(".open")].filter(el=>
+  el.id!=="modal"&&el.id!=="sakinaNotifOverlay"&&el.id!=="sakinaDock"&&el.id!=="gsPanel"&&
+  getComputedStyle(el).display!=="none");
+ if(generic.length){generic[generic.length-1].classList.remove("open");return true}
+ if(stepDepth>0&&stepPage===curPage){
+  stepDepth=0;
+  if(window.__sakinaResetMedia)window.__sakinaResetMedia(curPage);if(PAGES[curPage])PAGES[curPage]();
+  const main=document.querySelector("#main");if(main)main.scrollTop=0;
+  return true;
+ }
+ return false;
+};
+
+function fitNavBelowHeader(){
+ const tb=document.querySelector(".topbar"),nav=document.querySelector("nav.side");
+ if(!tb||!nav)return;
+ if(document.documentElement.classList.contains("phone")){
+  nav.style.top=(tb.offsetHeight+6)+"px";
+  nav.style.paddingTop="14px";
+ }else{nav.style.top="";nav.style.paddingTop=""}
+}
+fitNavBelowHeader();
+window.addEventListener("resize",fitNavBelowHeader);
+document.addEventListener("click",e=>{
+ if(e.target.closest("#menuBtn"))setTimeout(()=>{fitNavBelowHeader();
+  const nav=document.querySelector("nav.side");if(nav)nav.scrollTop=0},30);
+},true);
+setTimeout(fitNavBelowHeader,600);setTimeout(fitNavBelowHeader,1800);
 })();
 
 </script></body></html>
