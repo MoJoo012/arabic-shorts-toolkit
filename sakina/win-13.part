@@ -1097,7 +1097,7 @@ PAGES.letters=function(){const L="ابتثجحخدذرزسشصضطظعغفقكل
  '<div class="grid" style="grid-template-columns:repeat(7,1fr);gap:.8rem">'+
  L.map(c=>'<button class="tile" data-letter="'+c+'" style="font-size:2.4rem;font-weight:900;color:var(--teal)">'+c+"</button>").join("")+"</div>"+
  '<p class="mut" style="margin-top:1rem">الصوت من نطق جهازك، وقد يختلف من جهاز لآخر.</p>';
- $$("[data-letter]").forEach(b=>b.onclick=()=>{try{if(window.sakinaSpeak)sakinaSpeak(b.dataset.letter,null,"kids");else toast("النطق غير متاح في هذا الجهاز")}catch(e){toast("النطق غير متاح في هذا الجهاز")};toast("حرف "+b.dataset.letter)})};
+ $$("[data-letter]").forEach(b=>b.onclick=()=>{try{if(window.sakinaSpeak)sakinaSpeak(b.dataset.letter,null,"young");else toast("النطق غير متاح في هذا الجهاز")}catch(e){toast("النطق غير متاح في هذا الجهاز")};toast("حرف "+b.dataset.letter)})};
 PAGES.dualist=function(){
  $("#page").innerHTML=head("🤲 قائمة دعائي","أسماء تدعو لها بظهر الغيب، محفوظة على جهازك فقط")+
  '<div class="card"><div class="rowflex"><input id="duaName" placeholder="اسم من تدعو له" style="flex:1"><input id="duaWhat" placeholder="بماذا تدعو له؟" style="flex:1"><button class="btn" id="duaAdd">أضف</button></div>'+
@@ -7921,7 +7921,7 @@ document.head.appendChild(st);
    الخطب والدروس رجل ناضج وقور، العلم الشرعي رجل ناضج عالم، السيرة
    والقصص راوٍ ناضج، الأذكار والأدعية صوت هادئ، الأدوات والصحة صوت
    دقيق واضح، المسابقات صوت شاب نشيط، وبقية الأقسام صوت شاب طبيعي.
-   الصوت النسائي لقصص الأطفال والحروف فقط، بأسلوب حكاية مشوقة.
+   الصوت النسائي لقصص الأطفال فقط بأسلوب حكاية مشوقة، وكل ما عداها رجل أو شاب حرفيًا، والحروف بصوت شاب واضح.
    حد صريح: جودة الصوت ولهجته ودقة نطقه النهائية تعتمد على أصوات
    نظام الجهاز المثبتة؛ نختار أفضل صوت عربي متاح ونضبط النص والأرقام
    والرموز والتشكيل قدر الإمكان، ولا نعد بنطق مطلق على كل جهاز. */
@@ -7950,7 +7950,7 @@ const SECTION_PROFILE={
  dreams:"narrator",podcasts:"narrator",videos:"narrator",
  azkar:"calm",duas:"calm",ruqyah:"calm",names:"calm",tasbih:"calm",
  dualist:"calm",ramadan:"calm",focus:"calm",
- kids:"kids",letters:"kids",
+ kids:"kids",letters:"young",
  quiz:"energetic",games:"energetic",challenge:"energetic",
  health:"precise",tools2:"precise",zakat:"precise",converter:"precise",
  citymap:"precise",mylocation:"precise",stats:"precise",calendar:"precise",
@@ -7958,7 +7958,7 @@ const SECTION_PROFILE={
 };
 function profileFor(page,text){
  const head=String(text||"").replace(/\s+/g," ").trim().slice(0,110);
- if(page==="kids"||page==="letters"||/قصص الأطفال|قصة للأطفال|حكاية للأطفال/.test(head))return"kids";
+ if(page==="kids"||/قصص الأطفال|قصة للأطفال|حكاية للأطفال|قصص للصغار/.test(head))return"kids";
  if(page==="khutab"||/^(?:🎤\s*)?(?:خطبة|خطب|درس ديني|دروس دينية)/.test(head))return"mature";
  if(/^(?:📜\s*)?(?:حديث|فقه|فتوى|تفسير|تجويد|مفردات إيمانية)/.test(head))return"scholar";
  if(/^(?:📿|🤲|🛡️|✨)?\s*(?:ذكر|أذكار|دعاء|أدعية|رقية|أسماء الله)/.test(head))return"calm";
@@ -8027,7 +8027,29 @@ const VOCALIZE={
  "الكالسيوم":"الْكَالْسِيُوم","المغنيسيوم":"الْمَغْنِيسِيُوم","البوتاسيوم":"الْبُوتَاسِيُوم",
  "الصوديوم":"الصُّودِيُوم","الأكسجين":"الْأُكْسِجِين","الهيدروجين":"الْهِيدْرُوجِين",
  "الكربون":"الْكَرْبُون","الجاذبية":"الْجَاذِبِيَّة","الكسوف":"الْكُسُوف","الخسوف":"الْخُسُوف",
- "السكري":"السُّكَّرِيّ","الضغط":"الضَّغْط","الحمل":"الْحَمْل","الرضاعة":"الرَّضَاعَة"
+ "السكري":"السُّكَّرِيّ","الضغط":"الضَّغْط","الحمل":"الْحَمْل","الرضاعة":"الرَّضَاعَة",
+ "المسجد":"الْمَسْجِد","الكعبة":"الْكَعْبَة","مكة":"مَكَّة","المدينة":"الْمَدِينَة",
+ "الإمام":"الْإِمَام","الشيخ":"الشَّيْخ","الصحابي":"الصَّحَابِيّ","التابعي":"التَّابِعِيّ",
+ "أيضا":"أَيْضًا","جدا":"جِدًّا","لذلك":"لِذَلِكَ","لكن":"لَكِنَّ","لأن":"لِأَنَّ",
+ "مثلا":"مَثَلًا","خاصة":"خَاصَّةً","عامة":"عَامَّةً","أولا":"أَوَّلًا","ثانيا":"ثَانِيًا",
+ "أخيرا":"أَخِيرًا","حاليا":"حَالِيًّا","يوميا":"يَوْمِيًّا","أسبوعيا":"أُسْبُوعِيًّا",
+ "شهريا":"شَهْرِيًّا","سنويا":"سَنَوِيًّا","تقريبا":"تَقْرِيبًا","تماما":"تَمَامًا",
+ "القلب":"الْقَلْب","الكبد":"الْكَبِد","الكلى":"الْكُلَى","الدماغ":"الدِّمَاغ",
+ "المعدة":"الْمَعِدَة","الأمعاء":"الْأَمْعَاء","العظام":"الْعِظَام","العضلات":"الْعَضَلَات",
+ "الجلد":"الْجِلْد","المناعة":"الْمَنَاعَة","اللقاح":"اللِّقَاح","الجرعة":"الْجُرْعَة",
+ "البكتيريا":"الْبَكْتِيرْيَا","الفيروس":"الْفَيْرُوس","الأنسولين":"الْأَنْسُولِين",
+ "الجلوكوز":"الْجُلُوكُوز","الهيموجلوبين":"الْهِيمُوجْلُوبِين","الهرمون":"الْهُرْمُون",
+ "الغدة":"الْغُدَّة","الدرقية":"الدَّرَقِيَّة","الأعصاب":"الْأَعْصَاب","المفاصل":"الْمَفَاصِل",
+ "الربو":"الرَّبْو","الحساسية":"الْحَسَاسِيَّة","الالتهاب":"الِالْتِهَاب","العدوى":"الْعَدْوَى",
+ "الشمس":"الشَّمْس","القمر":"الْقَمَر","الأرض":"الْأَرْض","النجوم":"النُّجُوم",
+ "الكواكب":"الْكَوَاكِب","المجرة":"الْمَجَرَّة","الفضاء":"الْفَضَاء","المحيط":"الْمُحِيط",
+ "البحر":"الْبَحْر","النهر":"النَّهْر","الجبل":"الْجَبَل","الصحراء":"الصَّحْرَاء",
+ "الذهب":"الذَّهَب","الفضة":"الْفِضَّة","الحديد":"الْحَدِيد","النحاس":"النُّحَاس",
+ "الكهرباء":"الْكَهْرَبَاء","الطاقة":"الطَّاقَة","الحرارة":"الْحَرَارَة","السرعة":"السُّرْعَة",
+ "المسافة":"الْمَسَافَة","الوزن":"الْوَزْن","الطول":"الطُّول","العرض":"الْعَرْض",
+ "الزاوية":"الزَّاوِيَة","المثلث":"الْمُثَلَّث","الدائرة":"الدَّائِرَة","المربع":"الْمُرَبَّع",
+ "المعادلة":"الْمُعَادَلَة","الجمع":"الْجَمْع","الطرح":"الطَّرْح","الضرب":"الضَّرْب",
+ "القسمة":"الْقِسْمَة","الكسر":"الْكَسْر","النسبة":"النِّسْبَة","المتوسط":"الْمُتَوَسِّط"
 };
 const LETTER_NAMES={"ا":"ألف","أ":"ألف","إ":"ألف","آ":"ألف","ب":"باء","ت":"تاء","ث":"ثاء","ج":"جيم","ح":"حاء","خ":"خاء","د":"دال","ذ":"ذال","ر":"راء","ز":"زاي","س":"سين","ش":"شين","ص":"صاد","ض":"ضاد","ط":"طاء","ظ":"ظاء","ع":"عين","غ":"غين","ف":"فاء","ق":"قاف","ك":"كاف","ل":"لام","م":"ميم","ن":"نون","ه":"هاء","و":"واو","ي":"ياء","ة":"تاء مربوطة","ى":"ألف مقصورة","ء":"همزة","ؤ":"همزة على واو","ئ":"همزة على ياء"};
 function normalizeSpeech(text){
@@ -8036,6 +8058,9 @@ function normalizeSpeech(text){
  s=s.replace(/🔊\s*استمع|⏹\s*إيقاف السماع|نسخ|مشاركة|مفضلة|ملاحظة|طباعة|★|☆/g," ");
  s=s.replace(/https?:\/\/\S+|www\.\S+/gi," رابط ");
  s=s.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g," بريد إلكتروني ");
+ s=s.replace(/ﷲ/g," الله ").replace(/٬/g,",").replace(/٫/g,".")
+    .replace(/(^|\s)(و)?إلخ(?=$|\s|[.،؛])/g,"$1$2إلى آخره").replace(/(^|\s)د\.\s*(?=[\u0621-\u064A])/g,"$1الدكتور ")
+    .replace(/(^|\s)م\.\s*(?=[\u0621-\u064A])/g,"$1المهندس ");
  s=s.replace(/ﷺ/g," صلى الله عليه وسلم ").replace(/ﷻ/g," جل جلاله ")
     .replace(/[﵁﵂﵃﵄﵅﵆﵇﵈]/g," رضي الله عنه ")
     .replace(/ؓ/g," رضي الله عنه ").replace(/ؒ/g," رحمه الله ")
@@ -8103,26 +8128,34 @@ function chunkSpeech(clean,profile){
 }
 
 /* ---------- اختيار أفضل صوت عربي متاح على الجهاز ---------- */
-const FEMALE_HINTS=/female|woman|girl|salma|layla|leila|maryam|huda|amira|zeina|zina|lina|sara|sarah|fatima|aisha|rana|dina|yasmin|samira|nora|noura|mona|heba|rasha|dalia|karima|wafa|sabah|iman|امرأة|نسائي|سلمى|ليلى|مريم|هدى|أميرة|زينة|لينا|سارة|فاطمة|عائشة|رنا|دينا|ياسمين|سميرة|نورا|منى|هبة|رشا|داليا/i;
-const MALE_HINTS=/male|man|boy|ahmed|mohamed|muhammad|omar|youssef|yusuf|khalid|tarek|tariq|hassan|hussein|ibrahim|karim|samir|nabil|adel|magdi|hany|شريف|sherif|رجل|ذكر|أحمد|محمد|عمر|يوسف|خالد|طارق|حسن|حسين|إبراهيم|كريم|سمير|نبيل|عادل/i;
+const FEMALE_HINTS=/female|woman|girl|salma|layla|leila|maryam|huda|amira|zeina|zina|lina|sara|sarah|fatima|aisha|aysha|rana|dina|yasmin|samira|nora|noura|mona|mouna|heba|rasha|dalia|karima|wafa|sabah|iman|zariyah|amany|amal|reem|sana|amina|hoda|zeina|امرأة|نسائي|سلمى|ليلى|مريم|هدى|أميرة|زينة|لينا|سارة|فاطمة|عائشة|رنا|دينا|ياسمين|سميرة|نورا|منى|هبة|رشا|داليا|زارية|أماني|أمل|ريم|سناء|أمينة|إيمان/i;
+const MALE_HINTS=/\bmale\b|\bman\b|boy|ahmed|mohamed|muhammad|omar|youssef|yusuf|khalid|tarek|tariq|hassan|hussein|ibrahim|karim|samir|nabil|adel|magdi|hany|sherif|shakir|hamdan|hamed|fahed|rami|laith|moaz|bassel|taim|jamal|abdullah|saleh|ismael|ismail|hedi|naayf|ali(?!a)|رجل|ذكر|أحمد|محمد|عمر|يوسف|خالد|طارق|حسن|حسين|إبراهيم|كريم|سمير|نبيل|عادل|شاكر|حمدان|حامد|فهد|رامي|ليث|معاذ|باسل|تيم|جمال|عبد الله|صالح|إسماعيل|نايف/i;
+let voiceMismatch=0; /* 1 = الجهاز بلا صوت رجل معروف، -1 = بلا صوت نسائي معروف، 0 = مطابق أو غير معروف */
 function pickVoice(profile){
  if(BRIDGE)return null;
+ voiceMismatch=0;
  const all=speechSynthesis.getVoices().filter(v=>/^ar/i.test(v.lang||""));
  if(!all.length)return null;
+ const isF=v=>FEMALE_HINTS.test(v.name||""),isM=v=>MALE_HINTS.test(v.name||"")&&!isF(v);
+ /* استبعاد صارم: لا صوت فتاة أبدًا خارج قصص الأطفال إن وُجد أي بديل عربي آخر */
+ let pool0=all;
+ if(profile.gender==="male"){const nf=all.filter(v=>!isF(v));if(nf.length)pool0=nf;else voiceMismatch=1}
+ else{const nm=all.filter(v=>!isM(v));if(nm.length)pool0=nm;else voiceMismatch=-1}
  const score=v=>{
   const lang=(v.lang||"").toLowerCase();let n=0;
   if(lang.startsWith("ar-eg"))n+=40;else if(lang.startsWith("ar-sa"))n+=30;else n+=10;
   if(v.localService)n+=8;
-  if(profile.gender==="female"&&FEMALE_HINTS.test(v.name))n+=60;
-  if(profile.gender==="male"&&MALE_HINTS.test(v.name))n+=60;
-  if(profile.gender==="male"&&FEMALE_HINTS.test(v.name))n-=80;
-  if(profile.gender==="female"&&MALE_HINTS.test(v.name))n-=80;
+  if(profile.gender==="female"&&isF(v))n+=60;
+  if(profile.gender==="male"&&isM(v))n+=60;
   return n;
  };
- const sorted=all.slice().sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name));
+ const sorted=pool0.slice().sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name));
  const top=score(sorted[0]);
  const pool=sorted.filter(v=>score(v)>=top-12);
- return pool[(profile.slot||0)%pool.length]||sorted[0];
+ const chosen=pool[(profile.slot||0)%pool.length]||sorted[0];
+ if(profile.gender==="male"&&!isM(chosen)&&!voiceMismatch)voiceMismatch=2; /* جنس غير معروف من الاسم */
+ if(profile.gender==="female"&&!isF(chosen)&&!voiceMismatch)voiceMismatch=-2;
+ return chosen;
 }
 if(!BRIDGE&&speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschanged=()=>{};
 
@@ -8158,7 +8191,10 @@ function speakNext(){
  const u=new SpeechSynthesisUtterance(chunks[idx]);
  const v=pickVoice(currentProfile);
  u.lang=v?v.lang:"ar-EG";if(v)u.voice=v;
- u.rate=rate;u.pitch=currentProfile.pitch;u.volume=1;
+ let pitch=currentProfile.pitch;
+ if(voiceMismatch===1)pitch*=.68;else if(voiceMismatch===2)pitch*=.86;
+ else if(voiceMismatch===-1)pitch*=1.3;else if(voiceMismatch===-2)pitch*=1.12;
+ u.rate=rate;u.pitch=Math.max(.5,Math.min(1.6,pitch));u.volume=1;
  u.onend=()=>{if(speaking&&!paused){idx++;speakNext()}};
  u.onerror=()=>{if(speaking&&!paused){idx++;speakNext()}};
  speechSynthesis.speak(u);
@@ -8867,7 +8903,12 @@ async function playAdhanVoice(voice,prayer){
  const[pitch,rate]=VOICE_CFG[voice]||VOICE_CFG.makki;
  if(window.SakinaTTS&&window.SakinaTTS.speakProfile){window.SakinaTTS.speakProfile(text,rate,pitch,"male",Math.abs(pitch*100));return}
  try{const u=new SpeechSynthesisUtterance(text);u.lang="ar-EG";u.pitch=pitch;u.rate=rate;u.volume=C.volume??.8;
-  const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith("ar"));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){playTone("bell")}
+  const ar=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.startsWith("ar"));
+  const fem=/female|salma|layla|maryam|huda|zeina|sara|fatima|aisha|rana|yasmin|nora|noura|mona|hoda|zariyah|amany|amal|reem|sana|amina|iman/i;
+  const male=/male|ahmed|mohamed|omar|youssef|khalid|hassan|ibrahim|karim|shakir|hamdan|hamed|fahed|rami|laith|moaz|bassel|taim|jamal|abdullah|saleh|ismael|naayf/i;
+  const v=ar.find(v=>male.test(v.name))||ar.find(v=>!fem.test(v.name))||ar[0];
+  if(v)u.voice=v;if(v&&fem.test(v.name)&&!male.test(v.name))u.pitch=Math.max(.5,pitch*.68);
+  speechSynthesis.speak(u)}catch(e){playTone("bell")}
 }
 window.sakinaPlayAdhanVoice=playAdhanVoice;window.sakinaPlayAlertTone=playTone;
 function open(){render();overlay.classList.add("open");document.body.style.overflow="hidden"}
