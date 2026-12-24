@@ -9794,4 +9794,66 @@ select,input,textarea{color:var(--ink)!important}
 document.head.appendChild(style);
 })();
 
+/* ===== سَكينة 13.3: الهيدر فوق البحث أوسع بلا تداخل =====
+   الوقت والتاريخ في أقصى اليسار، اللوجو والاسم أكبر قليلًا،
+   واستغلال المساحة الفارغة بدل ضغط كل شيء في الوسط. */
+(function(){
+"use strict";
+const style=document.createElement("style");
+style.textContent=`
+/* سطح المكتب: صف واحد واسع، الساعة أقصى اليسار دائمًا */
+.topbar{gap:.7rem!important;padding:.65rem 1rem!important;flex-wrap:nowrap!important}
+.logo .mark{width:58px!important;height:58px!important;flex-basis:58px!important;border-radius:17px!important}
+.topbar .logo h1{font-size:1.7rem!important;line-height:1.05!important}
+.topbar .logo small{font-size:.8rem!important;white-space:nowrap!important}
+.logo{gap:.7rem!important;min-width:0!important;flex:0 0 auto!important}
+.topsearch{flex:1 1 auto!important;min-width:220px!important;max-width:680px!important}
+.topbar .pillbtn{padding:.55rem .85rem!important;font-size:.95rem!important;white-space:nowrap!important}
+#viewBtn{padding:.45rem .7rem!important;font-size:.86rem!important}
+.clockbox{margin-inline-start:auto!important;min-width:132px!important;width:auto!important;flex:0 0 auto!important;text-align:left!important}
+.clockbox b{font-size:1.3rem!important;line-height:1.15!important;white-space:nowrap!important}
+.clockbox span{font-size:.82rem!important;white-space:nowrap!important;display:block!important}
+
+/* الهاتف: صف أول (قائمة + لوجو أكبر + وقت وتاريخ أقصى اليسار)،
+   صف ثانٍ أزرار ممتدة بعرض الشاشة، ثم البحث — بلا ضغط ولا تداخل */
+html.phone .topbar{flex-wrap:wrap!important;gap:.55rem .5rem!important;padding:.65rem .7rem .7rem!important}
+html.phone #menuBtn{order:0!important;width:62px!important;height:62px!important;flex:0 0 62px!important;font-size:2.1rem!important}
+html.phone .logo{order:1!important;gap:.65rem!important;min-width:0!important;flex:0 1 auto!important}
+html.phone .logo .mark{width:60px!important;height:60px!important;flex-basis:60px!important;border-radius:17px!important}
+html.phone .topbar .logo h1{font-size:2rem!important;line-height:1.05!important;white-space:nowrap!important}
+html.phone .topbar .logo small{font-size:.9rem!important;white-space:nowrap!important;display:block!important}
+html.phone .clockbox{order:2!important;margin-inline-start:auto!important;flex:1 1 auto!important;min-width:128px!important;width:auto!important;text-align:left!important}
+html.phone .clockbox b{font-size:1.55rem!important;line-height:1.15!important;white-space:nowrap!important}
+html.phone .clockbox span{font-size:.95rem!important;white-space:nowrap!important;display:block!important}
+.sakina-topbreak{display:none}
+html.phone .sakina-topbreak{display:block;order:3;flex:1 1 100%;height:0}
+html.phone #viewBtn{order:4!important;flex:1.25 1 0!important;padding:.72rem .5rem!important;font-size:1.05rem!important}
+html.phone #themeBtn{order:5!important;flex:1 1 0!important;padding:.72rem .5rem!important;font-size:1.08rem!important}
+html.phone #notifBtn{order:6!important;flex:.55 1 0!important;min-width:52px!important;padding:.72rem .5rem!important;font-size:1.2rem!important}
+html.phone .topsearch{order:7!important;flex:1 1 100%!important;max-width:none!important}
+@media(max-width:380px){
+ html.phone .logo .mark{width:44px!important;height:44px!important;flex-basis:44px!important}
+ html.phone .topbar .logo h1{font-size:1.45rem!important}
+ html.phone .topbar .logo small{font-size:.66rem!important}
+ html.phone .clockbox{min-width:92px!important}
+ html.phone .clockbox b{font-size:1.12rem!important}
+ html.phone .clockbox span{font-size:.7rem!important}
+ html.phone #menuBtn{width:48px!important;height:48px!important;flex-basis:48px!important}
+}
+`;
+document.head.appendChild(style);
+const topbar=document.querySelector(".topbar");
+if(topbar&&!topbar.querySelector(".sakina-topbreak")){
+ const br=document.createElement("div");br.className="sakina-topbreak";br.setAttribute("aria-hidden","true");
+ topbar.appendChild(br);
+}
+function syncTopbar(){
+ const top=document.querySelector(".topbar");
+ if(top)document.documentElement.style.setProperty("--sakina-topbar-h",top.offsetHeight+"px");
+}
+syncTopbar();requestAnimationFrame(syncTopbar);
+addEventListener("resize",syncTopbar,{passive:true});
+addEventListener("orientationchange",()=>setTimeout(syncTopbar,120),{passive:true});
+})();
+
 </script></body></html>
