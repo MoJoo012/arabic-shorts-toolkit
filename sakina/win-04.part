@@ -8031,6 +8031,293 @@ sync();
   menuOpenClass:document.documentElement.classList.contains("menu-open")});
 })();
 
+/* ===== سَكينة 13.16: واجهة «المحراب» الذهبية الداكنة =====
+   طلب ديكو 2026-12-24: أيقونة زر مكان الدائرة الحمراء بالهاتف في
+   الرئيسية، عند الضغط عليها يتحول التطبيق بالكامل بكل الأقسام
+   والمربعات لواجهة سوداء ذهبية فاخرة مثل الصورة المرجعية: ترحيب
+   بالتاريخين، الصلاة القادمة، مواقيت الصلاة، آية اليوم، ذكر اليوم،
+   نسبة إنجاز الختمة، وشريط تنقل سفلي: الرئيسية، المصحف، الأذكار،
+   القبلة، المزيد بالشمال يعرض كل القائمة الموسعة بكل الأقسام.
+   تصميم أصلي بنفس الروح دون نسخ أصول محمية، وكل محتوى التطبيق
+   وأقسامه كما هي تمامًا بنفس السرعة والخفة. الاختيار يُحفظ دائمًا
+   في كل فتح، والضغط ثانية يرجع للواجهة الأصلية، وإعادة الافتراضي
+   ترجع الأصلية. */
+(function(){
+"use strict";
+const style=document.createElement("style");
+style.textContent=`
+/* زر التحويل مكان الدائرة الحمراء: بين الشعار والساعة بالهاتف */
+#mihrabBtn{order:2;flex:0 0 auto;width:52px;height:52px;min-width:52px;
+ display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+ border-radius:16px;background:linear-gradient(160deg,#171208,#050505);
+ border:1.5px solid rgba(212,175,55,.75);color:#e8c766;
+ box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(242,201,76,.35);
+ touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#mihrabBtn:active{transform:scale(.96)}
+html.mihrab #mihrabBtn{background:linear-gradient(160deg,#f2c94c,#c9972f);color:#1a1204}
+/* ===== الواجهة الذهبية الداكنة على التطبيق كله ===== */
+html.mihrab{--bg:#050505;--bg2:#0b0906;--card:#0e0c09;--card2:#161310;
+ --ink:#f7efdb;--mut:#cbbd97;--gold:#d4af37;--gold2:#f2c94c;
+ --teal:#d4af37;--teal2:#b98a1e;--line:rgba(212,175,55,.45);
+ --nav:#070605;--navink:#f7efdb;--onbg:#f8f1de;--onbg-mut:#d8c69a;
+ --glow1:rgba(212,175,55,.16);--glow2:rgba(160,90,20,.14);
+ --shadow:0 18px 45px rgba(0,0,0,.6)}
+html.mihrab body{background:radial-gradient(900px 480px at 50% -8%,rgba(212,175,55,.14) 0,transparent 60%),radial-gradient(800px 520px at -12% 112%,rgba(160,90,20,.12) 0,transparent 55%),linear-gradient(180deg,#0a0805,#050505)}
+html.mihrab .topbar{background:linear-gradient(180deg,rgba(212,175,55,.08),transparent);color:#f8f1de}
+html.mihrab .topbar .logo h1{color:#e8c766;font-family:'Amiri Quran',Amiri,serif}
+html.mihrab .topbar .logo small{color:#d8c69a}
+html.mihrab .logo .mark{border:1.5px solid rgba(212,175,55,.7);border-radius:50%;background:radial-gradient(circle at 50% 35%,#2a1f08,#070605)}
+html.mihrab .clockbox{color:#f8f1de}
+html.mihrab .clockbox span{color:#d8c69a}
+html.mihrab .pillbtn{background:#100d08;color:#f2e3b8;border:1.5px solid rgba(212,175,55,.55)}
+html.mihrab .pillbtn:hover{background:#1c1609}
+html.mihrab #menuBtn{background:#100d08!important;border:1.5px solid rgba(212,175,55,.55)!important;color:#e8c766!important}
+html.mihrab .topsearch input{background:#0e0c09;color:#f7efdb;border:1.5px solid rgba(212,175,55,.5)}
+html.mihrab .topsearch input::placeholder{color:#a89468}
+html.mihrab nav.side{background:linear-gradient(180deg,#0d0a06,#050505 70%);border:1.5px solid rgba(212,175,55,.45);color:#f7efdb}
+html.mihrab .navgroup{color:#e8c766}
+html.mihrab .navbtn{color:#f2e8cf;background:transparent}
+html.mihrab .navbtn .ic{background:#171208;border:1px solid rgba(212,175,55,.4)}
+html.mihrab .navbtn.on{background:linear-gradient(135deg,#f2c94c,#c9972f);color:#1a1204;font-weight:900}
+html.mihrab .page{color:#f8f1de}
+html.mihrab .page h2,html.mihrab .section-library-head h3{color:#e8c766}
+html.mihrab .page>div .mut,html.mihrab .section-library>.mut{color:#d8c69a}
+html.mihrab .card,html.mihrab .tile,html.mihrab .library-item,html.mihrab .zikr,
+html.mihrab .praycard,html.mihrab .surah,html.mihrab .modal .box,html.mihrab .quizopt,
+html.mihrab .chip,html.mihrab .rd-tools,html.mihrab .reciterbar,html.mihrab .option-explain{
+ background:linear-gradient(160deg,#14110b,#070605);color:#f7efdb;
+ border:1.5px solid rgba(212,175,55,.55);border-radius:22px;
+ box-shadow:0 14px 34px rgba(0,0,0,.55),inset 0 1px 0 rgba(242,201,76,.14)}
+html.mihrab .card h3,html.mihrab .library-item b,html.mihrab .tile b{color:#f0d488}
+html.mihrab .card .mut,html.mihrab .tile span,html.mihrab .library-item .mut,
+html.mihrab .zikr .zf,html.mihrab .surah span,html.mihrab th,html.mihrab .small.mut{color:#cbbd97}
+html.mihrab .card h3 .tag{background:rgba(212,175,55,.16);color:#f2c94c}
+html.mihrab .tile .tic{background:radial-gradient(circle at 50% 35%,#2a1f08,#070605);border:1.5px solid rgba(212,175,55,.6);color:#f2c94c;border-radius:50%}
+html.mihrab .btn{background:linear-gradient(135deg,#f2c94c,#c9972f);color:#1a1204;box-shadow:0 8px 20px rgba(201,151,47,.35)}
+html.mihrab .btn.ghost{background:#100d08;color:#f2e3b8;border:1.5px solid rgba(212,175,55,.55);box-shadow:none}
+html.mihrab input,html.mihrab select,html.mihrab textarea{background:#0e0c09;color:#f7efdb;border:1.5px solid rgba(212,175,55,.45)}
+html.mihrab input::placeholder,html.mihrab textarea::placeholder{color:#a89468}
+html.mihrab table{color:#f7efdb}
+html.mihrab td,html.mihrab th{border-color:rgba(212,175,55,.3)}
+html.mihrab tr.today{background:rgba(212,175,55,.14)}
+html.mihrab .hero{background:radial-gradient(520px 300px at 8% 50%,rgba(232,130,40,.34) 0,transparent 62%),linear-gradient(150deg,#171208,#050505 60%,#0d0a05);border:1.5px solid rgba(212,175,55,.6);border-radius:26px;color:#fff}
+html.mihrab .hero h2{color:#f2c94c}
+html.mihrab .hero .count{color:#f2e3b8}
+html.mihrab .hero .meta{color:#d8c69a}
+html.mihrab .prayrow{background:linear-gradient(160deg,#14110b,#070605);border:1.5px solid rgba(212,175,55,.55);border-radius:22px;padding:.55rem .35rem}
+html.mihrab .pray{background:transparent;border:none;box-shadow:none;color:#f7efdb}
+html.mihrab .pray .pn{color:#e8c766}
+html.mihrab .pray.nextp{background:linear-gradient(160deg,#f2c94c,#c9972f);color:#1a1204;border-radius:16px}
+html.mihrab .pray.nextp .pn{color:#1a1204}
+html.mihrab .pray button{color:#f2c94c;background:rgba(212,175,55,.14)}
+html.mihrab .pray.nextp button{color:#1a1204;background:rgba(0,0,0,.14)}
+html.mihrab .mushaf{background:linear-gradient(165deg,#14110b,#080706);border:1.5px solid rgba(212,175,55,.55);color:#f7efdb}
+html.mihrab .mushaf .ayah,html.mihrab .qtext{color:#f9f2df}
+html.mihrab .basmala{color:#f2c94c}
+html.mihrab .ayah .an{border-color:rgba(212,175,55,.8);color:#f2c94c;background:#171208}
+html.mihrab .modal{background:rgba(0,0,0,.72)}
+html.mihrab .toast{background:#171208;color:#f2e3b8;border:1.5px solid rgba(212,175,55,.6)}
+html.mihrab main{padding-bottom:104px}
+html.mihrab #sakinaDock{bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+html.mihrab .toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+html.mihrab .prayrow{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+html.mihrab .pray{padding:.5rem .1rem}
+html.mihrab .pray .pn{font-size:.92rem;white-space:nowrap}
+html.mihrab .pray .pt{font-size:1.02rem!important;white-space:nowrap}
+html.mihrab .pray button{font-size:.72rem;padding:.2rem .45rem;white-space:nowrap}
+/* بطاقات الرئيسية على غرار المرجع */
+#mhWelcome{display:flex;align-items:center;gap:1rem}
+#mhWelcome .mh-mosque{flex:0 0 92px;width:92px;height:92px;border-radius:50%;
+ border:2px solid rgba(212,175,55,.85);display:grid;place-items:center;
+ background:radial-gradient(circle at 50% 30%,#f2c94c,#8a6414 78%);color:#140e03}
+#mhWelcome h2{font-size:1.65rem;line-height:1.5;color:#fff;margin:0}
+#mhWelcome .mh-dates{border-top:1px solid rgba(212,175,55,.35);margin-top:.7rem;
+ padding-top:.6rem;color:#f2e8cf;line-height:1.9;font-weight:700}
+#mhKhatma .mh-bar{height:12px;border-radius:99px;background:rgba(212,175,55,.18);overflow:hidden;margin-top:.6rem}
+#mhKhatma .mh-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#c9972f,#f2c94c)}
+#mhZikr .qtext{font-size:1.7rem;text-align:center}
+/* شريط التنقل السفلي */
+#mihrabBar{position:fixed;left:0;right:0;bottom:0;z-index:150;display:none;
+ background:rgba(5,5,5,.96);border-top:1.5px solid rgba(212,175,55,.55);
+ padding:.35rem .4rem calc(.35rem + env(safe-area-inset-bottom,0px))}
+html.mihrab #mihrabBar{display:grid;grid-template-columns:repeat(5,1fr)}
+#mihrabBar button{background:none;border:none;color:#cbbd97;cursor:pointer;
+ display:flex;flex-direction:column;align-items:center;gap:.12rem;
+ font-size:.86rem;font-weight:800;padding:.42rem 0;border-radius:14px;
+ touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#mihrabBar button .mi{font-size:1.42rem;line-height:1}
+#mihrabBar button.on{color:#f2c94c}
+html:not(.phone) #mihrabBar{left:50%;right:auto;transform:translateX(-50%);
+ width:min(760px,100vw);border-radius:20px 20px 0 0;border-inline:1.5px solid rgba(212,175,55,.55)}
+/* قائمة المزيد الموسعة بكل الأقسام */
+#mihrabMore{position:fixed;inset:0;z-index:170;display:none;overflow-y:auto;
+ background:radial-gradient(800px 420px at 50% -6%,rgba(212,175,55,.14) 0,transparent 60%),#050505;
+ color:#f7efdb;padding:1rem .9rem 2rem}
+#mihrabMore.open{display:block}
+#mihrabMore h2{color:#e8c766;text-align:center;font-size:1.7rem;margin:.4rem 0 1rem}
+#mihrabMore .mh-group{color:#e8c766;font-weight:900;margin:1.1rem .2rem .5rem}
+#mihrabMore .mh-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem}
+html:not(.phone) #mihrabMore .mh-grid{grid-template-columns:repeat(5,1fr)}
+#mihrabMore .mh-item{background:linear-gradient(160deg,#14110b,#070605);color:#f7efdb;
+ border:1.5px solid rgba(212,175,55,.5);border-radius:18px;padding:.85rem .4rem;
+ display:flex;flex-direction:column;align-items:center;gap:.4rem;cursor:pointer;
+ font-weight:800;font-size:.95rem;touch-action:manipulation}
+#mihrabMore .mh-item .mi{font-size:1.55rem}
+#mihrabMore .mh-item.on{border-color:#f2c94c;background:linear-gradient(160deg,#2a1f08,#0d0a05)}
+#mhMoreClose{position:absolute;top:.8rem;left:.8rem;width:42px;height:42px;
+ border-radius:50%;background:#100d08;color:#f2c94c;cursor:pointer;
+ border:1.5px solid rgba(212,175,55,.6);font-size:1.15rem;font-weight:900}
+`;
+document.head.appendChild(style);
+
+const ARCH='<svg width="30" height="30" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6c4 10 26 16 26 36v50H24V42c0-20 22-26 26-36z" fill="none" stroke="currentColor" stroke-width="6"/><path d="M38 92V58a12 12 0 0 1 24 0v34" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="50" cy="34" r="5" fill="currentColor"/></svg>';
+const MOSQUE='<svg width="58" height="58" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 14c3 9 20 13 20 28H30c0-15 17-19 20-28z" fill="currentColor"/><rect x="26" y="44" width="48" height="34" fill="currentColor"/><rect x="12" y="30" width="7" height="48" fill="currentColor"/><rect x="81" y="30" width="7" height="48" fill="currentColor"/><path d="M15.5 18l4 12h-8zM84.5 18l4 12h-8z" fill="currentColor"/><path d="M43 78V62a7 7 0 0 1 14 0v16z" fill="#f2c94c"/><circle cx="50" cy="10" r="3.4" fill="currentColor"/></svg>';
+
+function isOn(){return document.documentElement.classList.contains("mihrab")}
+
+function injectBtn(){
+ const top=document.querySelector(".topbar");
+ if(!top||document.querySelector("#mihrabBtn"))return;
+ const b=document.createElement("button");
+ b.id="mihrabBtn";b.type="button";b.innerHTML=ARCH;
+ b.title="واجهة المحراب الذهبية";
+ b.setAttribute("aria-label","تحويل الواجهة إلى الذهبية الداكنة");
+ b.onclick=function(){setMihrab(!isOn(),true)};
+ const clock=top.querySelector(".clockbox");
+ if(clock)top.insertBefore(b,clock);else top.appendChild(b);
+}
+
+function buildBar(){
+ if(document.querySelector("#mihrabBar"))return;
+ const bar=document.createElement("nav");
+ bar.id="mihrabBar";bar.setAttribute("aria-label","التنقل السفلي");
+ bar.innerHTML=[["home","🏠","الرئيسية"],["mushaf","📖","المصحف"],
+  ["azkar","📿","الأذكار"],["qibla","🧭","القبلة"],["__more","▦","المزيد"]]
+  .map(([id,ic,n])=>'<button type="button" data-mh="'+id+'"><span class="mi">'+ic+'</span>'+n+"</button>").join("");
+ document.body.appendChild(bar);
+ bar.querySelectorAll("[data-mh]").forEach(b=>b.onclick=function(){
+  const id=b.dataset.mh;
+  if(id==="__more"){openMore();return}
+  closeMore();go(id);
+ });
+ const more=document.createElement("div");
+ more.id="mihrabMore";more.setAttribute("role","dialog");more.setAttribute("aria-label","كل الأقسام");
+ document.body.appendChild(more);
+}
+function markBar(){
+ const bar=document.querySelector("#mihrabBar");if(!bar)return;
+ bar.querySelectorAll("[data-mh]").forEach(b=>
+  b.classList.toggle("on",typeof curPage!=="undefined"&&b.dataset.mh===curPage));
+}
+function openMore(){
+ const more=document.querySelector("#mihrabMore");if(!more)return;
+ let groups=[];
+ try{groups=NAV}catch(e){}
+ more.innerHTML='<button id="mhMoreClose" type="button" aria-label="إغلاق">✕</button>'+
+  "<h2>▦ كل الأقسام</h2>"+
+  groups.map(([g,items])=>'<div class="mh-group">'+esc(g)+'</div><div class="mh-grid">'+
+   items.map(([id,ic,n])=>'<button type="button" class="mh-item'+
+    (typeof curPage!=="undefined"&&curPage===id?" on":"")+'" data-mhgo="'+id+
+    '"><span class="mi">'+ic+"</span>"+esc(n)+"</button>").join("")+"</div>").join("");
+ more.classList.add("open");more.scrollTop=0;
+ more.querySelector("#mhMoreClose").onclick=closeMore;
+ more.querySelectorAll("[data-mhgo]").forEach(b=>b.onclick=function(){
+  closeMore();go(b.dataset.mhgo);
+ });
+}
+function closeMore(){
+ const more=document.querySelector("#mihrabMore");
+ if(more)more.classList.remove("open");
+}
+
+function decorateHome(){
+ if(!isOn()||typeof curPage==="undefined"||curPage!=="home")return;
+ const page=document.querySelector("#page");
+ const lib=document.querySelector("#homeLibrary");
+ if(!page||!lib||document.querySelector("#mhWelcome"))return;
+ const now=new Date();
+ const greg=now.toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+ let hijri="";try{hijri=hijriStr(now)}catch(e){}
+ const w=document.createElement("section");
+ w.id="mhWelcome";w.className="card";
+ w.innerHTML='<div class="mh-mosque">'+MOSQUE+'</div><div style="flex:1;min-width:0">'+
+  "<h2>👋 مرحبا بك<br>في سَكينة</h2>"+
+  '<div class="mh-dates">📅 '+esc(greg)+" م<br>"+esc(hijri)+"</div></div>";
+ page.insertBefore(w,lib);
+ /* ترتيب المرجع: الترحيب، الصلاة القادمة، المواقيت، ثم المكتبة */
+ const hero=page.querySelector(".hero"),pray=page.querySelector(".prayrow");
+ if(hero)page.insertBefore(hero,lib);
+ if(pray)page.insertBefore(pray,lib);
+ /* ذكر اليوم ونسبة إنجاز الختمة بعد المواقيت */
+ let zk=null;try{zk=zikrOfDay()}catch(e){}
+ if(zk){
+  const z=document.createElement("section");
+  z.id="mhZikr";z.className="card";z.style.marginTop=".8rem";
+  z.innerHTML="<h3>📿 ذكر اليوم</h3><div class=\"qtext\">"+esc(zk[0])+"</div>"+
+   '<div class="mut" style="text-align:center">يُقال '+zk[1]+" مرة</div>";
+  page.insertBefore(z,lib);
+ }
+ const pageNo=(S.khatma&&S.khatma.page)?S.khatma.page:1;
+ const pct=Math.max(0,Math.min(100,Math.round(pageNo/604*100)));
+ const k=document.createElement("section");
+ k.id="mhKhatma";k.className="card";k.style.marginTop=".8rem";
+ k.innerHTML='<div class="rowflex"><h3 style="margin:0">🏆 نسبة إنجاز الختمة</h3>'+
+  '<div class="spacer"></div><b style="font-size:1.35rem;color:#f2c94c">'+pct+"%</b></div>"+
+  '<div class="mh-bar"><i style="width:'+pct+'%"></i></div>'+
+  '<div class="mut" style="margin-top:.45rem">الصفحة '+pageNo+" من 604</div>";
+ page.insertBefore(k,lib);
+}
+
+function setMihrab(on,announce){
+ document.documentElement.classList.toggle("mihrab",!!on);
+ try{S.mihrabUI=!!on;save()}catch(e){}
+ buildBar();markBar();
+ if(!on)closeMore();
+ if(typeof curPage!=="undefined"&&curPage==="home"&&typeof go==="function"){
+  go("home"); /* إعادة رسم نظيفة ثم تزيين فوري دون أي انتظار */
+  if(on)requestAnimationFrame(decorateHome);
+ }else if(on){
+  requestAnimationFrame(decorateHome);
+ }
+ if(announce&&typeof toast==="function")
+  toast(on?"🕌 واجهة المحراب الذهبية مفعلة":"رجعت الواجهة الأصلية");
+}
+
+injectBtn();buildBar();
+/* الاختيار المحفوظ يطبق فورًا عند كل فتح */
+if(S.mihrabUI){
+ document.documentElement.classList.add("mihrab");
+ markBar();requestAnimationFrame(decorateHome);
+}
+/* أي إعادة رسم للرئيسية تعيد بطاقات المرجع فورًا */
+(function(){
+ const pg=document.querySelector("#page");
+ if(pg&&window.MutationObserver)
+  new MutationObserver(()=>{if(isOn())decorateHome()}).observe(pg,{childList:true});
+})();
+/* شريط التنقل يتبع القسم الحالي، والمزيد يغلق عند أي تنقل */
+const _go52=go;
+go=function(id,arg){_go52(id,arg);closeMore();markBar();
+ if(isOn()&&id==="home")requestAnimationFrame(decorateHome)};
+/* زر الرجوع يغلق قائمة المزيد أولًا إن كانت مفتوحة */
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape")closeMore();
+});
+/* إعادة الكل للافتراضي ترجع الواجهة الأصلية أيضًا */
+if(window.resetSakinaDefaults&&!window.__reset52){
+ window.__reset52=true;
+ const orig=window.resetSakinaDefaults;
+ window.resetSakinaDefaults=function(){
+  try{S.mihrabUI=false;save()}catch(e){}
+  document.documentElement.classList.remove("mihrab");
+  closeMore();orig();
+ };
+}
+window.__SAKINA_MIHRAB=()=>({on:isOn(),saved:!!S.mihrabUI,
+ bar:!!document.querySelector("#mihrabBar"),
+ btn:!!document.querySelector("#mihrabBtn")});
+})();
+
 </script>
 <script type="text/plain" data-sakina-chunk="content-fiqh-life.js">const EXP_FIQH_LIFE=[
 ["الطهارة · وجوب إزالة النجاسة عن البدن والثوب للصلاة", "الأصل في الأشياء الطهارة حتى تثبت نجاستها بدليل، والطهارة شرط لصحة الصلاة تزال فيه النجاسة بالماء وما يقوم مقامه عند جمهور الفقهاء. وفي مسألة «وجوب إزالة النجاسة عن البدن والثوب للصلاة» يضبط الحكم بتحقق الصورة الواقعية كما هي، لأن إصدار الحكم قبل تصور المسألة تصورا صحيحا من أسباب الخطأ في الفتوى. وفي هذه المسألة تفاصيل وخلاف معتبر بين المذاهب في بعض صورها، فلا يقدم القول المختلف فيه على أنه يقين، وإنما يرجح بالدليل ويراعى حال السائل. ومن كانت له واقعة خاصة أو التبس عليه الحكم فليعرض تفاصيلها على أهل العلم الموثوقين قبل العمل، فالفتوى الخاصة تتغير بتغير الحال والزمان والمكان.", "المائدة 6؛ حديث «الطهور شطر الإيمان» رواه مسلم"],
@@ -9545,39 +9832,4 @@ sync();
  ],
  [
   "الإيمان والتوحيد · التوكل على الله",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «التوكل على الله»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «إِنَّمَا الْمُؤْمِنُونَ الَّذِينَ إِذَا ذُكِرَ اللَّهُ وَجِلَتْ قُلُوبُهُمْ» [الأنفال: 2]. وقال النبي ﷺ: «لا يؤمن أحدكم حتى يحب لأخيه ما يحب لنفسه» [متفق عليه].\n\nأولًا: محبة الله ورسوله أصل الإيمان وعلامة صدقه في القلب والسلوك، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\nثانيًا: اليقين بالله يمنح المؤمن طمأنينة عند الشدائد وثباتا عند الفتن، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثالثًا: أركان الإيمان الستة منهج حياة لا معلومات تحفظ ثم تنسى، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\n\nوليس المطلوب كثرة الكلام عن التوكل على الله بل صدق العمل به في البيت والعمل ومع الناس جميعا. وخلاصة القول أن «التوكل على الله» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ثبت قلوبنا على دينك واجعلنا من الموحدين الصادقين المخلصين، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم الأنفال: 2؛ الحديث: متفق عليه"
- ],
- [
-  "الإيمان والتوحيد · الخوف من الشرك وخطره",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «الخوف من الشرك وخطره»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «لَّيْسَ الْبِرَّ أَن تُوَلُّوا وُجُوهَكُمْ قِبَلَ الْمَشْرِقِ وَالْمَغْرِبِ وَلَٰكِنَّ الْبِرَّ مَنْ آمَنَ بِاللَّهِ وَالْيَوْمِ الْآخِرِ» [البقرة: 177]. وقال النبي ﷺ: «الإيمان أن تؤمن بالله وملائكته وكتبه ورسله واليوم الآخر وتؤمن بالقدر خيره وشره» [مسلم].\n\nأولًا: اليقين بالله يمنح المؤمن طمأنينة عند الشدائد وثباتا عند الفتن، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثانيًا: أركان الإيمان الستة منهج حياة لا معلومات تحفظ ثم تنسى، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\nثالثًا: التوحيد أساس الدين كله فلا يقبل عمل بلا إخلاص العبادة لله وحده، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\n\nفاجعل لنفسك في باب الخوف من الشرك وخطره وردا يوميا لا تتركه ولو قل فإن أحب الأعمال إلى الله أدومها وإن قل. وخلاصة القول أن «الخوف من الشرك وخطره» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ثبت قلوبنا على دينك واجعلنا من الموحدين الصادقين المخلصين، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم البقرة: 177؛ الحديث: مسلم"
- ],
- [
-  "الإيمان والتوحيد · حلاوة الإيمان",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «حلاوة الإيمان»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «يَا أَيُّهَا الَّذِينَ آمَنُوا آمِنُوا بِاللَّهِ وَرَسُولِهِ» [النساء: 136]. وقال النبي ﷺ: «لا يؤمن أحدكم حتى يحب لأخيه ما يحب لنفسه» [متفق عليه].\n\nأولًا: أركان الإيمان الستة منهج حياة لا معلومات تحفظ ثم تنسى، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\nثانيًا: التوحيد أساس الدين كله فلا يقبل عمل بلا إخلاص العبادة لله وحده، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\nثالثًا: الإيمان قول وعمل يزيد بالطاعة وينقص بالمعصية عند أهل السنة، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\n\nومن صدق في باب حلاوة الإيمان ظهر أثره على أخلاقه وبيته ومن حوله من غير تكلف ولا ادعاء. وخلاصة القول أن «حلاوة الإيمان» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ثبت قلوبنا على دينك واجعلنا من الموحدين الصادقين المخلصين، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم النساء: 136؛ الحديث: متفق عليه"
- ],
- [
-  "الصلاة · الصلاة عماد الدين",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «الصلاة عماد الدين»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «وَأَقِمِ الصَّلَاةَ لِذِكْرِي» [طه: 14]. وقال النبي ﷺ: «العهد الذي بيننا وبينهم الصلاة، فمن تركها فقد كفر» [الترمذي، وقال: حسن صحيح غريب].\n\nأولًا: الصلاة عماد الدين وصلة العبد بربه خمس مرات في اليوم والليلة، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\nثانيًا: المحافظة على الصلوات في أوقاتها علامة صدق الإيمان وحب الله، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\nثالثًا: الخشوع روح الصلاة فمن غاب قلبه فاتته ثمرة الوقوف بين يدي الله، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\n\nواجعل نيتك في باب الصلاة عماد الدين خالصة لله وحده فإن العمل بلا إخلاص كالجسد بلا روح. وخلاصة القول أن «الصلاة عماد الدين» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم اجعلنا من المحافظين على الصلاة الخاشعين فيها واجعلها قرة أعيننا، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم طه: 14؛ الحديث: الترمذي، وقال: حسن صحيح غريب"
- ],
- [
-  "الصلاة · المحافظة على الصلوات الخمس",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «المحافظة على الصلوات الخمس»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «وَأَقِيمُوا الصَّلَاةَ وَآتُوا الزَّكَاةَ وَارْكَعُوا مَعَ الرَّاكِعِينَ» [البقرة: 43]. وقال النبي ﷺ: «أرأيتم لو أن نهرا بباب أحدكم يغتسل منه كل يوم خمس مرات، هل يبقى من درنه شيء؟ قالوا: لا يبقى من درنه شيء، قال: فذلك مثل الصلوات الخمس، يمحو الله بهن الخطايا» [متفق عليه].\n\nأولًا: المحافظة على الصلوات في أوقاتها علامة صدق الإيمان وحب الله، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\nثانيًا: الخشوع روح الصلاة فمن غاب قلبه فاتته ثمرة الوقوف بين يدي الله، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثالثًا: صلاة الجماعة في المسجد قوة للمجتمع ونور لصاحبها يوم القيامة، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\n\nوتذكر أن الله يراك في باب المحافظة على الصلوات الخمس في السر كما يراك في العلن فاستح منه أن يراك حيث نهاك. وخلاصة القول أن «المحافظة على الصلوات الخمس» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم اجعلنا من المحافظين على الصلاة الخاشعين فيها واجعلها قرة أعيننا، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم البقرة: 43؛ الحديث: متفق عليه"
- ],
- [
-  "الصلاة · الخشوع في الصلاة",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «الخشوع في الصلاة»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «إِنَّ الصَّلَاةَ تَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنكَرِ» [العنكبوت: 45]. وقال النبي ﷺ: «العهد الذي بيننا وبينهم الصلاة، فمن تركها فقد كفر» [الترمذي، وقال: حسن صحيح غريب].\n\nأولًا: الخشوع روح الصلاة فمن غاب قلبه فاتته ثمرة الوقوف بين يدي الله، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثانيًا: صلاة الجماعة في المسجد قوة للمجتمع ونور لصاحبها يوم القيامة، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\nثالثًا: الصلاة تنهى عن الفحشاء والمنكر إذا أداها العبد بحضور قلب وإخلاص، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\n\nفمن أراد النجاة فليأخذ من باب الخشوع في الصلاة بحظ وافر علما وعملا ودعاء وصبرا على الطريق. وخلاصة القول أن «الخشوع في الصلاة» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم اجعلنا من المحافظين على الصلاة الخاشعين فيها واجعلها قرة أعيننا، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم العنكبوت: 45؛ الحديث: الترمذي، وقال: حسن صحيح غريب"
- ],
- [
-  "الصلاة · صلاة الفجر فضلها وعظم أجرها",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «صلاة الفجر فضلها وعظم أجرها»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «وَأَقِمِ الصَّلَاةَ لِذِكْرِي» [طه: 14]. وقال النبي ﷺ: «أرأيتم لو أن نهرا بباب أحدكم يغتسل منه كل يوم خمس مرات، هل يبقى من درنه شيء؟ قالوا: لا يبقى من درنه شيء، قال: فذلك مثل الصلوات الخمس، يمحو الله بهن الخطايا» [متفق عليه].\n\nأولًا: صلاة الجماعة في المسجد قوة للمجتمع ونور لصاحبها يوم القيامة، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\nثانيًا: الصلاة تنهى عن الفحشاء والمنكر إذا أداها العبد بحضور قلب وإخلاص، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\nثالثًا: الصلاة عماد الدين وصلة العبد بربه خمس مرات في اليوم والليلة، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\n\nولا يغرنك كثرة الغافلين عن صلاة الفجر فضلها وعظم أجرها فإن الحق لا يعرف بالكثرة بل يعرف بالدليل والاتباع. وخلاصة القول أن «صلاة الفجر فضلها وعظم أجرها» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم اجعلنا من المحافظين على الصلاة الخاشعين فيها واجعلها قرة أعيننا، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم طه: 14؛ الحديث: متفق عليه"
- ],
- [
-  "الصلاة · صلاة الجماعة في المسجد",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بع
+  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «التوكل على الله»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «إِنَّمَا الْمُؤْمِنُونَ الَّذِينَ إِذَا ذُكِرَ اللَّهُ وَجِلَتْ قُلُوبُهُمْ» [الأنفال: 2]. وقال النبي ﷺ: «لا يؤمن أحدكم حتى يحب لأخيه ما يحب لنفسه» [متفق عليه].\n\nأولًا: محبة الله ورسوله أصل الإيمان وعلامة صدقه في القلب والسلوك، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجن
