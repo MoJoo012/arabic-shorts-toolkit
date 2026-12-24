@@ -2173,10 +2173,10 @@ async function tafsirText(sn,an,idx){
 /* tajweed approximate coloring */
 function tjHtml(text){
  let h=esc(text);
- h=h.replace(/([نم])(\u0651)/g,'<span style="color:#d6336c;font-weight:700">$1$2</span>');
- h=h.replace(/([قطبجد])(\u0652)/g,'<span style="color:#1971c2;font-weight:700">$1$2</span>');
- h=h.replace(/(\u0646)(\u0652)(?=\s*[تثجدذزسشصضطظفقك])/g,'<span style="color:#e8590c;font-weight:700">$1$2</span>');
- h=h.replace(/([\u064E\u064F\u0650])([اوي])/g,'$1<span style="color:#2b8a3e;font-weight:700">$2</span>');
+ h=h.replace(/([نم])(\u0651)/g,'<span style="color:#d6336c;font-size:1.02em">$1$2</span>');
+ h=h.replace(/([قطبجد])(\u0652)/g,'<span style="color:#1971c2;font-size:1.02em">$1$2</span>');
+ h=h.replace(/(\u0646)(\u0652)(?=\s*[تثجدذزسشصضطظفقك])/g,'<span style="color:#e8590c;font-size:1.02em">$1$2</span>');
+ h=h.replace(/([\u064E\u064F\u0650])([اوي])/g,'$1<span style="color:#2b8a3e;font-size:1.02em">$2</span>');
  return h}
 function applyTajweed(){
  if(!(S.custom.tajweed||(S.fs&&S.fs.tajweed)))return;
@@ -2530,12 +2530,18 @@ history.pushState({id:curPage},"","#"+curPage);
 go=function(id,arg){if(!PAGES[id])id="home";
  if(id!==navStack[navStack.length-1]){navStack.push(id);history.pushState({id},"","#"+id)}
  curPage=id;pageArg=arg??null;renderNav();stopAudio();PAGES[id]();$("#main").scrollTop=0;applyTajweed()};
+/* Back ALWAYS returns to the previous distinct option: navStack is the
+   source of truth, stale same-page history entries (inner steps, overlays)
+   can never make a back press look like it did nothing. */
+window.__sakinaNavStack=()=>navStack.slice();
 window.addEventListener("popstate",e=>{
  if(window.__sakinaCloseTopOverlay&&window.__sakinaCloseTopOverlay()){history.pushState({id:curPage},"","#"+curPage);return}
- const id=(e.state&&e.state.id&&PAGES[e.state.id])?e.state.id:"home";
- if(navStack.length>1)navStack.pop();
+ while(navStack.length>1&&navStack[navStack.length-1]===curPage)navStack.pop();
+ let id=navStack.length?navStack[navStack.length-1]:"home";
+ if(!PAGES[id]||id===curPage)id="home";
+ if(id==="home")navStack=["home"];
  curPage=id;pageArg=null;renderNav();stopAudio();PAGES[id]();$("#main").scrollTop=0;applyTajweed();
- if(id==="home"){navStack=["home"];history.pushState({id:"home"},"","#home")}});
+ history.pushState({id},"","#"+id)});
 
 /* ===== SAKINA CREATIVE ADDITIONS ===== */
 S.extra2=Object.assign({duaList:[],challenge:{},focusMins:0},S.extra2||{});save();
@@ -4989,8 +4995,4 @@ const SPEC_A={
    ],
    [
     "التفسير الصوتي",
-    "يشغل شرحًا مسموعًا للآية أو السورة إن توفر، مع إيقاف وتقديم وتأخير، وهو نافع في السيارة أو عند تعب العين. يعرض هذا القسم معاني الآيات من تفاسير معتمدة مختصرة ومطولة، مع أسباب النزول ومعاني الكلمات، مرتبطًا بموضعك في المصحف آية آية. للاستفادة منه افتح القسم في وقت هادئ أول مرة واضبط خياراته بعناية، ثم سيعمل بعد ذلك تلقائيًا بحسب ما حفظته من اختيارات سابقة. تدبر القرآن غاية إنزاله، وفهم المعنى يحيي القلب ويعين على العمل بالآية، وقد أمر الله بتدبر كتابه ونهى عن هجره وترك فهمه.",
-    "النساء: 82"
-   ],
-   [
-    "روابط الآيا
+    "يشغل شرحًا مسموعًا للآية أو السورة إن توفر، مع إيقاف وتقديم وتأخير، وهو نافع في السيارة أو عند تعب العين. يعرض هذا القسم معاني الآيات من تفاسير معتمدة مختصرة ومطولة، مع أسباب النزول ومعاني الكلمات، مرتبطًا بموضعك في المصحف آية آية. للاستفادة منه افتح القسم في وقت هادئ أول مرة واضبط خياراته بعناية، ثم سيعمل بعد ذلك تلقائيًا بحسب ما حف
