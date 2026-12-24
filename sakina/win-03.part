@@ -3730,7 +3730,7 @@ window.__SAKINA_FULL_READER=true;
   const phone=mode==="phone";
   document.documentElement.classList.toggle("phone",phone);
   const vp=document.getElementById("vpMeta");
-  if(vp)vp.setAttribute("content",phone?"width=640, viewport-fit=cover":"width=1280, viewport-fit=cover");
+  if(vp)vp.setAttribute("content",phone?"width=640, viewport-fit=cover":"width=1120, viewport-fit=cover");
   const b=document.getElementById("viewBtn");
   if(b)b.textContent=phone?"🖥️ سطح المكتب":"📱 نسخة الهاتف";
   try{localStorage.setItem("sakina-view",phone?"phone":"desktop")}catch(e){}
