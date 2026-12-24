@@ -9628,6 +9628,146 @@ window.__SAKINA_V57=()=>({
  libSecond:document.querySelectorAll("#page .library-tiles .tile").length});
 })();
 
+/* ===== سَكينة 13.22: تناسق المظاهر كله دون إخفاء أي كلام =====
+   ديكو أضاف: أي تغيير بمظهر الواجهة ككل يكون دقيقًا ومميزًا
+   واحترافيًا ومتقنًا جدًا جدًا لأكثر درجة وأعلى تناسق على الإطلاق
+   بالواجهة ككل وكل الأقسام والمربعات والكلام كله ودون أي أخطاء
+   نهائيًا أبدًا أو إخفاء أي كلام أو كلام لونه شفاف وغير واضح أو
+   مخفي بسبب تغيير تصميم ألوان الواجهة ككل، وحتى في المصحف
+   بالكامل وكل صفحاته أعلى دقة ممكنة نفس الكلام. مع بقاء أيقونة
+   تغيير تصميم ألوان الواجهة أيضًا، أيقونة فقط دون كتابة تصميم
+   جنبها لكن شكلها واضح أنه التصميم في الواجهة الرئيسية، مع نفس
+   الحفاظ أن تكون كل الواجهة الرئيسية مثل الصورة تمامًا تمامًا. */
+(function(){
+"use strict";
+const style=document.createElement("style");
+style.textContent=`
+/* لوحات المظاهر الخمسة كاملة: سطح وحبر وذهب وخط من عائلة واحدة */
+html.mihrab[data-theme="noor"]{--mh-bg:#020202;--mh-bg2:#0a0703;--mh-panel:#0b0906;
+ --mh-panel2:#171109;--mh-ink:#fffaf0;--mh-mut:#ead9ae;--mh-gold:#c9972f;
+ --mh-gold2:#f2cf6b;--mh-accent:#c9972f;--mh-line:rgba(201,151,47,.74);
+ --mh-line2:rgba(242,207,107,.36);--mh-soft:rgba(201,151,47,.16);--mh-deep:#050403}
+html.mihrab[data-theme="layl"]{--mh-bg:#020813;--mh-bg2:#07172c;--mh-panel:#08182e;
+ --mh-panel2:#0e2440;--mh-ink:#f7fbff;--mh-mut:#c9dcf2;--mh-gold:#d9ae45;
+ --mh-gold2:#f6d47c;--mh-accent:#6fb1e8;--mh-line:rgba(217,174,69,.72);
+ --mh-line2:rgba(246,212,124,.36);--mh-soft:rgba(111,177,232,.18);--mh-deep:#030b18}
+html.mihrab[data-theme="ramadan"]{--mh-bg:#10051f;--mh-bg2:#1e0b38;--mh-panel:#200e3c;
+ --mh-panel2:#2d1650;--mh-ink:#fff8ff;--mh-mut:#e7d2f7;--mh-gold:#dfae4e;
+ --mh-gold2:#f7d67e;--mh-accent:#bb94f2;--mh-line:rgba(223,174,78,.72);
+ --mh-line2:rgba(247,214,126,.36);--mh-soft:rgba(187,148,242,.19);--mh-deep:#0b0318}
+html.mihrab[data-theme="eid"]{--mh-bg:#02130d;--mh-bg2:#062a1e;--mh-panel:#072b1f;
+ --mh-panel2:#0c3c2b;--mh-ink:#f6fff9;--mh-mut:#c9ecd8;--mh-gold:#dfba5c;
+ --mh-gold2:#f7d67e;--mh-accent:#45d69e;--mh-line:rgba(223,186,92,.72);
+ --mh-line2:rgba(247,214,126,.36);--mh-soft:rgba(69,214,158,.18);--mh-deep:#02100b}
+html.mihrab[data-theme="sahra"]{--mh-bg:#150b04;--mh-bg2:#281708;--mh-panel:#2b1909;
+ --mh-panel2:#3d240e;--mh-ink:#fff9ee;--mh-mut:#f2dcba;--mh-gold:#e0aa4e;
+ --mh-gold2:#f5cb74;--mh-accent:#e08a3e;--mh-line:rgba(224,170,78,.74);
+ --mh-line2:rgba(245,203,116,.38);--mh-soft:rgba(224,138,62,.19);--mh-deep:#100702}
+html.mihrab{--bg:var(--mh-bg);--bg2:var(--mh-bg2);--card:var(--mh-panel);
+ --card2:var(--mh-panel2);--ink:var(--mh-ink);--mut:var(--mh-mut);
+ --gold:var(--mh-gold);--gold2:var(--mh-gold2);--teal:var(--mh-accent);
+ --teal2:var(--mh-gold);--line:var(--mh-line);--nav:var(--mh-bg);
+ --navink:var(--mh-ink);--onbg:var(--mh-ink);--onbg-mut:var(--mh-mut)}
+
+/* لا كلام شفافًا ولا باهتًا ولا مخفيًا في أي مظهر أو قسم أو مربع */
+html.mihrab #page p,html.mihrab #page span,html.mihrab #page small,
+html.mihrab #page b,html.mihrab #page li,html.mihrab #page td,
+html.mihrab #page th,html.mihrab #page label,html.mihrab #page summary,
+html.mihrab .modal p,html.mihrab .modal span,html.mihrab .modal small,
+html.mihrab #mihrabMore span,html.mihrab #mihrabBar span{
+ opacity:1!important}
+html.mihrab #page .mut,html.mihrab #page small,html.mihrab #page .small,
+html.mihrab .modal .mut,html.mihrab .modal small{
+ color:var(--mh-mut)!important;opacity:1!important}
+html.mihrab #page input::placeholder,html.mihrab #page textarea::placeholder,
+html.mihrab .modal input::placeholder,html.mihrab #mhControls input::placeholder{
+ color:var(--mh-mut)!important;opacity:1!important}
+html.mihrab #page button:disabled,html.mihrab .modal button:disabled{
+ opacity:.92!important}
+html.mihrab #page .sakina-font-opt small,html.mihrab #page .sakina-preset small{
+ opacity:1!important}
+html.mihrab #page .ts-word{opacity:.86!important}
+
+/* كل الأسطح والأزرار والشريط والمزيد تتبع لوحة المظهر الحالي */
+html.mihrab body{background:
+ radial-gradient(820px 460px at 50% -10%,var(--mh-soft),transparent 62%),
+ radial-gradient(680px 520px at -18% 108%,var(--mh-soft),transparent 58%),
+ linear-gradient(180deg,var(--mh-bg2),var(--mh-bg) 42%)!important;
+ color:var(--mh-ink)!important}
+html.mihrab #mihrabBar{background:linear-gradient(180deg,var(--mh-panel2),var(--mh-deep))!important;
+ border-color:var(--mh-line)!important}
+html.mihrab #mihrabBar button{color:var(--mh-mut)!important;opacity:1!important}
+html.mihrab #mihrabBar button.on{color:#ffeec0!important}
+html.mihrab #mihrabMore{background:
+ radial-gradient(820px 460px at 50% -10%,var(--mh-soft),transparent 62%),
+ linear-gradient(180deg,var(--mh-bg2),var(--mh-bg))!important;color:var(--mh-ink)!important}
+html.mihrab #page .hero{background:
+ radial-gradient(150px 150px at 18% 66%,rgba(255,166,66,.62),rgba(255,116,32,.22) 48%,transparent 72%),
+ radial-gradient(520px 300px at 8% 96%,rgba(255,126,34,.42),transparent 64%),
+ linear-gradient(165deg,var(--mh-panel2),var(--mh-bg) 66%)!important}
+html.mihrab #mhWelcome h2,html.mihrab #page .hero .next,
+html.mihrab #mhAyah .qtext,html.mihrab #page .tile b,
+html.mihrab #page .library-item b{color:var(--mh-ink)!important;opacity:1!important}
+html.mihrab #page h2,html.mihrab #page h3,html.mihrab #page h4,
+html.mihrab .modal h2,html.mihrab .modal h3{color:var(--mh-gold2)!important;opacity:1!important}
+html.mihrab #page .btn,html.mihrab .modal .btn,html.mihrab #mhSearchBtn{
+ color:#211503!important;opacity:1!important}
+html.mihrab #page .btn.ghost,html.mihrab .modal .btn.ghost{
+ color:var(--mh-gold2)!important;opacity:1!important}
+html.mihrab #page .chip{color:var(--mh-mut)!important;opacity:1!important}
+html.mihrab #page .chip.on{color:#211503!important}
+html.mihrab .mh-ring span{background:var(--mh-deep);border-radius:50%;
+ padding:.55rem .7rem;position:relative;z-index:1}
+html.mihrab .mh-ring b{color:#fff!important;opacity:1!important}
+html.mihrab .mh-ring small{color:var(--mh-mut)!important;opacity:1!important}
+
+/* أيقونة التصميم وحدها في الرئيسية: لوحة ألوان واضحة بلا كتابة جنبها */
+html.mihrab #mhThemeBtn svg{width:27px;height:27px;display:block}
+html.mihrab #mhThemeBtn{color:var(--mh-gold2)!important}
+
+/* المصحف بالكامل وكل صفحاته: كلام واضح في كل خلفية وكل مظهر */
+#page .ayah .an,.fs-overlay .ayah .an,#fsReader .ayah .an{
+ background:radial-gradient(circle at 50% 42%,#fff8dc 0 38%,#f0d078 62%,#c9a45c 100%)!important;
+ color:#241a05!important;opacity:1!important}
+.mushaf[data-r17-bg] .ayah,.r17-frame[data-r17-bg] .ayah,
+.mushaf[data-r17-bg] .basmala,.r17-frame[data-r17-bg] .r17-basmala{
+ opacity:1!important}
+.mushaf[data-r17-bg="night"] .ayah span[style]:not(.an),
+.r17-frame[data-r17-bg="night"] .ayah span[style]:not(.an){
+ filter:brightness(1.75) saturate(1.15)}
+.mushaf[data-r17-bg] .ayah.sel,.r17-frame[data-r17-bg] .ayah.sel{
+ color:var(--qink)!important;opacity:1!important}
+.r17-frame[data-r17-bg] .r17-strip,.r17-frame[data-r17-bg] .r17-foot,
+.r17-frame[data-r17-bg] .r17-strip span{opacity:1!important}
+html.mihrab #page .r17-band,html.mihrab #fsReader .r17-band{
+ color:#fff8e8!important;opacity:1!important}
+`;
+document.head.appendChild(style);
+
+/* أيقونة لوحة ألوان مرسومة أصليًا، وحدها دون أي كتابة بجانبها */
+function themeIcon58(){
+ const b=document.querySelector("#mhThemeBtn");
+ if(!b||b.dataset.v58)return;
+ b.dataset.v58="1";
+ b.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true">'+
+  '<path d="M24 5a19 19 0 1 0 0 38c2.6 0 3.4-1.7 3.4-3.6 0-1.5-.9-2.4-.9-3.9 '+
+  '0-1.8 1.5-3.1 3.5-3.1H34A9 9 0 0 0 43 23.4C43 13.2 34.5 5 24 5z" '+
+  'fill="none" stroke="currentColor" stroke-width="3.2"/>'+
+  '<circle cx="15" cy="17" r="3.6" fill="#f2cf6b"/>'+
+  '<circle cx="25" cy="12.5" r="3.6" fill="#45d69e"/>'+
+  '<circle cx="34" cy="19" r="3.6" fill="#bb94f2"/>'+
+  '<circle cx="14" cy="28" r="3.6" fill="#6fb1e8"/></svg>';
+ b.title="تغيير تصميم ألوان الواجهة";
+ b.setAttribute("aria-label","تغيير تصميم ألوان الواجهة");
+}
+themeIcon58();
+new MutationObserver(themeIcon58).observe(document.body,{childList:true,subtree:true});
+window.__SAKINA_V58=()=>({
+ theme:S.theme,mihrab:document.documentElement.classList.contains("mihrab"),
+ themeIcon:!!document.querySelector("#mhThemeBtn svg"),
+ themeIconText:(document.querySelector("#mhThemeBtn")||{}).innerText||""});
+})();
+
 </script>
 <script type="text/plain" data-sakina-chunk="content-fiqh-life.js">const EXP_FIQH_LIFE=[
 ["الطهارة · وجوب إزالة النجاسة عن البدن والثوب للصلاة", "الأصل في الأشياء الطهارة حتى تثبت نجاستها بدليل، والطهارة شرط لصحة الصلاة تزال فيه النجاسة بالماء وما يقوم مقامه عند جمهور الفقهاء. وفي مسألة «وجوب إزالة النجاسة عن البدن والثوب للصلاة» يضبط الحكم بتحقق الصورة الواقعية كما هي، لأن إصدار الحكم قبل تصور المسألة تصورا صحيحا من أسباب الخطأ في الفتوى. وفي هذه المسألة تفاصيل وخلاف معتبر بين المذاهب في بعض صورها، فلا يقدم القول المختلف فيه على أنه يقين، وإنما يرجح بالدليل ويراعى حال السائل. ومن كانت له واقعة خاصة أو التبس عليه الحكم فليعرض تفاصيلها على أهل العلم الموثوقين قبل العمل، فالفتوى الخاصة تتغير بتغير الحال والزمان والمكان.", "المائدة 6؛ حديث «الطهور شطر الإيمان» رواه مسلم"],
@@ -10967,19 +11107,4 @@ window.__SAKINA_V57=()=>({
  ],
  [
   "خطب رمضان · الصيام وحفظ الجوارح",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «الصيام وحفظ الجوارح»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «يَا أَيُّهَا الَّذِينَ آمَنُوا كُتِبَ عَلَيْكُمُ الصِّيَامُ كَمَا كُتِبَ عَلَى الَّذِينَ مِن قَبْلِكُمْ لَعَلَّكُمْ تَتَّقُونَ» [البقرة: 183]. وقال النبي ﷺ: «الصيام جنة، فإذا كان يوم صوم أحدكم فلا يرفث ولا يصخب» [متفق عليه].\n\nأولًا: قيام الليل وقراءة القرآن يحييان القلب ويجددان صلة العبد بربه، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\nثانيًا: الصدقة وإطعام الطعام في رمضان من أعظم أبواب الأجر والقرب، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\nثالثًا: ليلة القدر فرصة العمر فمن حرم خيرها فقد حرم خيرا كثيرا، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\n\nومن صدق في باب الصيام وحفظ الجوارح ظهر أثره على أخلاقه وبيته ومن حوله من غير تكلف ولا ادعاء. وخلاصة القول أن «الصيام وحفظ الجوارح» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم تقبل صيامنا وقيامنا واجعل رمضان شاهدا لنا لا علينا وبلغنا ليلة القدر، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم البقرة: 183؛ الحديث: متفق عليه"
- ],
- [
-  "خطب رمضان · القرآن في رمضان",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «القرآن في رمضان»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «شَهْرُ رَمَضَانَ الَّذِي أُنزِلَ فِيهِ الْقُرْآنُ هُدًى لِّلنَّاسِ وَبَيِّنَاتٍ مِّنَ الْهُدَىٰ وَالْفُرْقَانِ» [البقرة: 185]. وقال النبي ﷺ: «من صام رمضان إيمانا واحتسابا غفر له ما تقدم من ذنبه» [متفق عليه].\n\nأولًا: الصدقة وإطعام الطعام في رمضان من أعظم أبواب الأجر والقرب، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\nثانيًا: ليلة القدر فرصة العمر فمن حرم خيرها فقد حرم خيرا كثيرا، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\nثالثًا: الصيام مدرسة التقوى لأنه يربي النفس على مراقبة الله في الخلوة، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\n\nفلا تؤجل إصلاح نفسك في باب القرآن في رمضان فإن العمر قصير والأجل قريب والفرصة لا تعود. وخلاصة القول أن «القرآن في رمضان» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم تقبل صيامنا وقيامنا واجعل رمضان شاهدا لنا لا علينا وبلغنا ليلة القدر، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم البقرة: 185؛ الحديث: متفق عليه"
- ],
- [
-  "خطب رمضان · قيام الليل نور القلب",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «قيام الليل نور القلب»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «لَيْلَةُ الْقَدْرِ خَيْرٌ مِّنْ أَلْفِ شَهْرٍ» [القدر: 3]. وقال النبي ﷺ: «الصيام جنة، فإذا كان يوم صوم أحدكم فلا يرفث ولا يصخب» [متفق عليه].\n\nأولًا: ليلة القدر فرصة العمر فمن حرم خيرها فقد حرم خيرا كثيرا، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\nثانيًا: الصيام مدرسة التقوى لأنه يربي النفس على مراقبة الله في الخلوة، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\nثالثًا: حفظ اللسان والجوارح جزء من الصيام فلا يليق بالصائم لغو ولا أذى، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\n\nواجعل نيتك في باب قيام الليل نور القلب خالصة لله وحده فإن العمل بلا إخلاص كالجسد بلا روح. وخلاصة القول أن «قيام الليل نور القلب» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم تقبل صيامنا وقيامنا واجعل رمضان شاهدا لنا لا علينا وبلغنا ليلة القدر، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم القدر: 3؛ الحديث: متفق عليه"
- ],
- [
-  "خطب رمضان · ليلة القدر فرصة العمر",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «ليلة القدر فرصة العمر»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «يَا أَيُّهَا الَّذِينَ آمَنُوا كُتِبَ عَلَيْكُمُ الصِّيَامُ كَمَا كُتِبَ عَلَى الَّذِينَ مِن قَبْلِكُمْ لَعَلَّكُمْ تَتَّقُونَ» [البقرة: 183]. وقال النبي ﷺ: «من صام رمضان إيمانا واحتسابا غفر له ما تقدم من ذنبه» [متفق عليه].\n\nأولًا: الصيام مدرسة التقوى لأنه يربي النفس على مراقبة الله في الخلوة، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\nثانيًا: حفظ اللسان والجوارح جزء من الصيام فلا يليق بالصائم لغو ولا أذى، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثالثًا: قيام الليل وقراءة القرآن يحييان القلب ويجددان صلة ال
+  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «الصيام وحفظ الجوارح»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «يَا أَيُّهَا الَّذِينَ آمَنُوا كُتِبَ عَلَيْكُمُ الصِّيَامُ كَمَا كُتِ
