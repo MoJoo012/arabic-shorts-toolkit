@@ -1706,8 +1706,10 @@ function homeMediaBoxes(){
  const lib=page.querySelector("#homeLibrary"),fav=page.querySelector("#homeFavBox");
  /* مربع القارئ ثم مربع الصلاة القادمة فوق «المكتبة الإسلامية» بأمر ديكو */
  const hero=page.querySelector(".hero"),rb=page.querySelector(".reciterbar");
- if(lib&&hero&&hero.nextSibling!==lib)page.insertBefore(hero,lib);
- if(hero&&rb&&rb.nextSibling!==hero)page.insertBefore(rb,hero);
+ if(!document.documentElement.classList.contains("mihrab")){
+  if(lib&&hero&&hero.nextSibling!==lib)page.insertBefore(hero,lib);
+  if(hero&&rb&&rb.nextSibling!==hero)page.insertBefore(rb,hero);
+ }
  if(lib&&lib.nextSibling!==box)page.insertBefore(box,lib.nextSibling);
  else if(!lib&&fav&&fav.previousSibling!==box)page.insertBefore(box,fav);
  if(fav&&box.nextSibling!==fav)page.insertBefore(fav,box.nextSibling)}
@@ -5003,4 +5005,4 @@ const SPEC_A={
    ],
    [
     "حجم خط التفسير",
-    "يكبر خط الشرح ويصغره مستقلًا عن خط المصحف، ويحفظ مقاسك المفضل لقراءة مريحة في كل مرة تفتح فيها. يعرض هذا القسم معاني الآيات من تفاسير معتمدة مختصرة ومطولة، مع أسباب النزول ومعاني الكلمات، مرتبطًا بموضعك في المصحف آية آية. طريقة عمله بسيطة: ادخل القسم، اختر العنصر، نفذ الخطوة المطلوبة على الشاشة، وتأكد من ظهور النتيجة قبل الانتق
+    "يكبر خط الشرح ويصغره مستقلًا عن خط المصحف، ويحفظ مقاسك المفضل لقراءة مريحة في كل مرة تفتح فيها. يعرض هذا القسم معاني الآيات من تفاسير معتمدة مختصرة ومطولة، مع أسباب النزول ومعاني الكلمات، مرتبطًا بموضعك في المصحف آية آية. طريقة عمله بسيطة: ادخل القسم، اختر العنصر، نفذ الخطوة المطلوبة على الشا
