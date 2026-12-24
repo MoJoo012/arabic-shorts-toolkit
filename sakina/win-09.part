@@ -524,8 +524,8 @@ PAGES.occasions=function(){const hp=hijriParts(new Date());
 PAGES.download=function(){
  $("#page").innerHTML=head("⬇️ تحميل التطبيق","سَكينة على هاتفك وكمبيوترك، يعمل دون إنترنت بعد التحميل")+
  '<div class="grid g3">'+
- '<div class="card" style="text-align:center;padding:2rem"><div style="font-size:3.5rem">📱</div><h3>تطبيق أندرويد</h3><p class="mut" style="line-height:1.9">ملف التطبيق بواجهة سطح مكتب كاملة، دون تسجيل ودون إعلانات.</p><a class="btn gold" href="/download/sakina.apk" download style="margin-top:1rem;text-decoration:none">⬇️ تحميل التطبيق</a></div>'+
- '<div class="card" style="text-align:center;padding:2rem"><div style="font-size:3.5rem">💻</div><h3>نسخة ويندوز</h3><p class="mut" style="line-height:1.9">ملف واحد يفتح في متصفحك الحديث ويعمل دون إنترنت.</p><a class="btn gold" href="/download/sakina-windows.html" download style="margin-top:1rem;text-decoration:none">⬇️ تحميل نسخة ويندوز</a></div>'+
+ '<div class="card" style="text-align:center;padding:2rem"><div style="font-size:3.5rem">📱</div><h3>تطبيق أندرويد</h3><p class="mut" style="line-height:1.9">ملف التطبيق بواجهة سطح مكتب كاملة، دون تسجيل ودون إعلانات.</p><a class="btn gold" href="https://sakina-download.mdeko.workers.dev/download/sakina.apk" download style="margin-top:1rem;text-decoration:none">⬇️ تحميل التطبيق</a></div>'+
+ '<div class="card" style="text-align:center;padding:2rem"><div style="font-size:3.5rem">💻</div><h3>نسخة ويندوز</h3><p class="mut" style="line-height:1.9">ملف واحد يفتح في متصفحك الحديث ويعمل دون إنترنت.</p><a class="btn gold" href="https://sakina-download.mdeko.workers.dev/download/sakina-windows.html" download style="margin-top:1rem;text-decoration:none">⬇️ تحميل نسخة ويندوز</a></div>'+
  '<div class="card" style="text-align:center;padding:2rem"><div style="font-size:3.5rem">🌐</div><h3>تثبيت من المتصفح</h3><p class="mut" style="line-height:1.9">من قائمة المتصفح اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</p><button class="btn gold" id="installBtn" style="margin-top:1rem">تثبيت الآن</button></div></div>'+
  '<div class="card" style="margin-top:1rem"><h3>📌 ملحوظات التثبيت</h3><p style="line-height:2">تطبيق الأندرويد موقّع ذاتيًا وليس من متجر جوجل، فقد يظهر تنبيه «مصدر غير معروف» مرة واحدة عند التثبيت وهو أمر معتاد للملفات خارج المتجر. يعمل على أي هاتف أندرويد 7 فأحدث أيًا كان نوعه، وعلى أي ويندوز من 7 حتى 11 برو وأحدث إصدار. نسخة ويندوز ملف واحد يفتح في متصفح حديث، وعلى ويندوز 7 استخدم كروم 109 أو فايرفوكس 115، ولا يعمل على إنترنت إكسبلورر أو أندرويد أقدم من 7 لأن متصفحاتها لا تدعم تقنيات اليوم.</p></div>';
  $("#installBtn").onclick=async()=>{if(window._installPrompt){window._installPrompt.prompt()}else toast("من قائمة المتصفح اختر: تثبيت التطبيق")}};
@@ -5430,6 +5430,41 @@ window.__SAKINA_AZKAR_TOP=true;
    const node=wrap.firstElementChild;node.style.marginTop="1rem";
    page.appendChild(node);window.wireSectionLibrary(node)}};
  window.__SAKINA_TAFSIR_TOP=true;
+})();
+
+/* ===== update check: user-pressed only, app stays internal =====
+   The app never opens the site and never auto-fetches. Only when the user
+   presses the button do we ask the permanent download server for its
+   version; updating = install the new APK over the old one from the same
+   permanent link (data is kept). Clearing app data does NOT update. */
+(function(){
+ const DL="https://sakina-download.mdeko.workers.dev";
+ const _s=PAGES.settings;
+ PAGES.settings=function(){_s();
+  const card=document.createElement("div");card.className="card";card.style.marginTop="1rem";
+  card.innerHTML="<h3>⬆️ تحديث سَكينة</h3>"+
+   '<p class="mut" style="line-height:1.9">رابط التحميل الدائم نفسه يعطيك دائمًا أحدث نسخة. التطبيق يعمل من داخله ولا يفتح الموقع أبدًا، وحذف بيانات التطبيق لا يحدّثه — يمسح إعداداتك وعلاماتك فقط. عند وجود تحديث: حمّل من نفس الرابط وثبّته فوق النسخة الحالية، وتبقى بياناتك كما هي.</p>'+
+   '<div class="rowflex" style="margin-top:1rem;flex-wrap:wrap"><button class="btn gold" id="updCheck">🔍 فحص وجود تحديث</button>'+
+   '<a class="btn ghost" style="text-decoration:none" href="'+DL+'/download/sakina.apk">⬇️ تحميل أحدث نسخة من نفس الرابط الدائم</a></div>'+
+   '<p class="mut small" id="updMsg" style="margin-top:.8rem;line-height:1.9">الفحص يحتاج إنترنت مرة واحدة عند الضغط فقط، ولا يرسل أي بيانات عنك.</p>';
+  $("#page").appendChild(card);
+  $("#updCheck").onclick=async()=>{
+   const msg=$("#updMsg");msg.textContent="جارٍ الفحص…";
+   try{
+    const r=await fetch(DL+"/version.json?ts="+Date.now(),{cache:"no-store"});
+    const v=await r.json();
+    if(v.build>SAKINA_BUILD){
+     msg.innerHTML="🎉 يوجد تحديث جديد: نسخة <b>"+esc(v.version)+"</b>. اضغط «تحميل أحدث نسخة» وثبّتها فوق الحالية، وبياناتك تبقى كما هي دون حذف أي شيء.";
+     toast("يوجد تحديث جديد لسكينة 🎉");
+    }else{
+     msg.textContent="✅ نسختك هي الأحدث ("+v.version+")، لا يوجد تحديث جديد الآن.";
+     toast("نسختك هي الأحدث ✅");
+    }
+   }catch(e){
+    msg.textContent="تعذر الفحص — يحتاج إنترنت مرة واحدة. التطبيق نفسه يعمل كاملًا دون إنترنت كما هو.";
+   }
+  };
+ };
 })();
 
 </script></body></html>
