@@ -1,4 +1,4 @@
-ال لغيره أو إغلاق التطبيق. تدبر القرآن غاية إنزاله، وفهم المعنى يحيي القلب ويعين على العمل بالآية، وقد أمر الله بتدبر كتابه ونهى عن هجره وترك فهمه.",
+شة، وتأكد من ظهور النتيجة قبل الانتقال لغيره أو إغلاق التطبيق. تدبر القرآن غاية إنزاله، وفهم المعنى يحيي القلب ويعين على العمل بالآية، وقد أمر الله بتدبر كتابه ونهى عن هجره وترك فهمه.",
     "محمد: 24"
    ],
    [
@@ -8318,6 +8318,279 @@ window.__SAKINA_MIHRAB=()=>({on:isOn(),saved:!!S.mihrabUI,
  btn:!!document.querySelector("#mihrabBtn")});
 })();
 
+/* ===== سَكينة 13.17: إعادة بناء واجهة المحراب كهيكل مختلف تمامًا =====
+   ملاحظة ديكو: النسخة السابقة كانت القديمة ملوّنة فقط. هنا توزيع
+   المرجع حرفيًا في الرئيسية، لا قائمة يمينية ولا ☰ في الجديدة،
+   وكل بيانات القديمة موزعة بعد بطاقات المرجع ومحفوظة مشتركة. */
+(function(){
+"use strict";
+const style=document.createElement("style");
+style.textContent=`
+html.mihrab{--mh-bg:#030303;--mh-bg2:#0a0805;--mh-panel:#0d0b08;--mh-panel2:#15110b;
+ --mh-ink:#fff8e8;--mh-mut:#d9c69b;--mh-gold:#d9ae45;--mh-gold2:#f4cf68;
+ --mh-accent:#d9ae45;--mh-line:rgba(217,174,69,.62);--mh-soft:rgba(217,174,69,.14);
+ --bg:var(--mh-bg);--bg2:var(--mh-bg2);--card:var(--mh-panel);--card2:var(--mh-panel2);
+ --ink:var(--mh-ink);--mut:var(--mh-mut);--gold:var(--mh-gold);--gold2:var(--mh-gold2);
+ --teal:var(--mh-accent);--teal2:var(--mh-gold);--line:var(--mh-line);
+ --nav:var(--mh-bg);--navink:var(--mh-ink);--onbg:var(--mh-ink);--onbg-mut:var(--mh-mut)}
+html.mihrab[data-theme="layl"]{--mh-bg:#020813;--mh-bg2:#061426;--mh-panel:#081426;--mh-panel2:#0d1e36;
+ --mh-ink:#f4f8ff;--mh-mut:#b9cbe0;--mh-gold:#e2ba58;--mh-gold2:#f6d47c;--mh-accent:#5f9fd8;
+ --mh-line:rgba(226,186,88,.58);--mh-soft:rgba(95,159,216,.16)}
+html.mihrab[data-theme="ramadan"]{--mh-bg:#10051f;--mh-bg2:#1b0a33;--mh-panel:#1d0d36;--mh-panel2:#291447;
+ --mh-ink:#fff7ff;--mh-mut:#ddc8f2;--mh-gold:#e4b95c;--mh-gold2:#f7d67e;--mh-accent:#a982e8;
+ --mh-line:rgba(228,185,92,.6);--mh-soft:rgba(169,130,232,.17)}
+html.mihrab[data-theme="eid"]{--mh-bg:#02130d;--mh-bg2:#06251a;--mh-panel:#07271c;--mh-panel2:#0b3526;
+ --mh-ink:#f4fff8;--mh-mut:#bfe4cf;--mh-gold:#dfba5c;--mh-gold2:#f7d67e;--mh-accent:#35c48d;
+ --mh-line:rgba(223,186,92,.6);--mh-soft:rgba(53,196,141,.16)}
+html.mihrab[data-theme="sahra"]{--mh-bg:#150b04;--mh-bg2:#241306;--mh-panel:#281708;--mh-panel2:#38200c;
+ --mh-ink:#fff8ec;--mh-mut:#ecd3ac;--mh-gold:#e0aa4e;--mh-gold2:#f5cb74;--mh-accent:#c97b35;
+ --mh-line:rgba(224,170,78,.62);--mh-soft:rgba(201,123,53,.17)}
+html.mihrab body{background:radial-gradient(760px 430px at 50% -8%,var(--mh-soft),transparent 64%),linear-gradient(180deg,var(--mh-bg2),var(--mh-bg) 46%)!important;color:var(--mh-ink)!important}
+html.mihrab #menuBtn,html.mihrab nav.side,html.mihrab #menuBackdrop{display:none!important}
+html.mihrab .layout{display:block!important;height:calc(100dvh - 118px)!important}
+html.mihrab main{width:100%!important;max-width:880px;margin:0 auto;padding:.65rem .8rem 112px!important;box-sizing:border-box}
+html.phone.mihrab main{max-width:640px;padding:.55rem .65rem 112px!important}
+html.mihrab .page{width:100%!important;max-width:none!important;color:var(--mh-ink)!important}
+/* رأس المرجع: جرس، شعار وسطي، زر رجوع للواجهة الأخرى */
+html.mihrab .topbar{max-width:880px;margin:0 auto;width:100%;height:118px!important;min-height:118px!important;display:grid!important;
+ grid-template-columns:54px 1fr 54px;align-items:center;gap:.4rem;padding:.45rem .9rem!important;
+ background:linear-gradient(180deg,var(--mh-soft),transparent)!important;color:var(--mh-ink)!important;box-sizing:border-box}
+html.mihrab .topbar .topsearch,html.mihrab #viewBtn,html.mihrab #themeBtn,html.mihrab .clockbox{display:none!important}
+html.mihrab .topbar .logo{grid-column:2;grid-row:1;justify-self:center;display:flex!important;flex-direction:column;align-items:center;gap:0;text-align:center;min-width:0}
+html.mihrab .topbar .logo .mark{width:38px!important;height:28px!important;border:none!important;background:none!important;box-shadow:none!important;overflow:hidden}
+html.mihrab .topbar .logo .mark svg{width:42px!important;height:42px!important}
+html.mihrab .topbar .logo h1{font-size:1.85rem!important;line-height:1.35!important;color:var(--mh-gold2)!important;margin:0!important;white-space:nowrap}
+html.mihrab .topbar .logo small{margin-top:.18rem;font-size:.68rem!important;letter-spacing:.34em;color:var(--mh-mut)!important;white-space:nowrap}
+html.mihrab #notifBtn{grid-column:1;grid-row:1;justify-self:start;width:50px;height:50px;padding:0!important;border-radius:50%!important;background:transparent!important;border:none!important;color:var(--mh-gold2)!important;font-size:1.55rem!important;box-shadow:none!important}
+html.mihrab #mihrabBtn{grid-column:3;grid-row:1;justify-self:end;width:50px;height:50px;min-width:50px;border-radius:50%;background:linear-gradient(160deg,var(--mh-gold2),var(--mh-gold));color:#1a1204;border:1.5px solid var(--mh-gold2)}
+/* أسطح وكلام كل الأقسام: لا سطح فاتح بنص فاتح ولا العكس */
+html.mihrab #page .card,html.mihrab #page .tile,html.mihrab #page .library-item,
+html.mihrab #page .zikr,html.mihrab #page .praycard,html.mihrab #page .surah,
+html.mihrab #page .quizopt,html.mihrab #page .chip,html.mihrab #page .rd-tools,
+html.mihrab #page .reciterbar,html.mihrab #page .option-explain,html.mihrab #page .r17-tools,
+html.mihrab .modal .box,html.mihrab #mihrabMore .mh-item{
+ background:linear-gradient(160deg,var(--mh-panel2),var(--mh-panel))!important;
+ color:var(--mh-ink)!important;border:1.5px solid var(--mh-line)!important;border-radius:22px!important;
+ box-shadow:0 14px 34px rgba(0,0,0,.42),inset 0 1px 0 var(--mh-soft)!important}
+html.mihrab #page h2,html.mihrab #page h3,html.mihrab #page h4,
+html.mihrab .modal h2,html.mihrab .modal h3{color:var(--mh-gold2)!important}
+html.mihrab #page .mut,html.mihrab #page small,html.mihrab #page .small,
+html.mihrab .modal .mut,html.mihrab .modal small{color:var(--mh-mut)!important}
+html.mihrab #page .card .btn,html.mihrab #page .tile .btn,html.mihrab .modal .btn{color:#1a1204!important}
+html.mihrab #page .card .btn.ghost,html.mihrab #page .tile .btn.ghost,
+html.mihrab .modal .btn.ghost{color:var(--mh-gold2)!important}
+html.mihrab #page .card .tag,html.mihrab #page .tag{background:var(--mh-soft)!important;color:var(--mh-gold2)!important;border:1px solid var(--mh-line)}
+html.mihrab #page a,html.mihrab .modal a{color:var(--mh-gold2)!important}
+html.mihrab #page input,html.mihrab #page select,html.mihrab #page textarea,
+html.mihrab .modal input,html.mihrab .modal select,html.mihrab .modal textarea{
+ background:var(--mh-bg)!important;color:var(--mh-ink)!important;border:1.5px solid var(--mh-line)!important}
+html.mihrab #page input::placeholder,html.mihrab #page textarea::placeholder{color:var(--mh-mut)!important;opacity:.9}
+html.mihrab #page .btn,html.mihrab .modal .btn{background:linear-gradient(135deg,var(--mh-gold2),var(--mh-gold))!important;color:#1a1204!important;border-color:var(--mh-gold2)!important}
+html.mihrab #page .btn.ghost,html.mihrab .modal .btn.ghost{background:var(--mh-panel)!important;color:var(--mh-gold2)!important;border:1.5px solid var(--mh-line)!important;box-shadow:none!important}
+html.mihrab #page .chip.on,html.mihrab #page .quizopt.on{background:linear-gradient(135deg,var(--mh-gold2),var(--mh-gold))!important;color:#1a1204!important}
+html.mihrab #page table{color:var(--mh-ink)!important}
+html.mihrab #page td,html.mihrab #page th{border-color:var(--mh-line)!important;color:var(--mh-ink)!important;background:transparent!important}
+html.mihrab #page tr.today{background:var(--mh-soft)!important}
+html.mihrab #page .tile .tic,html.mihrab #page .library-item .tic{
+ background:radial-gradient(circle at 50% 32%,var(--mh-gold2),var(--mh-gold) 72%)!important;
+ color:#1a1204!important;border:1.5px solid var(--mh-gold2)!important;border-radius:50%!important}
+html.mihrab #page .stat{color:var(--mh-gold2)!important}
+/* المصحف داخل الجديدة: صفحة داكنة وكلام عاجي واضح دائمًا */
+#page .mushaf,#page .r17-frame,.fs-overlay .mushaf,.fs-overlay .r17-frame,
+#fsReader .mushaf,#fsReader .r17-frame{background:linear-gradient(180deg,#e7e3d9,#d8d4c9)!important;
+ color:#14120e!important;border:1.5px solid #b7ad96!important;border-radius:18px!important}
+#page .mushaf .ayah,#page .r17-text .ayah,.fs-overlay .ayah,#fsReader .ayah{color:#14120e!important}
+#page .basmala,#page .r17-basmala,.fs-overlay .basmala,#fsReader .basmala{color:#1d1a12!important}
+#page .ayah .an,.fs-overlay .ayah .an,#fsReader .ayah .an{
+ background:radial-gradient(circle at 50% 42%,#fff6d8 0 34%,#e8c766 58%,#9a741f 100%)!important;
+ color:#241a05!important;border:none!important;font-weight:900!important;
+ clip-path:polygon(50% 0,62% 12%,78% 6%,82% 22%,96% 28%,90% 43%,100% 50%,90% 57%,96% 72%,82% 78%,78% 94%,62% 88%,50% 100%,38% 88%,22% 94%,18% 78%,4% 72%,10% 57%,0 50%,10% 43%,4% 28%,18% 22%,22% 6%,38% 12%)}
+#page .r17-strip,#page .r17-foot,#fsReader .r17-strip,#fsReader .r17-foot{color:#6d5516!important}
+#page .r17-strip span,#fsReader .r17-strip span{background:#efe9d8!important;color:#5c4712!important;border-color:#b7ad96!important}
+html.mihrab #page .r17-band{background:linear-gradient(90deg,var(--mh-bg),var(--mh-accent),var(--mh-gold),var(--mh-accent),var(--mh-bg))!important;color:#fff8e8!important}
+html.mihrab #page .rd-nav-info,html.mihrab #page .r17-nav-info{color:var(--mh-ink)!important}
+html.mihrab #page .rd-nav-info small,html.mihrab #page .r17-nav-info small{color:var(--mh-mut)!important}
+/* توزيع أقسام مختلف: عناوين وسطية وبطاقات صفوف لا شبكة القديمة */
+html.mihrab #page>.rowflex:first-child{justify-content:center!important;text-align:center}
+html.mihrab #page>.rowflex:first-child h2{font-size:2rem!important}
+html.mihrab #page .grid.g2,html.mihrab #page .grid.g3,html.mihrab #page .grid.g4{
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.7rem!important}
+html.phone.mihrab #page .grid.g3,html.phone.mihrab #page .grid.g4{grid-template-columns:1fr!important}
+html.mihrab #page .tiles{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:.65rem!important}
+html.mihrab #page .library-tiles{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:.65rem!important}
+html.mihrab #page .card{padding:1rem!important}
+/* رئيسية المرجع */
+#mhHomeStack{display:flex;flex-direction:column;gap:.85rem;width:100%}
+#mhHomeStack>*{margin:0!important;width:100%;box-sizing:border-box}
+html.mihrab #mhWelcome{display:grid!important;grid-template-columns:92px minmax(0,1fr);align-items:center;gap:.7rem 1rem;min-height:150px;padding:1.05rem 1.15rem!important}
+html.mihrab #mhWelcome .mh-mosque{flex-basis:92px;width:92px;height:92px;background:radial-gradient(circle at 50% 28%,var(--mh-gold2),var(--mh-gold) 76%)!important;border-color:var(--mh-gold2)!important}
+html.mihrab #mhWelcome h2{font-size:1.72rem!important;color:#fff!important}
+html.mihrab #mhWelcome .mh-dates{grid-column:1/-1;text-align:center;color:var(--mh-ink)!important;border-top-color:var(--mh-line)!important;font-size:1.02rem}
+html.mihrab #page .hero{position:relative;overflow:hidden;min-height:190px;padding:1.25rem 1.25rem 1.25rem 42%!important;text-align:right;
+ background:radial-gradient(430px 250px at 12% 72%,rgba(255,126,34,.52),transparent 62%),linear-gradient(150deg,var(--mh-panel2),var(--mh-bg) 68%)!important;
+ border:1.5px solid var(--mh-line)!important;border-radius:24px!important;color:#fff!important}
+html.mihrab #page .hero .arch{display:none!important}
+html.mihrab #page .hero h2{color:var(--mh-gold2)!important;font-size:1.35rem!important;margin:0 0 .35rem!important}
+html.mihrab #page .hero .next{font-size:2rem!important;font-weight:900;color:#fff!important;line-height:1.35}
+html.mihrab #page .hero .count{font-size:1.15rem!important;color:var(--mh-gold2)!important;font-weight:800}
+html.mihrab #page .hero .meta{color:var(--mh-mut)!important;line-height:1.8}
+.mh-sunset{position:absolute;left:0;bottom:0;width:58%;max-width:300px;color:#050505;opacity:.92;pointer-events:none}
+#mhTimes{padding:.9rem .55rem .65rem!important}
+#mhTimes>h3{text-align:center;font-size:1.45rem!important;margin:.05rem 0 .65rem!important}
+html.mihrab #mhTimes .prayrow{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
+ gap:.15rem!important;background:transparent!important;border:none!important;box-shadow:none!important;padding:0!important}
+html.mihrab #mhTimes .pray{background:transparent!important;border:none!important;box-shadow:none!important;padding:.35rem .05rem!important;color:var(--mh-ink)!important;text-align:center}
+html.mihrab #mhTimes .pray .pn{color:var(--mh-gold2)!important;font-size:.84rem!important;white-space:normal!important;line-height:1.45}
+html.mihrab #mhTimes .pray .pt{color:#fff!important;font-size:1rem!important;white-space:normal!important}
+html.mihrab #mhTimes .pray button{display:none!important;width:100%;font-size:.6rem!important;padding:.14rem .1rem!important;white-space:nowrap;background:var(--mh-soft)!important;color:var(--mh-gold2)!important;border:1px solid var(--mh-line)!important;border-radius:99px}
+html.mihrab #mhTimes .pray.nextp{background:var(--mh-soft)!important;border-radius:16px!important}
+html.mihrab #mhTimes .pray.nextp .pn,html.mihrab #mhTimes .pray.nextp .pt{color:var(--mh-gold2)!important}
+html.mihrab #mhAyah{padding:1rem 1.15rem!important}
+html.mihrab #mhAyah h3{font-size:1.35rem!important}
+html.mihrab #mhAyah .qtext{font-size:1.75rem!important;line-height:2!important;text-align:center}
+html.mihrab #mhZikr,html.mihrab #mhKhatma{padding:1rem 1.15rem!important}
+html.mihrab #mhZikr .qtext{font-size:1.9rem!important}
+#mhRestTitle{text-align:center;color:var(--mh-gold2)!important;font-size:1.65rem!important;margin:1.25rem 0 .8rem!important}
+html.mihrab #page [data-fav-star]{color:var(--mh-gold2)!important}
+html.mihrab #mhWelcome .sakina-listen,html.mihrab #mhTimes .sakina-listen,html.mihrab #mhKhatma .sakina-listen{display:none!important}
+#mihrabBar button .mi{filter:sepia(1) saturate(3.2) hue-rotate(4deg) brightness(1.12)}
+body:has(#mihrabMore.open) #sakinaOverlayClose{display:none!important}
+/* المزيد: بحث وأدوات الواجهة ثم كل الأقسام */
+#mihrabMore{background:radial-gradient(760px 430px at 50% -8%,var(--mh-soft),transparent 64%),var(--mh-bg)!important;color:var(--mh-ink)!important}
+#mihrabMore h2{color:var(--mh-gold2)!important}
+#mihrabMore .mh-group{color:var(--mh-gold2)!important}
+#mhControls{display:flex;flex-direction:column;gap:.65rem;margin:0 auto 1rem;max-width:760px}
+#mhControls .mh-search{display:flex;gap:.5rem}
+#mhControls input{flex:1;min-width:0;background:var(--mh-panel)!important;color:var(--mh-ink)!important;border:1.5px solid var(--mh-line)!important;border-radius:16px;padding:.85rem 1rem;font-size:1rem}
+#mhControls button{background:linear-gradient(160deg,var(--mh-panel2),var(--mh-panel));color:var(--mh-gold2);border:1.5px solid var(--mh-line);border-radius:16px;padding:.8rem 1rem;font-weight:900;cursor:pointer}
+#mhControls .mh-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+#mhMoreClose{background:var(--mh-panel)!important;color:var(--mh-gold2)!important;border-color:var(--mh-line)!important}
+#mihrabBar{background:var(--mh-bg)!important;border-top-color:var(--mh-line)!important}
+#mihrabBar button{color:var(--mh-mut)!important}
+#mihrabBar button.on{color:var(--mh-gold2)!important}
+html.mihrab .toast{background:var(--mh-panel)!important;color:var(--mh-gold2)!important;border-color:var(--mh-line)!important}
+html.mihrab #sakinaDock{bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+@media(max-width:430px){
+ html.mihrab #mhWelcome .mh-mosque{flex-basis:88px;width:88px;height:88px}
+ html.mihrab #mhWelcome h2{font-size:1.62rem!important}
+ html.mihrab #page .hero .next{font-size:2rem!important}
+ html.mihrab #mhTimes .pray .pn{font-size:.82rem!important}
+ html.mihrab #mhTimes .pray .pt{font-size:.88rem!important}
+}
+`;
+document.head.appendChild(style);
+
+const SUNSET='<svg class="mh-sunset" viewBox="0 0 320 170" aria-hidden="true"><circle cx="92" cy="112" r="48" fill="#ff9d45" opacity=".55"/><path d="M160 48c4 14 34 20 34 44H126c0-24 30-30 34-44z" fill="currentColor"/><rect x="116" y="94" width="88" height="62" fill="currentColor"/><rect x="72" y="62" width="12" height="94" fill="currentColor"/><rect x="236" y="62" width="12" height="94" fill="currentColor"/><path d="M78 38l8 24H70zM242 38l8 24h-16z" fill="currentColor"/><path d="M148 156v-30a12 12 0 0 1 24 0v30z" fill="#f4cf68"/><rect x="0" y="154" width="320" height="16" fill="currentColor"/></svg>';
+const on=()=>document.documentElement.classList.contains("mihrab");
+let arranging=false;
+
+function arrangeHome(){
+ if(arranging||!on()||typeof curPage==="undefined"||curPage!=="home")return;
+ const page=document.querySelector("#page");
+ const doneStack=page&&page.querySelector(":scope > #mhHomeStack[data-arranged]");
+ if(doneStack&&[...doneStack.children].map(e=>e.id||e.className).join("|")==="mhWelcome|hero|mhTimes|mhAyah|mhZikr|mhKhatma")return;
+ const welcome=document.querySelector("#mhWelcome");
+ const hero=page&&page.querySelector(":scope > .hero, :scope > #mhHomeStack > .hero");
+ const pray=page&&page.querySelector(".prayrow");
+ if(!page||!welcome||!hero||!pray)return;
+ arranging=true;
+ try{
+  let stack=document.querySelector("#mhHomeStack");
+  if(!stack){stack=document.createElement("section");stack.id="mhHomeStack"}
+  if(stack.parentElement!==page||page.firstElementChild!==stack)page.insertBefore(stack,page.firstElementChild);
+  let times=document.querySelector("#mhTimes");
+  if(!times){
+   times=document.createElement("section");times.id="mhTimes";times.className="card";
+   times.innerHTML="<h3>مواقيت الصلاة</h3>";
+  }
+  if(pray.parentElement!==times)times.appendChild(pray);
+  let ayah=document.querySelector("#mhAyah");
+  if(!ayah){
+   ayah=[...page.querySelectorAll(".card")].find(c=>{
+    const h=c.querySelector("h3");return h&&h.textContent.includes("آية اليوم")});
+   if(ayah)ayah.id="mhAyah";
+  }
+  if(!hero.querySelector(".mh-sunset"))hero.insertAdjacentHTML("afterbegin",SUNSET);
+  const dates=welcome.querySelector(".mh-dates");
+  if(dates&&dates.parentElement!==welcome)welcome.appendChild(dates);
+  const meta=hero.querySelector(".meta");
+  if(meta&&!meta.dataset.mhShort){meta.dataset.mhShort="1";const parts=meta.textContent.split("📍");if(parts[1])meta.textContent="📍 "+parts[1].trim()}
+  const zikr=document.querySelector("#mhZikr"),khatma=document.querySelector("#mhKhatma");
+  const desired=[welcome,hero,times,ayah,zikr,khatma].filter(Boolean);
+  const current=[...stack.children];
+  if(current.length!==desired.length||desired.some((el,i)=>current[i]!==el))
+   desired.forEach(el=>stack.appendChild(el));
+  let rest=document.querySelector("#mhRestTitle");
+  if(!rest){
+   rest=document.createElement("h2");rest.id="mhRestTitle";
+   rest.textContent="كل سَكينة مرتبة لك";
+  }
+  if(rest.parentElement!==page||stack.nextElementSibling!==rest)
+   page.insertBefore(rest,stack.nextElementSibling);
+  if(ayah&&zikr&&khatma)stack.dataset.arranged="1";
+ }finally{arranging=false}
+}
+
+function enhanceMore(){
+ const more=document.querySelector("#mihrabMore");
+ if(!more||!more.classList.contains("open")||more.querySelector("#mhControls"))return;
+ const title=more.querySelector("h2");
+ const box=document.createElement("div");box.id="mhControls";
+ box.innerHTML='<div class="mh-search"><input id="mhSearch" type="search" placeholder="ابحث في سَكينة كلها…"><button type="button" id="mhSearchBtn">بحث شامل</button></div>'+
+  '<div class="mh-row"><button type="button" id="mhTheme">🎨 تغيير المظهر</button>'+
+  '<button type="button" id="mhView">📱 / 🖥️ تبديل العرض</button>'+
+  '<button type="button" id="mhSettings">⚙️ الإعدادات</button>'+
+  '<button type="button" id="mhNotif">🔔 التنبيهات والأذان</button></div>'+
+  '<button type="button" id="mhBackOld">↩ الرجوع للواجهة الأخرى</button>';
+ if(title)title.after(box);else more.prepend(box);
+ const close=()=>more.classList.remove("open");
+ const search=()=>{
+  const q=box.querySelector("#mhSearch").value;
+  const input=document.querySelector("#globalSearch");
+  if(input){input.value=q;input.dispatchEvent(new Event("input",{bubbles:true}))}
+  close();
+  const btn=document.querySelector("#searchBtn");if(btn)btn.click();
+ };
+ box.querySelector("#mhSearchBtn").onclick=search;
+ box.querySelector("#mhSearch").onkeydown=e=>{if(e.key==="Enter")search()};
+ box.querySelector("#mhTheme").onclick=()=>{const b=document.querySelector("#themeBtn");if(b)b.click()};
+ box.querySelector("#mhView").onclick=()=>{const b=document.querySelector("#viewBtn");if(b)b.click();close()};
+ box.querySelector("#mhSettings").onclick=()=>{close();go("settings")};
+ box.querySelector("#mhNotif").onclick=()=>{close();const b=document.querySelector("#notifBtn");if(b)b.click()};
+ box.querySelector("#mhBackOld").onclick=()=>{close();const b=document.querySelector("#mihrabBtn");if(b)b.click()};
+}
+
+function syncShell(){
+ const small=document.querySelector(".topbar .logo small");
+ if(small){
+  if(!small.dataset.oldText)small.dataset.oldText=small.textContent;
+  small.textContent=on()?"SAKINA":small.dataset.oldText;
+ }
+ if(on()){
+  document.documentElement.classList.remove("menu-open");
+  requestAnimationFrame(arrangeHome);
+ }
+}
+const page=document.querySelector("#page");
+if(page&&window.MutationObserver)
+ new MutationObserver(()=>{if(on())requestAnimationFrame(arrangeHome)})
+  .observe(page,{childList:true});
+const more=document.querySelector("#mihrabMore");
+if(more&&window.MutationObserver)
+ new MutationObserver(enhanceMore).observe(more,{childList:true,attributes:true,attributeFilter:["class"]});
+const prevGo=go;go=function(id,arg){prevGo(id,arg);syncShell()};
+syncShell();
+/* الاختيار المحفوظ يفتح على رئيسية الواجهة المختارة نفسها،
+   وكل العمل مشترك في S بين الواجهتين بالمثل. */
+if(typeof curPage!=="undefined"&&curPage!=="home")go("home");
+else if(on())requestAnimationFrame(arrangeHome);
+window.__SAKINA_MIHRAB53=()=>({on:on(),saved:!!S.mihrabUI,page:curPage,
+ menuBtnVisible:!!document.querySelector("#menuBtn")&&getComputedStyle(document.querySelector("#menuBtn")).display!=="none",
+ sideVisible:getComputedStyle(document.querySelector("nav.side")).display!=="none",
+ stack:!!document.querySelector("#mhHomeStack"),
+ order:[...document.querySelectorAll("#mhHomeStack>*")].map(e=>e.id||e.className)});
+})();
+
 </script>
 <script type="text/plain" data-sakina-chunk="content-fiqh-life.js">const EXP_FIQH_LIFE=[
 ["الطهارة · وجوب إزالة النجاسة عن البدن والثوب للصلاة", "الأصل في الأشياء الطهارة حتى تثبت نجاستها بدليل، والطهارة شرط لصحة الصلاة تزال فيه النجاسة بالماء وما يقوم مقامه عند جمهور الفقهاء. وفي مسألة «وجوب إزالة النجاسة عن البدن والثوب للصلاة» يضبط الحكم بتحقق الصورة الواقعية كما هي، لأن إصدار الحكم قبل تصور المسألة تصورا صحيحا من أسباب الخطأ في الفتوى. وفي هذه المسألة تفاصيل وخلاف معتبر بين المذاهب في بعض صورها، فلا يقدم القول المختلف فيه على أنه يقين، وإنما يرجح بالدليل ويراعى حال السائل. ومن كانت له واقعة خاصة أو التبس عليه الحكم فليعرض تفاصيلها على أهل العلم الموثوقين قبل العمل، فالفتوى الخاصة تتغير بتغير الحال والزمان والمكان.", "المائدة 6؛ حديث «الطهور شطر الإيمان» رواه مسلم"],
@@ -9792,44 +10065,4 @@ window.__SAKINA_MIHRAB=()=>({on:isOn(),saved:!!S.mihrabUI,
  ],
  [
   "خطب الحج وعرفة · الدعاء يوم عرفة",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «الدعاء يوم عرفة»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «وَأَذِّن فِي النَّاسِ بِالْحَجِّ يَأْتُوكَ رِجَالًا وَعَلَىٰ كُلِّ ضَامِرٍ يَأْتِينَ مِن كُلِّ فَجٍّ عَمِيقٍ» [الحج: 27]. وقال النبي ﷺ: «من حج فلم يرفث ولم يفسق رجع كيوم ولدته أمه» [متفق عليه].\n\nأولًا: الحج المبرور يغير صاحبه فيعود أنقى قلبا وأحسن خلقا وأقرب إلى الله، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثانيًا: الحج رحلة العمر إلى الله يتجرد فيها العبد من زينة الدنيا وغرورها، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\nثالثًا: التلبية إعلان التوحيد والاستسلام الكامل لأمر الله وحده، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\n\nفاجعل لنفسك في باب الدعاء يوم عرفة وردا يوميا لا تتركه ولو قل فإن أحب الأعمال إلى الله أدومها وإن قل. وخلاصة القول أن «الدعاء يوم عرفة» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ارزقنا حجا مبرورا ووقوفا بعرفة مقبولا واغفر لنا ولحجاج بيتك الحرام، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم الحج: 27؛ الحديث: متفق عليه"
- ],
- [
-  "الإيمان والتوحيد · معنى لا إله إلا الله",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «معنى لا إله إلا الله»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «يَا أَيُّهَا الَّذِينَ آمَنُوا آمِنُوا بِاللَّهِ وَرَسُولِهِ» [النساء: 136]. وقال النبي ﷺ: «الإيمان أن تؤمن بالله وملائكته وكتبه ورسله واليوم الآخر وتؤمن بالقدر خيره وشره» [مسلم].\n\nأولًا: التوحيد أساس الدين كله فلا يقبل عمل بلا إخلاص العبادة لله وحده، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\nثانيًا: الإيمان قول وعمل يزيد بالطاعة وينقص بالمعصية عند أهل السنة، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\nثالثًا: محبة الله ورسوله أصل الإيمان وعلامة صدقه في القلب والسلوك، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\n\nفلا تؤجل إصلاح نفسك في باب معنى لا إله إلا الله فإن العمر قصير والأجل قريب والفرصة لا تعود. وخلاصة القول أن «معنى لا إله إلا الله» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ثبت قلوبنا على دينك واجعلنا من الموحدين الصادقين المخلصين، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم النساء: 136؛ الحديث: مسلم"
- ],
- [
-  "الإيمان والتوحيد · أركان الإيمان الستة",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «أركان الإيمان الستة»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «إِنَّمَا الْمُؤْمِنُونَ الَّذِينَ إِذَا ذُكِرَ اللَّهُ وَجِلَتْ قُلُوبُهُمْ» [الأنفال: 2]. وقال النبي ﷺ: «لا يؤمن أحدكم حتى يحب لأخيه ما يحب لنفسه» [متفق عليه].\n\nأولًا: الإيمان قول وعمل يزيد بالطاعة وينقص بالمعصية عند أهل السنة، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\nثانيًا: محبة الله ورسوله أصل الإيمان وعلامة صدقه في القلب والسلوك، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\nثالثًا: اليقين بالله يمنح المؤمن طمأنينة عند الشدائد وثباتا عند الفتن، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\n\nواجعل نيتك في باب أركان الإيمان الستة خالصة لله وحده فإن العمل بلا إخلاص كالجسد بلا روح. وخلاصة القول أن «أركان الإيمان الستة» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ثبت قلوبنا على دينك واجعلنا من الموحدين الصادقين المخلصين، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم الأنفال: 2؛ الحديث: متفق عليه"
- ],
- [
-  "الإيمان والتوحيد · زيادة الإيمان ونقصانه",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «زيادة الإيمان ونقصانه»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «لَّيْسَ الْبِرَّ أَن تُوَلُّوا وُجُوهَكُمْ قِبَلَ الْمَشْرِقِ وَالْمَغْرِبِ وَلَٰكِنَّ الْبِرَّ مَنْ آمَنَ بِاللَّهِ وَالْيَوْمِ الْآخِرِ» [البقرة: 177]. وقال النبي ﷺ: «الإيمان أن تؤمن بالله وملائكته وكتبه ورسله واليوم الآخر وتؤمن بالقدر خيره وشره» [مسلم].\n\nأولًا: محبة الله ورسوله أصل الإيمان وعلامة صدقه في القلب والسلوك، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\nثانيًا: اليقين بالله يمنح المؤمن طمأنينة عند الشدائد وثباتا عند الفتن، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثالثًا: أركان الإيمان الستة منهج حياة لا معلومات تحفظ ثم تنسى، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\n\nوتذكر أن الله يراك في باب زيادة الإيمان ونقصانه في السر كما يراك في العلن فاستح منه أن يراك حيث نهاك. وخلاصة القول أن «زيادة الإيمان ونقصانه» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ثبت قلوبنا على دينك واجعلنا من الموحدين الصادقين المخلصين، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم البقرة: 177؛ الحديث: مسلم"
- ],
- [
-  "الإيمان والتوحيد · اليقين بالله",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «اليقين بالله»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «يَا أَيُّهَا الَّذِينَ آمَنُوا آمِنُوا بِاللَّهِ وَرَسُولِهِ» [النساء: 136]. وقال النبي ﷺ: «لا يؤمن أحدكم حتى يحب لأخيه ما يحب لنفسه» [متفق عليه].\n\nأولًا: اليقين بالله يمنح المؤمن طمأنينة عند الشدائد وثباتا عند الفتن، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثانيًا: أركان الإيمان الستة منهج حياة لا معلومات تحفظ ثم تنسى، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\nثالثًا: التوحيد أساس الدين كله فلا يقبل عمل بلا إخلاص العبادة لله وحده، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\n\nفمن أراد النجاة فليأخذ من باب اليقين بالله بحظ وافر علما وعملا ودعاء وصبرا على الطريق. وخلاصة القول أن «اليقين بالله» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ثبت قلوبنا على دينك واجعلنا من الموحدين الصادقين المخلصين، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم النساء: 136؛ الحديث: متفق عليه"
- ],
- [
-  "الإيمان والتوحيد · محبة الله ورسوله",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «محبة الله ورسوله»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «إِنَّمَا الْمُؤْمِنُونَ الَّذِينَ إِذَا ذُكِرَ اللَّهُ وَجِلَتْ قُلُوبُهُمْ» [الأنفال: 2]. وقال النبي ﷺ: «الإيمان أن تؤمن بالله وملائكته وكتبه ورسله واليوم الآخر وتؤمن بالقدر خيره وشره» [مسلم].\n\nأولًا: أركان الإيمان الستة منهج حياة لا معلومات تحفظ ثم تنسى، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\nثانيًا: التوحيد أساس الدين كله فلا يقبل عمل بلا إخلاص العبادة لله وحده، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\nثالثًا: الإيمان قول وعمل يزيد بالطاعة وينقص بالمعصية عند أهل السنة، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\n\nولا يغرنك كثرة الغافلين عن محبة الله ورسوله فإن الحق لا يعرف بالكثرة بل يعرف بالدليل والاتباع. وخلاصة القول أن «محبة الله ورسوله» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ثبت قلوبنا على دينك واجعلنا من الموحدين الصادقين المخلصين، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم الأنفال: 2؛ الحديث: مسلم"
- ],
- [
-  "الإيمان والتوحيد · الإيمان بالقدر خيره وشره",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «الإيمان بالقدر خيره وشره»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «لَّيْسَ الْبِرَّ أَن تُوَلُّوا وُجُوهَكُمْ قِبَلَ الْمَشْرِقِ وَالْمَغْرِبِ وَلَٰكِنَّ الْبِرَّ مَنْ آمَنَ بِاللَّهِ وَالْيَوْمِ الْآخِرِ» [البقرة: 177]. وقال النبي ﷺ: «لا يؤمن أحدكم حتى يحب لأخيه ما يحب لنفسه» [متفق عليه].\n\nأولًا: التوحيد أساس الدين كله فلا يقبل عمل بلا إخلاص العبادة لله وحده، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\nثانيًا: الإيمان قول وعمل يزيد بالطاعة وينقص بالمعصية عند أهل السنة، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\nثالثًا: محبة الله ورسوله أصل الإيمان وعلامة صدقه في القلب والسلوك، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\n\nواحذر أن يكون حظك من الإيمان بالقدر خيره وشره سماعا بلا عمل فإن العلم حجة على صاحبه إن لم يعمل به. وخلاصة القول أن «الإيمان بالقدر خيره وشره» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ثبت قلوبنا على دينك واجعلنا من الموحدين الصادقين المخلصين، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم البقرة: 177؛ الحديث: متفق عليه"
- ],
- [
-  "الإيمان والتوحيد · علامات صدق الإيمان",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «علامات صدق الإيمان»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «يَا أَيُّهَا الَّذِينَ آمَنُوا آمِنُوا بِاللَّهِ وَرَسُولِهِ» [النساء: 136]. وقال النبي ﷺ: «الإيمان أن تؤمن بالله وملائكته وكتبه ورسله واليوم الآخر وتؤمن بالقدر خيره وشره» [مسلم].\n\nأولًا: الإيمان قول وعمل يزيد بالطاعة وينقص بالمعصية عند أهل السنة، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\nثانيًا: محبة الله ورسوله أصل الإيمان وعلامة صدقه في القلب والسلوك، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\nثالثًا: اليقين بالله يمنح المؤمن طمأنينة عند الشدائد وثباتا عند الفتن، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\n\nومن التطبيق العملي أن يبدأ كل واحد منا بنفسه اليوم قبل غد في باب علامات صدق الإيمان بخطوة صغيرة ثابتة لا تنقطع. وخلاصة القول أن «علامات صدق الإيمان» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ثبت قلوبنا على دينك واجعلنا من الموحدين الصادقين المخلصين، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم النساء: 136؛ الحديث: مسلم"
- ],
- [
-  "الإيمان والتوحيد · التوكل على الله",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «التوكل على الله»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «إِنَّمَا الْمُؤْمِنُونَ الَّذِينَ إِذَا ذُكِرَ اللَّهُ وَجِلَتْ قُلُوبُهُمْ» [الأنفال: 2]. وقال النبي ﷺ: «لا يؤمن أحدكم حتى يحب لأخيه ما يحب لنفسه» [متفق عليه].\n\nأولًا: محبة الله ورسوله أصل الإيمان وعلامة صدقه في القلب والسلوك، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجن
+  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «الدعاء يوم عرفة»، وه
