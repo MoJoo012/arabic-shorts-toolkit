@@ -1775,7 +1775,7 @@ if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRec
    verified folder, so their displayed size honestly stays as published. */
 const LOW64={Alafasy_128kbps:"Alafasy_64kbps",Husary_128kbps:"Husary_64kbps",
  Abdul_Basit_Murattal_192kbps:"Abdul_Basit_Murattal_64kbps",Minshawy_Mujawwad_192kbps:"Minshawy_Mujawwad_64kbps",
- Hani_Rifai_192kbps:"Hani_Rifai_64kbps",Abdullah_Basfar_192kbps:"Abdullah_Basfar_32kbps",
+ Hani_Rifai_192kbps:"Hani_Rifai_64kbps",Minshawy_Murattal_128kbps:"Menshawi_32kbps",Abdullah_Basfar_192kbps:"Abdullah_Basfar_32kbps",
  Hudhaify_128kbps:"Hudhaify_32kbps",Muhammad_Ayyoub_128kbps:"Muhammad_Ayyoub_32kbps",
  Muhammad_Jibreel_128kbps:"Muhammad_Jibreel_64kbps",
  "Abdurrahmaan_As-Sudais_192kbps":"Abdurrahmaan_As-Sudais_64kbps",
@@ -1795,7 +1795,7 @@ const recBitrate=i=>RECITERS[i][1]==="Alafasy_64kbps"?32:(()=>{const m=RECITERS[
    listing (sum of every ayah file), not a formula guess. Maher/Ajamy are
    sampled estimates from their 64kbps source. */
 const REC_SIZE={Alafasy_64kbps:432,Husary_64kbps:1230,Husary_Muallim_128kbps:2753,
- Minshawy_Murattal_128kbps:1666,Minshawy_Mujawwad_64kbps:1729,Abdul_Basit_Murattal_64kbps:904,
+ Menshawi_32kbps:417,Minshawy_Mujawwad_64kbps:1729,Abdul_Basit_Murattal_64kbps:904,
  Abdul_Basit_Mujawwad_128kbps:3393,MaherAlMuaiqly64kbps:596,"Abdurrahmaan_As-Sudais_64kbps":611,
  "Saood_ash-Shuraym_64kbps":534,ahmed_ibn_ali_al_ajamy_64kbps:717,Ghamadi_40kbps:447,
  "Abu_Bakr_Ash-Shaatree_64kbps":763,Hani_Rifai_64kbps:736,Ibrahim_Akhdar_32kbps:486,
@@ -9693,6 +9693,42 @@ document.addEventListener("click",e=>{
   const nav=document.querySelector("nav.side");if(nav)nav.scrollTop=0},30);
 },true);
 setTimeout(fitNavBelowHeader,600);setTimeout(fitNavBelowHeader,1800);
+})();
+
+/* ===== سَكينة 13.0: لوجو واسم نصف الحجم، تباين كل المظاهر ===== */
+(function(){
+"use strict";
+const style=document.createElement("style");
+style.textContent=`
+/* اللوجو والاسم نصف حجمهما السابق تمامًا في الوضعين */
+.logo .mark{width:44px!important;height:44px!important;flex-basis:44px!important;border-radius:14px!important}
+.topbar .logo h1{font-size:1.4rem!important;line-height:1.05!important}
+.topbar .logo small{font-size:.72rem!important}
+.logo{min-width:0!important;gap:.6rem!important}
+.topbar{height:auto!important;min-height:0!important;padding:.5rem .8rem!important}
+html.phone .logo .mark{width:31px!important;height:31px!important;flex-basis:31px!important;border-radius:10px!important}
+html.phone .topbar .logo h1{font-size:1rem!important}
+html.phone .topbar .logo small{font-size:.6rem!important}
+html.phone .logo{gap:.45rem!important}
+/* تباين كل المظاهر: لا كلام يختفي في أي مظهر */
+:root{--txt:#16262e;--card2:#eef4f1}
+html[data-theme="layl"]{--txt:#eef4f8;--card2:#16293f;--mut:#c9d8e2}
+html[data-theme="ramadan"]{--txt:#2a1a3d;--card2:#f3eafd;--mut:#4a3566}
+html[data-theme="eid"]{--txt:#123528;--card2:#e6f4ea;--mut:#2f5540}
+html[data-theme="sahra"]{--txt:#3a2812;--card2:#f7ead2;--mut:#5a3d1e}
+#sakinaDockMenu{background:var(--card)!important;color:var(--ink)!important}
+#sakinaDockMenu button{background:var(--card2)!important;color:var(--ink)!important;border-color:var(--line)!important}
+#sakinaTop{color:var(--ink)!important;background:var(--card)!important}
+.card .mut,.card small,.tile span,.library-item .mut,.option-explain .mut{color:var(--mut)!important}
+.card,.tile,.library-item,.modal .box{color:var(--ink)!important}
+.tag{color:var(--ink)!important}
+html[data-theme="layl"] .card .mut,html[data-theme="layl"] .card small{color:#c9d8e2!important}
+select,input,textarea{color:var(--ink)!important}
+.btn.ghost{color:var(--ink)!important}
+.chip{color:var(--ink)!important}
+.chip.on{color:#fff!important}
+`;
+document.head.appendChild(style);
 })();
 
 </script></body></html>
