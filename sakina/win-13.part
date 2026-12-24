@@ -188,7 +188,7 @@ function homeMediaBoxes(){
  if(lib&&lib.nextSibling!==box)page.insertBefore(box,lib.nextSibling);
  else if(!lib&&fav&&fav.previousSibling!==box)page.insertBefore(box,fav);
  if(fav&&box.nextSibling!==fav)page.insertBefore(fav,box.nextSibling)}
-setInterval(homeMediaBoxes,1500);setTimeout(homeMediaBoxes,250);
+setInterval(()=>{if(!document.hidden&&curPage==="home")homeMediaBoxes()},5000);setTimeout(homeMediaBoxes,250);
 })();
 
 /* Font family choice: applies everywhere, spacing untouched */
@@ -1004,6 +1004,7 @@ go=function(id,arg){if(!PAGES[id])id="home";
  if(id!==navStack[navStack.length-1]){navStack.push(id);history.pushState({id},"","#"+id)}
  curPage=id;pageArg=arg??null;renderNav();stopAudio();PAGES[id]();$("#main").scrollTop=0;applyTajweed()};
 window.addEventListener("popstate",e=>{
+ if(window.__sakinaCloseTopOverlay&&window.__sakinaCloseTopOverlay()){history.pushState({id:curPage},"","#"+curPage);return}
  const id=(e.state&&e.state.id&&PAGES[e.state.id])?e.state.id:"home";
  if(navStack.length>1)navStack.pop();
  curPage=id;pageArg=null;renderNav();stopAudio();PAGES[id]();$("#main").scrollTop=0;applyTajweed();
@@ -2282,7 +2283,7 @@ window.__SAKINA_FULL_READER=true;
   box.innerHTML="<b>💡 شرح مبسط:</b> "+EXPLAIN[curPage];
   const spec2=page.querySelector("[data-specific]");
   if(spec2)page.insertBefore(box,spec2);else page.appendChild(box)}
- setInterval(ensureExplain,1500);setTimeout(ensureExplain,120);
+ setInterval(()=>{if(!document.hidden)ensureExplain()},5000);setTimeout(ensureExplain,120);
  window.__SAKINA_EXPLAIN_COUNT=Object.keys(EXPLAIN).length;
 })();
 /* ===== Global favorites: empty/filled star on every card/item/option/tool/box everywhere ===== */
@@ -2340,7 +2341,7 @@ function paintHomeFav(){
   else page.insertBefore(box,page.firstChild)}
  if(box.innerHTML!==html)box.innerHTML=html}
 window.paintHomeFav=paintHomeFav;
-setInterval(()=>{addStars();paintHomeFav()},1800);setTimeout(()=>{addStars();paintHomeFav()},200);
+setInterval(()=>{if(!document.hidden){addStars();paintHomeFav()}},6000);setTimeout(()=>{addStars();paintHomeFav()},200);
 })();
 
 /* ===== Unified reader: same options outside & inside expansion, fixed page nav,
@@ -2581,7 +2582,7 @@ document.addEventListener("pointerup",e=>{
 document.addEventListener("click",e=>{
  if(suppressClick&&e.target.closest(".mushaf")){e.preventDefault();e.stopPropagation()}},true);
 new MutationObserver(()=>{enhance()}).observe(document.getElementById("page"),{childList:true});
-setInterval(()=>{enhance();fitReader(false)},1500);setTimeout(enhance,150);
+setInterval(()=>{if(!document.hidden){enhance();fitReader(false)}},6000);setTimeout(enhance,150);
 applyReaderSettings();
 
 /* Phone hamburger: 3 clear lines top-right; right menu hidden until tapped */
@@ -2609,7 +2610,7 @@ window.__SAKINA_READER15=true;
    now scoped to #page, and this guard clears any stray html click handler. */
 (function(){
  function clearStray(){if(document.documentElement.onclick)document.documentElement.onclick=null}
- clearStray();setInterval(clearStray,1500);
+ clearStray();setInterval(clearStray,10000);
  /* Delegated nav: one capture listener on the side menu itself, so every
     item opens its own content even if per-button handlers are rebuilt.
     Favorite stars inside items keep their own tap. */
@@ -4160,7 +4161,7 @@ function paintAudioBtns(){
   b.textContent=st==="playing"?"⏸ إيقاف صوت القارئ":st==="paused"?"▶ استكمال القراءة":"⏸ إيقاف / استكمال";
   b.disabled=st==="idle"});
  document.querySelectorAll("[data-r17-stop]").forEach(b=>{b.disabled=st==="idle"})}
-setInterval(paintAudioBtns,900);
+setInterval(()=>{if(!document.hidden&&document.querySelector("[data-r17-pause],[data-r17-stop]"))paintAudioBtns()},2500);
 
 /* ---------- tafsir: Muyassar is ALWAYS the automatic default ---------- */
 S.custom=S.custom||{};S.custom.tafsir=2;save();
@@ -8224,7 +8225,7 @@ function inject(){
   el.appendChild(b);
  });
 }
-setInterval(inject,1600);setTimeout(inject,500);
+setInterval(()=>{if(!document.hidden)inject()},6000);setTimeout(inject,500);
 if(window.MutationObserver){
  let pending=false;
  new MutationObserver(()=>{if(!pending){pending=true;setTimeout(()=>{pending=false;inject()},350)}})
@@ -8286,7 +8287,7 @@ setInterval(function(){
   if(window.openFullReader)openFullReader(pg);
   toast("🔖 أكمل من سورة "+Q.surahs[mk.s-1][1]+" الآية "+mk.a+" — صفحة "+pg)};
  lib.appendChild(sp);lib.appendChild(b);
-},700);
+},2500);
 
 /* ===== أهدافي ووردي: مكتبة أهداف جاهزة كثيرة + تنفيذ ومتابعة ===== */
 (function(){
@@ -9395,29 +9396,31 @@ function openCustomPanel(){
 }
 window.sakinaOpenCustomPanel=openCustomPanel;
 /* زر الخط بجانب أكمل قراءتي + مربع التخصيص تحت حديث اليوم */
-setInterval(function(){
+function injectHome37(){
  if(typeof curPage==="undefined"||curPage!=="home")return;
  const lib=document.querySelector("#homeLibrary .rowflex");
  if(lib&&lib.querySelector("#continueBtn")&&!lib.querySelector("#fontBtn")){
   const b=document.createElement("button");b.id="fontBtn";b.className="btn sm ghost";
   b.textContent="🖋️ خط التطبيق";b.title="غيّر شكل خط التطبيق بالكامل فورًا";
   b.onclick=openCustomPanel;lib.appendChild(b)}
- document.querySelectorAll("#page .card").forEach(card=>{
-  const h=card.querySelector("h3");
-  if(h&&h.textContent.includes("حديث اليوم")&&!card.querySelector("#sakinaCustomBox")){
-   card.style.display="flex";card.style.flexDirection="column";
-   const box=document.createElement("div");box.id="sakinaCustomBox";
-   box.innerHTML='<button id="sakinaCustomBtn">🎨 التخصيص الفوري للواجهة<small>اقتراحات ذكية تغير الخط والمظهر والشكل والحجم بضغطة واحدة</small></button>';
-   card.appendChild(box);
-   box.querySelector("#sakinaCustomBtn").onclick=openCustomPanel}});
-},700);
+ if(!document.querySelector("#sakinaCustomCard")){
+  const cards=[...document.querySelectorAll("#page .card")];
+  const hadith=cards.find(c=>{const h=c.querySelector("h3");return h&&h.textContent.includes("حديث اليوم")});
+  if(hadith&&hadith.parentElement){
+   const card=document.createElement("div");card.className="card sakina-custom-card";card.id="sakinaCustomCard";
+   card.innerHTML='<div id="sakinaCustomBox"><button id="sakinaCustomBtn">🎨 التخصيص الفوري للواجهة<small>اقتراحات ذكية تغير الخط والمظهر والشكل والحجم بضغطة واحدة</small></button></div>';
+   hadith.after(card);
+   card.querySelector("#sakinaCustomBtn").onclick=openCustomPanel}}
+}
+injectHome37();setInterval(()=>{if(!document.hidden)injectHome37()},4000);
+const _go37=go;go=function(id,arg){_go37(id,arg);if(id==="home")setTimeout(injectHome37,350)};
 /* نفس الخيارات داخل الإعدادات */
 const _settings37=PAGES.settings;
 PAGES.settings=function(){_settings37();
  const page=document.querySelector("#page");if(!page||page.querySelector("#sakinaFontSettings"))return;
  const card=document.createElement("div");card.className="card";card.id="sakinaFontSettings";card.style.marginTop="1rem";
  card.innerHTML="<h3>🖋️ خط التطبيق بالكامل وحجم الواجهة وشكلها</h3>"
-  +'<p class="mut" style="line-height:1.9">الخط يطبق فورًا على التطبيق كله وكل الأقسام والمربعات ويحفظ. نص آيات المصحف يبقى بخط المصحف المختار من تخصيصاته حتى لا تتغير مسافات صفحاته. وتوجد أيضًا بضغطة سريعة من زر «🖋️ خط التطبيق» بجانب أكمل قراءتي في الرئيسية، ومربع التخصيص الفوري تحت حديث اليوم.</p>'
+  +'<p class="mut" style="line-height:1.9">الخط يطبق فورًا على التطبيق كله وكل الأقسام والمربعات ويحفظ. نص آيات المصحف يبقى بخط المصحف المختار من تخصيصاته حتى لا تتغير مسافات صفحاته. وتوجد أيضًا بضغطة سريعة من زر «🖋️ خط التطبيق» بجانب أكمل قراءتي في الرئيسية، ومربع التخصيص الفوري المستقل بجانب حديث اليوم.</p>'
   +'<div class="rowflex" style="flex-wrap:wrap;margin-bottom:.8rem"><button class="btn gold" id="sfOpenPanel">🎨 فتح التخصيص الفوري والاقتراحات الذكية</button></div>'
   +fontGridHTML()
   +'<h3 style="margin:1.2rem 0 .5rem">📐 حجم الواجهة وشكلها وتخصيصاتها ككل</h3>'+shapeControlsHTML("sf");
@@ -9425,6 +9428,98 @@ PAGES.settings=function(){_settings37();
  card.querySelector("#sfOpenPanel").onclick=openCustomPanel;
  bindFontGrid(card);bindShape(card,"sf")};
 applyAll();
+})();
+
+/* ===== سَكينة 12.7: إصلاح القائمة/الرئيسية، رجوع يغلق الطبقات، خفة وسرعة ===== */
+(function(){
+"use strict";
+const style=document.createElement("style");
+style.textContent=`
+/* القائمة الجانبية في الهاتف: أول خيار (الرئيسية) أسفل الهيدر كاملًا دائمًا،
+   مهما تغير ارتفاع الهيدر بالخط أو الحجم أو المظهر */
+html.phone nav.side{padding-top:calc(var(--sakina-topbar-h,252px) + 14px)!important}
+/* الصف العلوي كله صف واحد كما كان: قائمة، لوجو واسم أصغر قليلًا جدًا،
+   وقت، سطح مكتب، مظهر، جرس، ثم البحث تحته دون فراغ كبير */
+html.phone .topbar{flex-wrap:wrap!important;gap:.38rem .32rem!important;padding:.45rem .55rem .5rem!important}
+html.phone #menuBtn{order:0;width:50px;height:50px;font-size:1.75rem}
+html.phone .logo{order:1;gap:.55rem;min-width:0}
+html.phone .logo .mark{width:78px;height:78px;flex-basis:78px;border-radius:22px}
+html.phone .topbar .logo h1{font-size:2.45rem}
+html.phone .topbar .logo small{font-size:.72rem;white-space:nowrap}
+html.phone .clockbox{order:2;min-width:48px;width:48px;flex-basis:48px}
+html.phone .clockbox b{font-size:.92rem}
+html.phone .clockbox span{font-size:.62rem}
+html.phone #viewBtn{order:3}
+html.phone #themeBtn{order:4}
+html.phone #notifBtn{order:5;min-width:40px}
+html.phone .pillbtn{padding:.42rem .4rem;font-size:.84rem}
+html.phone .topsearch{order:6}
+html.phone .layout{height:calc(100dvh - var(--sakina-topbar-h,190px))}
+/* مربع التخصيص بطاقة مستقلة وحدها: تملأ الخانة الفارغة شمال حديث اليوم
+   في سطح المكتب، وتمتد بعرض الصف كله في الهاتف */
+.sakina-custom-card{display:flex;align-items:stretch;justify-content:center;padding:.85rem!important}
+.sakina-custom-card #sakinaCustomBox{margin:0;padding:0;width:100%;display:flex}
+.sakina-custom-card #sakinaCustomBtn{height:100%;min-height:104px;font-size:1.08rem;line-height:1.8}
+html.phone .sakina-custom-card{grid-column:1/-1}
+.grid:has(>#sakinaCustomCard)>.card:last-child{grid-column:1/-1}
+.sakina-custom-card .sakina-listen{display:none!important}
+html.phone .sakina-custom-card #sakinaCustomBtn{min-height:86px}
+/* قائمة الوصول السريع ⚡: ألوان المظهر نفسه دائمًا، لا أبيض على كريمي */
+#sakinaDockMenu{background:var(--nav)!important;color:var(--navink)!important;border-color:rgba(217,164,65,.45)!important}
+#sakinaDockMenu button{background:rgba(255,255,255,.08)!important;color:var(--navink)!important;border-color:rgba(255,255,255,.16)!important}
+#sakinaDockMenu button:hover,#sakinaDockMenu button:active{background:rgba(255,255,255,.16)!important;border-color:#d9a441!important}
+#sakinaTop{background:var(--nav)!important;color:var(--navink)!important}
+/* النوافذ والبحث والإشعارات تتبع المظهر الليلي وباقي المظاهر بوضوح */
+.modal .box{color:var(--ink)}
+.gs-panel{background:var(--card)!important;color:var(--ink)!important}
+.gs-panel .gs-item,.gs-panel .gs-chip{color:var(--ink)!important}
+#sakinaNotifOverlay{backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important}
+/* خفة وسلاسة: لا تمويه ثقيل، لا رفع بطاقات عند اللمس، ظلال أخف،
+   ورسم العناصر البعيدة مؤجل حتى تقترب من الشاشة */
+.topbar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html{scroll-behavior:auto}
+.card,.tile,.library-item,.zikr,.praycard{transition:none!important}
+@media(hover:none){.card:hover,.tile:hover,.library-item:hover,.navbtn:hover{transform:none!important}}
+.library-item{content-visibility:auto;contain-intrinsic-size:auto 180px}
+#sakinaProgress{transition:none!important}
+`;
+document.head.appendChild(style);
+
+/* ارتفاع الهيدر الحقيقي يقود بداية القائمة، بلا فحص دوري */
+function syncTopbar(){
+ const top=document.querySelector(".topbar");
+ if(top)document.documentElement.style.setProperty("--sakina-topbar-h",top.offsetHeight+"px");
+}
+syncTopbar();
+if(window.ResizeObserver){
+ const top=document.querySelector(".topbar");
+ if(top)new ResizeObserver(syncTopbar).observe(top);
+}
+addEventListener("resize",syncTopbar,{passive:true});
+addEventListener("orientationchange",()=>setTimeout(syncTopbar,120),{passive:true});
+
+/* زر الرجوع يغلق أعلى طبقة مفتوحة أولًا، ولا يرجع بالصفحة إلا بعدها */
+window.__sakinaCloseTopOverlay=function(){
+ const notif=document.querySelector("#sakinaNotifOverlay.open");
+ if(notif){notif.classList.remove("open");document.body.style.overflow="";return true}
+ const modal=document.querySelector("#modal.open");
+ if(modal){modal.classList.remove("open");return true}
+ const dock=document.querySelector("#sakinaDock.open");
+ if(dock){dock.classList.remove("open");return true}
+ const search=document.querySelector("#gsPanel.open");
+ if(search){search.classList.remove("open");
+  const input=document.querySelector("#globalSearch");
+  if(input)input.setAttribute("aria-expanded","false");
+  return true}
+ if(document.documentElement.classList.contains("menu-open")){
+  document.documentElement.classList.remove("menu-open");return true}
+ const fs=document.querySelector("#fsReader");
+ if(fs&&fs.style.display!=="none"&&window.__fsClose){window.__fsClose();return true}
+ return false;
+};
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"&&window.__sakinaCloseTopOverlay())e.preventDefault();
+});
 })();
 
 </script></body></html>
