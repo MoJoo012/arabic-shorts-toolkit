@@ -4234,6 +4234,7 @@ PAGES.tools2=function(){
  /* 49) كشاف شاشة */
  $$("[data-t2flash]").forEach(b=>b.onclick=()=>{
   const ov=document.createElement("div");
+  ov.className="sakina-flash-overlay";
   ov.style.cssText="position:fixed;inset:0;z-index:9999;background:"+b.dataset.t2flash+
    ";display:grid;place-items:center;cursor:pointer";
   ov.innerHTML='<span style="font-size:3rem;opacity:.35">🔦</span>';
@@ -6794,6 +6795,233 @@ document.addEventListener("change",e=>{
 },true);
 setInterval(()=>{if(!document.hidden)syncTjLegend()},4000);
 syncTjLegend();
+})();
+
+/* ===== سَكينة 13.9: زر إغلاق صغير أعلى يسار أي نافذة إضافية ===== */
+(function(){
+"use strict";
+const style=document.createElement("style");
+style.textContent=`
+/* زر واحد صغير واضح لأعلى نافذة مفتوحة فوق أي صفحة أو نافذة كاملة.
+   موضعه داخل النافذة نفسها عند ركنها الأيسر العلوي، ويغلقها فورًا
+   دون إغلاق ما تحتها. */
+#sakinaOverlayClose{position:fixed;z-index:10090;width:36px;height:36px;
+ min-width:36px;min-height:36px;padding:0;border-radius:50%;
+ border:1.5px solid rgba(217,164,65,.9);background:rgba(8,31,46,.94);
+ color:#ffe9a8;font-family:inherit;font-size:1.25rem;font-weight:900;
+ line-height:1;display:none;place-items:center;cursor:pointer;
+ box-shadow:0 6px 18px rgba(0,0,0,.38);touch-action:manipulation;
+ -webkit-tap-highlight-color:transparent}
+#sakinaOverlayClose.show{display:grid}
+#sakinaOverlayClose:active{transform:scale(.94)}
+/* لا ازدواج: الزر الموحد يحل محل أزرار الإغلاق العلوية القديمة الكبيرة */
+#sakinaModalClose,#snClose,#fsReader .fs19-close{display:none!important}
+/* مساحة آمنة يسار محتوى النوافذ حتى لا يغطي الزر أي كلام أو خيار */
+.modal .box{padding-left:3.35rem!important}
+.sakina-notif-panel{padding-left:3.35rem!important}
+.gs-panel-head{padding-left:3.2rem!important}
+#sakinaDock.open #sakinaDockMenu{padding-top:48px!important}
+html.phone.menu-open nav.side{padding-top:52px!important}
+#fsReader .fs19-panel{padding-left:3.2rem!important}
+#fsReader .fs19-taf{padding-left:3.2rem!important}
+#fsReader .fs19-taf-head{padding-left:3.2rem!important}
+@media(max-width:640px){
+ .modal .box{padding-left:3.05rem!important}
+ .sakina-notif-panel{padding-left:3.05rem!important}
+}
+`;
+document.head.appendChild(style);
+
+const btn=document.createElement("button");
+btn.id="sakinaOverlayClose";
+btn.type="button";
+btn.textContent="×";
+btn.title="إغلاق النافذة";
+btn.setAttribute("aria-label","إغلاق النافذة");
+document.body.appendChild(btn);
+
+function visible(el){
+ if(!el||!el.isConnected)return false;
+ const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+ return r.width>0&&r.height>0&&r.bottom>0&&r.right>0&&
+  s.display!=="none"&&s.visibility!=="hidden"&&s.opacity!=="0";
+}
+function fsLocked(){
+ const fs=document.querySelector("#fsReader");
+ return !!(fs&&fs.classList.contains("sakina-locked"));
+}
+function closeFsLayer(){
+ if(window.__fsClose)window.__fsClose();
+}
+function topLayer(){
+ /* قفل اللمس في العرض الموسع لا يتجاوزه زر الإغلاق أبدًا:
+    لا يفك إلا بزر القفل نفسه كما طلب ديكو. */
+ if(fsLocked())return null;
+ const layers=[];
+ const add=(kind,el,anchor,z,close)=>{
+  if(visible(el)&&visible(anchor))layers.push({kind,el,anchor,z,close});
+ };
+
+ const flash=document.querySelector(".sakina-flash-overlay");
+ add("flash",flash,flash,10100,()=>{
+  if(flash)flash.click();
+ });
+
+ const dock=document.querySelector("#sakinaDock.open");
+ const dockMenu=document.querySelector("#sakinaDockMenu");
+ add("dock",dock,dockMenu,10060,()=>dock.classList.remove("open"));
+
+ const notif=document.querySelector("#sakinaNotifOverlay.open");
+ add("notifications",notif,
+  notif?notif.querySelector(".sakina-notif-panel"):null,10020,()=>{
+   notif.classList.remove("open");
+   document.body.style.overflow="";
+  });
+
+ const search=document.querySelector("#gsPanel.open");
+ add("search",search,search,9999,()=>{
+  search.classList.remove("open");
+  const input=document.querySelector("#globalSearch");
+  if(input)input.setAttribute("aria-expanded","false");
+ });
+
+ const modal=document.querySelector("#modal.open");
+ add("modal",modal,modal?modal.querySelector(".box"):null,900,()=>{
+  modal.classList.remove("open");
+ });
+
+ const taf=document.querySelector("#fsReader.open .fs19-taf.open");
+ add("tafsir",taf,taf,440,closeFsLayer);
+
+ const panel=document.querySelector("#fsReader.open .fs19-panel.open");
+ add("reader-panel",panel,panel,425,closeFsLayer);
+
+ const fs=document.querySelector("#fsReader.open");
+ add("reader",fs,fs,400,closeFsLayer);
+
+ if(document.documentElement.classList.contains("phone")&&
+    document.documentElement.classList.contains("menu-open")){
+  const nav=document.querySelector("nav.side");
+  add("menu",nav,nav,130,()=>{
+   document.documentElement.classList.remove("menu-open");
+  });
+ }
+
+ /* أي نافذة حوار مستقبلية ظاهرة فوق الصفحة تأخذ الزر نفسه */
+ document.querySelectorAll('[role="dialog"]').forEach(el=>{
+  if(el.id==="sakinaNotifOverlay"||el.classList.contains("fs19-panel")||
+     el.classList.contains("fs19-taf")||!visible(el))return;
+  const pos=getComputedStyle(el).position;
+  if(pos!=="fixed"&&pos!=="absolute")return;
+  const z=parseInt(getComputedStyle(el).zIndex,10);
+  add("dialog",el,el,Number.isFinite(z)?z:850,()=>{
+   const own=el.querySelector('[data-close],[data-sakina-close],button[aria-label="إغلاق"]');
+   if(own){own.click();return}
+   el.classList.remove("open");
+   if(visible(el))el.style.display="none";
+  });
+ });
+
+ layers.sort((a,b)=>b.z-a.z);
+ return layers[0]||null;
+}
+
+let syncQueued=false;
+function sync(){
+ syncQueued=false;
+ const layer=topLayer();
+ if(!layer){
+  btn.classList.remove("show");
+  btn.removeAttribute("data-layer");
+  if(btn.parentElement!==document.body)document.body.appendChild(btn);
+  return null;
+ }
+ /* داخل ملء الشاشة لا يظهر إلا ما هو داخل عنصر ملء الشاشة نفسه */
+ const fs=document.querySelector("#fsReader.open");
+ const host=(document.fullscreenElement&&
+   (document.fullscreenElement===layer.el||
+    document.fullscreenElement.contains(layer.el)))
+  ?document.fullscreenElement
+  :(fs&&fs.contains(layer.el)?fs:document.body);
+ if(btn.parentElement!==host)host.appendChild(btn);
+
+ const r=layer.anchor.getBoundingClientRect();
+ const left=Math.max(8,Math.min(innerWidth-44,r.left+8));
+ const top=Math.max(8,Math.min(innerHeight-44,r.top+8));
+ btn.style.left=left+"px";
+ btn.style.top=top+"px";
+ btn.dataset.layer=layer.kind;
+ btn.setAttribute("aria-label","إغلاق النافذة");
+ btn.title="إغلاق النافذة";
+ btn.classList.add("show");
+ return layer;
+}
+function schedule(){
+ if(syncQueued)return;
+ syncQueued=true;
+ requestAnimationFrame(sync);
+}
+function scheduleSoon(){
+ schedule();
+ setTimeout(schedule,60);
+ setTimeout(schedule,180);
+}
+
+["pointerdown","pointerup","mousedown","mouseup","touchstart","touchend"]
+ .forEach(type=>btn.addEventListener(type,e=>e.stopPropagation(),true));
+btn.addEventListener("click",e=>{
+ e.preventDefault();
+ e.stopPropagation();
+ e.stopImmediatePropagation();
+ const layer=topLayer();
+ if(layer)layer.close();
+ scheduleSoon();
+},true);
+
+/* زر الرجوع وEscape يغلقان النافذة نفسها التي يغلقها زر × أولًا،
+   ثم يكملان منطق الرجوع السابق دون تغيير. */
+const prevCloseTop=window.__sakinaCloseTopOverlay;
+window.__sakinaCloseTopOverlay=function(){
+ if(fsLocked())return true;
+ const layer=topLayer();
+ if(layer){layer.close();scheduleSoon();return true}
+ return prevCloseTop?prevCloseTop():false;
+};
+window.__sakinaOverlayCloseSync=sync;
+window.__sakinaTopOverlayKind=()=>{
+ const layer=topLayer();
+ return layer?layer.kind:null;
+};
+
+/* مراقبة خفيفة لفتح النوافذ وإغلاقها دون فحص دوري مثقل */
+const observed=new WeakSet();
+function observe(el,options){
+ if(!el||observed.has(el))return;
+ observed.add(el);
+ new MutationObserver(scheduleSoon).observe(el,options);
+}
+function observeKnown(){
+ observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
+ [
+  "#modal","#sakinaNotifOverlay","#gsPanel","#sakinaDock","#fsReader",
+  "#fsReader .fs19-panel","#fsReader .fs19-taf","nav.side"
+ ].forEach(sel=>observe(document.querySelector(sel),
+  {attributes:true,attributeFilter:["class","style"]}));
+ const fs=document.querySelector("#fsReader");
+ if(fs)observe(fs,{childList:true});
+}
+new MutationObserver(()=>{observeKnown();scheduleSoon()})
+ .observe(document.body,{childList:true});
+observeKnown();
+document.addEventListener("click",scheduleSoon,true);
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape")scheduleSoon();
+},true);
+document.addEventListener("scroll",schedule,{capture:true,passive:true});
+addEventListener("resize",schedule,{passive:true});
+addEventListener("orientationchange",scheduleSoon,{passive:true});
+document.addEventListener("fullscreenchange",scheduleSoon);
+scheduleSoon();
 })();
 
 </script>
@@ -9606,16 +9834,4 @@ syncTjLegend();
 ["أسئلة عن الأديان الأخرى · ما الحوار بين الأديان في الإسلام؟","يدعو الإسلام إلى الحوار بالحكمة والموعظة الحسنة والجدال بالتي هي أحسن. قال الله قل يا أهل الكتاب تعالوا إلى كلمة سواء بيننا وبينكم ألا نعبد إلا الله. الحوار لا يعني التنازل عن العقيدة بل التعارف والتعاون على الخير المشترك. كثير من المراكز الإسلامية تعقد لقاءات حوار منتظمة.","سورة آل عمران 64؛ سورة النحل 125؛ سورة الحجرات 13"],
 ["أسئلة عن الأديان الأخرى · كيف يتعامل المسلم في بلد أغلبه غير مسلم؟","يكون مواطنا صالحا يحترم القانون ويؤدي عمله بأمانة ويحسن إلى جيرانه. يحافظ على صلاته وصيامه وحلاله بهدوء واعتزاز دون صدام. يشارك في خدمة مجتمعه والعمل الخيري العام. سيرته الحسنة خير تعريف بالإسلام في بلده.","سورة الممتحنة 8؛ سورة النساء 135؛ حديث رواه مسلم المسلم من سلم الناس من لسانه ويده"],
 ["شبهات شائعة والرد عليها بهدوء · هل الإسلام دين عنف؟","اسم الإسلام من السلام، وتحية المسلمين السلام عليكم، ووصف الله نبيه بأنه رحمة للعالمين. شرع القتال دفاعا بضوابط صارمة تحرم قتل المدنيين والغدر والتمثيل. أكثر ضحايا العنف المسلح اليوم مسلمون، وأكثر المسلمين يعيشون بسلام مع جيرانهم. الحكم على دين يكون بنصوصه وسيرة نبيه لا بأفعال قلة منحرفة.","سورة الأنبياء 107؛ سورة المائدة 32؛ سورة البقرة 190"],
-["شبهات شائعة والرد عليها بهدوء · هل المرأة مضطهدة في الإسلام؟","أعطى الإسلام المرأة حق الميراث والملكية والتعليم واختيار الزوج والمهر والنفقة قبل قرون من حضارات كثيرة. ما يرى من اضطهاد في بعض المجتمعات عادات قبلية أو جهل بالدين لا نصوص شرعية. نساء المسلمين طبيبات وعالمات وقاضيات ووزيرات في بلدان كثيرة. الفرق واضح بين الإسلام وتطبيق بعض المسلمين الخاطئ.","سورة النساء 7؛ سورة النساء 32؛ سورة الحجرات 13"],
-["شبهات شائعة والرد عليها بهدوء · لماذا يصلي المسلمون خمس مرات؟","الصلاة صلة مباشرة بالله خمس مرات في اليوم تحفظ القلب من الغفلة وتضبط الوقت والأخلاق. فرضت في رحلة المعراج وكانت خمسين فخففت إلى خمس بأجر خمسين. دقائق قليلة في كل صلاة تجدد الطاقة والطمأنينة. من جربها عرف أنها راحة لا عبء.","سورة النساء 103؛ حديث متفق عليه في فرض الصلوات الخمس ليلة المعراج"],
-["شبهات شائعة والرد عليها بهدوء · هل القرآن من تأليف محمد ﷺ؟","كان النبي ﷺ أميا لا يقرأ ولا يكتب، وجاء بقرآن تحدى به بلغاء العرب أن يأتوا بمثله فعجزوا. فيه أخبار أمم سابقة وأحكام شاملة وأسلوب لا يشبه كلامه في الحديث. لو كان من عنده لما عاتب نفسه في آيات ولما صبر على تأخر الوحي. حفظه ملايين المسلمين كما نزل منذ أربعة عشر قرنا.","سورة البقرة 23؛ سورة العنكبوت 48؛ سورة يونس 16"],
-["شبهات شائعة والرد عليها بهدوء · هل الإسلام ضد العلم؟","أول كلمة نزلت في القرآن اقرأ، وحث الله على النظر والتفكر في الكون مئات المرات. قامت حضارة علمية عظيمة في ظل الإسلام في الطب والفلك والرياضيات والبصريات. العلماء المسلمون كالخوارزمي وابن الهيثم وابن سينا أسسوا علوما ما زالت تدرس. لا تعارض عندنا بين وحي صحيح وعقل صريح.","سورة العلق 1-5؛ سورة آل عمران 190-191؛ سورة الزمر 9"],
-["شبهات شائعة والرد عليها بهدوء · لماذا يحرم الإسلام الخمر ولحم الخنزير؟","يحرم الإسلام ما يضر الإنسان في عقله وبدنه ودينه. الخمر تذهب العقل وتسبب حوادث وعنفا وأمراضا تشهد بها الإحصاءات العالمية. ولحم الخنزير حرمه الله بنص صريح وفيه أضرار صحية معروفة. المسلم يمتثل أمر ربه أولا، والحكمة الظاهرة تزيد اطمئنانه.","سورة المائدة 90-91؛ سورة البقرة 173؛ سورة الأعراف 157"],
-["شبهات شائعة والرد عليها بهدوء · هل المسلمون يعبدون الكعبة أو الحجر الأسود؟","لا، المسلمون يعبدون الله وحده ويستقبلون الكعبة قبلة بأمره. قال عمر رضي الله عنه للحجر الأسود أعلم أنك حجر لا تضر ولا تنفع ولولا أني رأيت رسول الله يقبلك ما قبلتك. الطواف حول الكعبة عبادة لله لا للحجر. لو هدمت الكعبة لا قدر الله لبقي التوحيد والعبادة لله وحده.","سورة البقرة 144؛ حديث متفق عليه في قول عمر عن الحجر الأسود؛ سورة قريش 3"],
-["شبهات شائعة والرد عليها بهدوء · هل الإسلام ينتشر بالهجرة والولادة فقط؟","ينتشر الإسلام أيضا بقناعة الداخلين فيه من كل الأعراق والطبقات في الغرب والشرق. دراسات مراكز بحث عالمية تشير إلى أنه أسرع الأديان نموا. بساطة التوحيد ووضوح العبادة وروحانية الصلاة تجذب الباحثين عن معنى. كثير من الداخلين فيه علماء ومثقفون درسوا الأديان وقارنوا.","سورة النصر 1-2؛ سورة البقرة 256؛ دراسات مركز بيو للأبحاث حول نمو الأديان"],
-["شبهات شائعة والرد عليها بهدوء · ماذا عن حد الردة والحرية؟","مسألة حد الردة خلافية في تفاصيلها وتطبيقها بين العلماء قديما وحديثا، وربطها كثيرون بالخيانة العظمى ومحاربة المجتمع لا بمجرد الاعتقاد الباطن. القرآن يقرر لا إكراه في الدين ولم يذكر حدا دنيويا للردة المجردة. تطبيق الحدود في الإسلام مقيد بشروط صارمة ودرء بالشبهات وقضاء عادل. لا يجوز لأفراد الناس تنفيذ أي حد بأنفسهم أبدا.","سورة البقرة 256؛ سورة النساء 137؛ خلاف فقهي معروف في تفاصيل الردة"],
-["شبهات شائعة والرد عليها بهدوء · هل تعدد الزوجات ظلم للمرأة؟","التعدد رخصة مقيدة بالعدل الصارم وحد أقصى أربع، وليس فرضا على أحد. في مجتمعات كثرت فيها الأرامل والمطلقات كان حلا اجتماعيا يحفظ كرامة المرأة. للمرأة أن تشترط في عقدها ألا يتزوج عليها عند كثير من العلماء. الظلم في التعدد بلا عدل محرم يعاقب عليه صاحبه.","سورة النساء 3؛ سورة النساء 129؛ حديث رواه أبو داود والترمذي وصححه في العدل بين الزوجات"],
-["شبهات شائعة والرد عليها بهدوء · لماذا يصوم المسلمون شهرا كاملا؟","الصيام تدريب سنوي على التقوى والصبر وضبط النفس والرحمة بالفقراء. فيه صحة للبدن بشهادة دراسات كثيرة عن الصيام المتقطع. رمضان شهر القرآن والقيام والصدقة وصلة الرحم. من عاشه مرة بقلب حاضر عرف سر شوق المسلمين إليه كل عام.","سورة البقرة 183-185؛ حديث متفق عليه من صام رمضان إيمانا واحتسابا"],
-["شبهات شائعة والرد عليها بهدوء · كيف أتحقق من معلومة عن الإسلام؟","ارجع إلى القرآن بترجمة موثوقة وكتب السيرة المعتمدة ومواقع علمية رصينة. لا تأخذ دينك من مقاطع قصيرة مجهولة المصدر أو من خصوم الإسلام وحدهم. اسأل مسلمين ملتزمين وعلماء موثوقين وزر مسجدا قريبا. قارن بين المصادر وخذ وقتك فالحق لا يخاف البحث.","سورة الحجرات 6؛ سورة النحل 43؛ سورة الإسراء 36"],
-["العلم والإسلام · ما مكانة العلم في الإسلام؟","العلم في الإسلام عبادة وطريق إلى معرفة الله وخدمة الناس. أول ما نزل من القرآن أمر بالقراءة، ورفع الله الذين أوتوا العلم درجات. من سلك طريقا يلتمس فيه علما سهل الله له به طريقا إلى الجنة. يشمل العلم الشرعي وعلوم الدنيا النافعة كالطب والهندسة والزراعة.","سورة العلق 1-5؛ سورة المجادلة 11؛ حديث رواه مسلم من سلك طريقا يلتمس فيه علما"],
-["العلم والإسلام · هل يتعارض القرآن مع العلم الحديث؟","لا يتعارض وحي صحيح مع علم يقيني، فكلاهما من عند الله خالق الكون ومنزل القرآن. القرآن كتاب هداية لا كتاب فيزياء، لكن إشاراته الكونية لا تصادم الحقائق الثابتة. ما يبدو تعارضا يكون غالبا تفسيرا خاطئا لآية أو نظرية غير مستقرة. المسلم يحترم العلم ويتحقق من المعلومة قبل الحكم.","سورة فصلت 53؛ سورة الذاريات 20-21؛ سورة آل
+["شبهات شائعة والرد عليها بهدوء · هل المرأة مضطهدة في الإسلام؟","أعطى الإسلام المرأة حق الميراث والملكية والتعليم واختيار الزوج و
