@@ -3830,7 +3830,12 @@ window.__SAKINA_FULL_READER=true;
   box.innerHTML="<b>💡 شرح مبسط:</b> "+EXPLAIN[curPage];
   const spec2=page.querySelector("[data-specific]");
   if(spec2)page.insertBefore(box,spec2);else page.appendChild(box)}
- setInterval(()=>{if(!document.hidden)ensureExplain()},60000);setTimeout(ensureExplain,120);
+ /* شرح مبسط يظهر فورًا مع كل قسم، لا بعد دقيقة */
+let explainT=null;
+const explainPage=document.getElementById("page");
+if(explainPage)new MutationObserver(()=>{if(!explainT)explainT=setTimeout(()=>{explainT=null;ensureExplain()},400)})
+ .observe(explainPage,{childList:true,subtree:true});
+setInterval(()=>{if(!document.hidden)ensureExplain()},15000);setTimeout(ensureExplain,120);
  window.__SAKINA_EXPLAIN_COUNT=Object.keys(EXPLAIN).length;
 })();
 /* ===== Global favorites: empty/filled star on every card/item/option/tool/box everywhere ===== */
@@ -3847,11 +3852,11 @@ window.toggleFav2=function(id,title,page,extra){
 function paintStars(){
  document.querySelectorAll("[data-fav-star]").forEach(b=>{
   const on=!!S.favs2[b.dataset.favStar];
-  b.textContent=on?"★":"☆";b.style.color=on?"#f2b705":"#6f857c";
+  b.textContent=on?"★":"☆";b.style.color=on?"#f2b705":"#d9a441";
   b.title=on?"في مفضلتك — اضغط للإزالة":"اضغط النجمة لتفضيله"})}
 window.paintStars=paintStars;
 function addStars(){
- const sel=".card,.tile,.library-item,.zikr,.surah,.navbtn,.praycard,.stat,.option-explain";
+ const sel=".card,.tile,.library-item,.zikr,.surah,.navbtn,.praycard,.stat,.option-explain,.pray,.namecard,.hero,.reciterbar";
  document.querySelectorAll(sel).forEach(el=>{
   if(el.id==="markNotice"||el.id==="homeFavBox")return;
   if(el.querySelector(":scope > [data-fav-star]"))return;if(el.parentElement&&el.parentElement.closest(".card,.tile,.library-item,.zikr"))return;
@@ -3888,7 +3893,15 @@ function paintHomeFav(){
   else page.insertBefore(box,page.firstChild)}
  if(box.innerHTML!==html)box.innerHTML=html}
 window.paintHomeFav=paintHomeFav;
-setInterval(()=>{if(!document.hidden){addStars();paintHomeFav()}},60000);setTimeout(()=>{addStars();paintHomeFav()},200);
+window.addStars=addStars;
+/* النجمة ترجع فورًا في كل مكان: أي محتوى جديد يظهر في الصفحة أو القائمة
+   تُضاف نجومه بعد لحظة، لا انتظار دقيقة كاملة */
+let starT=null;
+const starObs=new MutationObserver(()=>{if(!starT)starT=setTimeout(()=>{starT=null;addStars();paintHomeFav()},300)});
+const pageEl=document.getElementById("page"),navEl=document.getElementById("sideNav");
+if(pageEl)starObs.observe(pageEl,{childList:true,subtree:true});
+if(navEl)starObs.observe(navEl,{childList:true,subtree:true});
+setInterval(()=>{if(!document.hidden){addStars();paintHomeFav()}},15000);setTimeout(()=>{addStars();paintHomeFav()},200);
 })();
 
 /* ===== Unified reader: same options outside & inside expansion, fixed page nav,
@@ -4990,9 +5003,4 @@ const SPEC_A={
    ],
    [
     "حجم خط التفسير",
-    "يكبر خط الشرح ويصغره مستقلًا عن خط المصحف، ويحفظ مقاسك المفضل لقراءة مريحة في كل مرة تفتح فيها. يعرض هذا القسم معاني الآيات من تفاسير معتمدة مختصرة ومطولة، مع أسباب النزول ومعاني الكلمات، مرتبطًا بموضعك في المصحف آية آية. طريقة عمله بسيطة: ادخل القسم، اختر العنصر، نفذ الخطوة المطلوبة على الشاشة، وتأكد من ظهور النتيجة قبل الانتقال لغيره أو إغلاق التطبيق. تدبر القرآن غاية إنزاله، وفهم المعنى يحيي القلب ويعين على العمل بالآية، وقد أمر الله بتدبر كتابه ونهى عن هجره وترك فهمه.",
-    "محمد: 24"
-   ],
-   [
-    "التفسير الصوتي",
-    "يشغل شرحًا مسموعًا للآية أو السورة إن توفر، مع إيقاف وتقديم وتأخير، وهو نافع في السيارة أو عند تعب العين. يعرض هذا القسم معاني الآيات من تفاسير معتمدة مختصرة ومطولة، مع أسباب النزول ومعاني الكلمات، مرتبطًا بموضعك في المصحف آية آية. للاستفادة منه افتح القسم في وقت هادئ أول مرة واضبط خياراته بعناية، ثم سيعمل بعد ذلك تلقائيًا بحسب ما حف
+    "يكبر خط الشرح ويصغره مستقلًا عن خط المصحف، ويحفظ مقاسك المفضل لقراءة مريحة في كل مرة تفتح فيها. يعرض هذا القسم معاني الآيات من تفاسير معتمدة مختصرة ومطولة، مع أسباب النزول ومعاني الكلمات، مرتبطًا بموضعك في المصحف آية آية. طريقة عمله بسيطة: ادخل القسم، اختر العنصر، نفذ الخطوة المطلوبة على الشاشة، وتأكد من ظهور النتيجة قبل الانتق
