@@ -1,4 +1,8 @@
-ت ذات الصلة",
+ظته من اختيارات سابقة. تدبر القرآن غاية إنزاله، وفهم المعنى يحيي القلب ويعين على العمل بالآية، وقد أمر الله بتدبر كتابه ونهى عن هجره وترك فهمه.",
+    "النساء: 82"
+   ],
+   [
+    "روابط الآيات ذات الصلة",
     "يجمع الآيات التي تفسر الآية الحالية أو تشبه موضوعها، لأن القرآن يفسر بعضه بعضًا وهو أصح طرق التفسير. يعرض هذا القسم معاني الآيات من تفاسير معتمدة مختصرة ومطولة، مع أسباب النزول ومعاني الكلمات، مرتبطًا بموضعك في المصحف آية آية. لاستخدامه افتح هذا القسم ثم اختر العنصر واتبع ما يظهر أمامك خطوة خطوة، وراجع النتيجة جيدًا قبل الحفظ أو التأكيد النهائي. تدبر القرآن غاية إنزاله، وفهم المعنى يحيي القلب ويعين على العمل بالآية، وقد أمر الله بتدبر كتابه ونهى عن هجره وترك فهمه.",
     "النحل: 44"
    ],
@@ -6298,10 +6302,6 @@ window.__sakinaCloseTopOverlay=function(){
  if(prevClose&&prevClose())return true;
  const det=document.querySelector("#page details[open]");
  if(det){det.removeAttribute("open");return true}
- const generic=[...document.querySelectorAll(".open")].filter(el=>
-  el.id!=="modal"&&el.id!=="sakinaNotifOverlay"&&el.id!=="sakinaDock"&&el.id!=="gsPanel"&&
-  getComputedStyle(el).display!=="none");
- if(generic.length){generic[generic.length-1].classList.remove("open");return true}
  if(stepDepth>0&&stepPage===curPage){
   stepDepth=0;
   if(window.__sakinaResetMedia)window.__sakinaResetMedia(curPage);if(PAGES[curPage])PAGES[curPage]();
@@ -6693,6 +6693,88 @@ window.addEventListener("popstate",()=>{
 let fsObsT=null;
 new MutationObserver(()=>{clearTimeout(fsObsT);fsObsT=setTimeout(injectFsLock,120)})
  .observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
+})();
+
+/* ===== سَكينة 13.7: رجوع دائمًا، زر ⚡ واضح في سطح المكتب، دليل ألوان التجويد ===== */
+(function(){
+"use strict";
+const style=document.createElement("style");
+style.textContent=`
+/* زر الوصول السريع ⚡: رمزه واضح دائمًا ومرفوع عن حافة الشاشة حتى
+   يستطيع الضغط عليه في وضع سطح المكتب والهاتف، وقائمته لا تنزل
+   لأسفل ولا تتجاوز الشاشة أبدًا */
+#sakinaDock{left:max(14px,env(safe-area-inset-left,0px))!important;
+ bottom:max(26px,env(safe-area-inset-bottom,0px))!important;z-index:10060!important}
+html:not(.phone) #sakinaDock{bottom:max(34px,env(safe-area-inset-bottom,0px))!important}
+#sakinaDockBtn{display:grid!important;place-items:center;line-height:1;
+ font-family:"Segoe UI Emoji","Noto Color Emoji","Apple Color Emoji",sans-serif!important;
+ font-size:26px!important;color:#ffe9a8!important;touch-action:manipulation;
+ -webkit-tap-highlight-color:transparent}
+#sakinaDockMenu{width:min(228px,72vw)!important;
+ max-height:calc(100dvh - 150px)!important;overflow-y:auto!important;
+ overscroll-behavior:contain}
+html:not(.phone) #sakinaDockMenu{width:min(220px,60vw)!important}
+#sakinaDockMenu button{padding:9px 12px!important;font-size:.95rem!important;line-height:1.45}
+/* دليل ألوان التجويد: خطوط صغيرة بأسفل كل صفحة قراءة في المنتصف،
+   وفوق كل لون شرح ما هو، في العرض العادي والموسع معًا */
+.sakina-tj-legend{flex:0 0 auto;width:min(560px,94%);margin:.45rem auto .15rem;
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem .6rem;
+ text-align:center;font-family:inherit}
+.sakina-tj-legend .tj-item{min-width:0}
+.sakina-tj-legend .tj-label{display:block;font-size:.72rem;font-weight:800;
+ line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sakina-tj-legend .tj-line{display:block;height:4px;border-radius:99px;margin-top:2px}
+.sakina-tj-legend .tj-note{grid-column:1/-1;font-size:.64rem;opacity:.75;line-height:1.4}
+#fsReader .sakina-tj-legend{margin-bottom:.1rem}
+@media(max-width:520px){.sakina-tj-legend{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sakina-tj-legend .tj-label{font-size:.78rem}}
+`;
+document.head.appendChild(style);
+
+/* إن نفد سجل المتصفح داخل التطبيق فزر رجوع أندرويد ينادي هذا:
+   يغلق أعلى طبقة، وإلا يرجع للرئيسية، ولا يقفل التطبيق أبدًا */
+window.__sakinaBackFallback=function(){
+ try{
+  if(window.__sakinaCloseTopOverlay&&window.__sakinaCloseTopOverlay())return true;
+  if(typeof curPage!=="undefined"&&curPage!=="home"&&typeof go==="function"){go("home");return true}
+ }catch(e){}
+ return false;
+};
+
+/* دليل الألوان يظهر بأسفل كل صفحة قراءة ما دام التجويد الملون مفعّلًا،
+   ويختفي بإيقافه، في العادي والموسع وكل أقسام القراءة */
+const TJ_LEGEND=
+ '<div class="sakina-tj-legend" aria-label="دليل ألوان التجويد">'+
+ '<div class="tj-item"><span class="tj-label" style="color:#d6336c">غنة · نّ مّ</span><span class="tj-line" style="background:#d6336c"></span></div>'+
+ '<div class="tj-item"><span class="tj-label" style="color:#1971c2">قلقلة · قطب جدْ</span><span class="tj-line" style="background:#1971c2"></span></div>'+
+ '<div class="tj-item"><span class="tj-label" style="color:#e8590c">إخفاء · نْ</span><span class="tj-line" style="background:#e8590c"></span></div>'+
+ '<div class="tj-item"><span class="tj-label" style="color:#2b8a3e">مد · ا و ي</span><span class="tj-line" style="background:#2b8a3e"></span></div>'+
+ '<div class="tj-note">ألوان التجويد قواعد تقريبية للمساعدة على القراءة</div></div>';
+function tjOn(){
+ try{return !!((typeof S!=="undefined")&&((S.fs&&S.fs.tajweed)||(S.custom&&S.custom.tajweed)))}
+ catch(e){return false}
+}
+function syncTjLegend(){
+ const on=tjOn();
+ document.querySelectorAll(".sakina-tj-legend").forEach(el=>{if(!on)el.remove()});
+ if(!on)return;
+ document.querySelectorAll(".mushaf").forEach(frame=>{
+  if(frame.querySelector(".sakina-tj-legend"))return;
+  if(!frame.querySelector(".ayah,.fs19-inner,.r17-inner"))return;
+  const foot=frame.querySelector(".r17-foot,.fs19-foot");
+  if(foot)foot.insertAdjacentHTML("beforebegin",TJ_LEGEND);
+  else frame.insertAdjacentHTML("beforeend",TJ_LEGEND);
+ });
+}
+let tjT=null;
+new MutationObserver(()=>{clearTimeout(tjT);tjT=setTimeout(syncTjLegend,250)})
+ .observe(document.body,{childList:true,subtree:true});
+document.addEventListener("change",e=>{
+ if(e.target&&e.target.matches&&e.target.matches("[data-rd-taj],[data-r17-taj],[data-fs19-taj],#fsTajweed,#cuTaj"))
+  setTimeout(syncTjLegend,350);
+},true);
+setInterval(()=>{if(!document.hidden)syncTjLegend()},4000);
+syncTjLegend();
 })();
 
 </script>
@@ -9521,12 +9603,4 @@ new MutationObserver(()=>{clearTimeout(fsObsT);fsObsT=setTimeout(injectFsLock,12
 ["العلم والإسلام · من علماء مسلمون غيروا العالم؟","الخوارزمي أسس الجبر والخوارزميات، وابن الهيثم أسس علم البصريات والمنهج التجريبي. ابن سينا كتب القانون في الطب الذي درس في أوروبا قرونا، والزهراوي أبو الجراحة الحديثة. البيروني وابن خلدون وابن النفيس مكتشف الدورة الدموية الصغرى من أعلام الحضارة الإسلامية. تراثهم شاهد أن الإسلام حاضن للعلم لا عدو له.","سورة الزمر 9؛ تاريخ العلوم عند المسلمين لفؤاد سزكين"],
 ["العلم والإسلام · ما الإعجاز العلمي في القرآن؟","يشير العلماء إلى آيات وافقت حقائق اكتشفت لاحقا كأطوار الجنين واتساع الكون ودور الجبال. التعامل الرشيد مع الإعجاز يكون بلا تكلف ولا تحميل الآية ما لا تحتمل. القرآن معجز أصلا ببلاغته وهدايته وحفظه قبل أي إشارة علمية. اجعل الإعجاز باب تأمل لا أساس إيمان وحيد.","سورة المؤمنون 12-14؛ سورة الذاريات 47؛ سورة فصلت 53"],
 ["العلم والإسلام · كيف ينظر الإسلام إلى الطب والعلاج؟","أمر النبي ﷺ بالتداوي وقال ما أنزل الله داء إلا أنزل له شفاء. طلب العلاج لا ينافي التوكل، بل هو أخذ بالأسباب المشروعة. يحرم التداوي بالمحرمات كالخمر عند جمهور العلماء. للمسلم أن يتعالج عند طبيب غير مسلم أمين في تخصصه.","حديث رواه البخاري ما أنزل الله داء إلا أنزل له شفاء؛ حديث رواه أبو داود وصححه الألباني تداووا عباد الله"],
-["العلم والإسلام · ما موقف الإسلام من نظرية التطور؟","يؤمن المسلمون أن الله خلق الإنسان خلقا خاصا مكرما من آدم عليه السلام. تطور الكائنات الأخرى وتكيفها مع البيئة مسألة علمية يناقشها المختصون، ولا يلزم المسلم موقف واحد في تفاصيلها. ما يرفضه الإسلام هو إنكار الخالق وجعل الصدفة إلها. فرق بين العلم التجريبي والفلسفة الإلحادية الملبسة به.","سورة التين 4؛ سورة ص 71-72؛ سورة السجدة 7-9"],
-["العلم والإسلام · هل يجوز تعلم العلوم من غير المسلمين؟","نعم، الحكمة ضالة المؤمن أنى وجدها فهو أحق بها. تعلم المسلمون من حضارات فارس والروم والهند ثم أضافوا وطوروا. أخذ النبي ﷺ برأي سلمان الفارسي في حفر الخندق وهو من خبرة قومه. العلم النافع يؤخذ من أهله مع حفظ الهوية والقيم.","حديث رواه الترمذي وضعفه بعضهم في الحكمة ضالة المؤمن؛ سيرة ابن هشام في غزوة الخندق"],
-["العلم والإسلام · ما أخلاقيات البحث العلمي في الإسلام؟","الصدق والأمانة وعدم الغش ونسب الفضل لأهله من أخلاق العلم في الإسلام. يحرم إيذاء الإنسان أو الحيوان في التجارب بلا ضرورة وضوابط. العلم النافع صدقة جارية لصاحبه بعد موته. من كتم علما أو زور نتائج فقد خان الأمانة.","سورة البقرة 42؛ حديث رواه مسلم من غشنا فليس منا؛ حديث رواه مسلم في العلم الذي ينتفع به"],
-["العلم والإسلام · كيف يشجع الإسلام على التفكير؟","خاطب القرآن العقل مئات المرات بأسئلة أفلا تعقلون وأفلا يتفكرون. أمر بالنظر في خلق السماوات والأرض والنفس والآفاق. التقليد الأعمى مذموم، والمطلوب إيمان عن بينة ويقين. المسلم يفكر ويسأل ويبحث ولا يخاف من السؤال.","سورة آل عمران 190-191؛ سورة الغاشية 17-20؛ سورة محمد 24"],
-["العلم والإسلام · ما موقف الإسلام من التكنولوجيا والذكاء الاصطناعي؟","التكنولوجيا أدوات تأخذ حكم استعمالها، فالنافع منها مباح والمضر محرم. يستعمل المسلم التقنية في التعليم والدعوة والعمل والتواصل النافع. يحذر من إدمان الشاشات وانتهاك الخصوصية ونشر الكذب والتزييف. الذكاء الاصطناعي وسيلة قوية تحتاج ضوابط أخلاقية وصدقا في المحتوى.","سورة البقرة 29؛ سورة الحجرات 6؛ حديث رواه مسلم لا ضرر ولا ضرار بمعناه"],
-["العلم والإسلام · هل للمرأة دور في العلم الإسلامي؟","عائشة رضي الله عنها كانت مرجع الصحابة في الفقه والحديث والشعر والطب. فاطمة الفهرية أسست جامعة القرويين أقدم جامعة في العالم. مريم الأسطرلابية صنعت الأسطرلابات، ونساء كثيرات كن محدثات وفقيهات عبر القرون. تعليم البنات في الإسلام حق وواجب مجتمعي.","سورة المجادلة 11؛ تاريخ جامعة القرويين بفاس؛ سير أعلام النبلاء للذهبي"],
-["العلم والإسلام · كيف أوازن بين العلم الشرعي وعلوم الدنيا؟","تعلم من الشرع ما تصح به عقيدتك وعبادتك ومعاملاتك، فهذا فرض عين. ثم تخصص في علم نافع من علوم الدنيا تخدم به نفسك ومجتمعك. لا تعارض بين طبيب متدين ومهندس حافظ للقرآن. اجعل نيتك في علمك كله وجه الله ونفع الخلق.","سورة طه 114؛ حديث رواه مسلم من سلك طريقا يلتمس فيه علما؛ سورة القصص 77"],
-["المال والربا · ما نظرة الإسلام إلى المال؟","المال مال الله والإنسان مستخلف فيه، وهو وسيلة للعيش والعبادة لا غاية بذاته. يحب الإسلام الكسب الحلال والغنى الشاكر، ويذم البخل والتبذير وعبادة الدرهم. نعم المال الصالح للرجل الصالح كما قال النبي ﷺ. ستسأل يوم القيامة عن مالك من أين اكتسبته وفيما أنفقته.","سورة الحديد 7؛ حديث رواه أحمد وصححه الألباني نعم المال الصالح؛ حديث رواه الترمذي وصححه في السؤال عن المال"],
-["المال والربا · ما الربا ولماذا حرم؟","الربا زيادة محرمة في القروض أو في مبادلة أموال ر
+["العلم والإسلام · ما موقف الإسلام من نظرية التطور؟","يؤمن المسلمون أن الله خلق الإنسان خلقا خاصا مكرما من آدم عليه السلام. تطور الكائنات الأخرى وتكيفها مع البيئة مسألة علمية يناقشها المختصون، ولا يلزم المسلم موقف واح
