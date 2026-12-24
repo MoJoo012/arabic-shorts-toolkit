@@ -6704,4 +6704,26 @@ PAGES.dreams=function(){
  draw()};
 })();
 
+/* Small continue-reading button beside the library title on home:
+   opens the expanded reader exactly where he stopped. */
+setInterval(function(){
+ if(curPage!=="home")return;
+ const lib=document.querySelector("#homeLibrary .rowflex");
+ if(!lib||lib.querySelector("#continueBtn"))return;
+ const sp=document.createElement("div");sp.className="spacer";
+ const b=document.createElement("button");
+ b.id="continueBtn";b.className="btn sm gold";
+ b.textContent="🔖 أكمل قراءتي";
+ b.title="يفتح المصحف موسعًا من مكان ما توقفت";
+ b.onclick=function(){
+  const mk=(S.lastMark&&S.bookmarks&&S.bookmarks.some(x=>x.s===S.lastMark.s&&x.a===S.lastMark.a))?S.lastMark
+   :(S.bookmarks&&S.bookmarks.length?S.bookmarks[S.bookmarks.length-1]:{s:1,a:1});
+  curSurah=mk.s;curAyah=mk.a;
+  const pg=Q.surahs[mk.s-1][6][mk.a-1]||1;
+  curMushafPage=pg;
+  if(window.openFullReader)openFullReader(pg);
+  toast("🔖 أكمل من سورة "+Q.surahs[mk.s-1][1]+" الآية "+mk.a+" — صفحة "+pg)};
+ lib.appendChild(sp);lib.appendChild(b);
+},700);
+
 </script></body></html>
