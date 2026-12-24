@@ -1,10 +1,10 @@
 {
- "version": "12.9",
- "build": 1798124895,
+ "version": "13.0",
+ "build": 1798125513,
  "apk_size": 23820203,
- "apk_sha256": "9548f43f0527a74943455cf4a529c5a34eacdd1b97fcdf7e3c629c420678b97d",
- "win_size": 47173757,
- "win_sha256": "520ff4fe99b3dbf16cbc8de167c84dad82245f7e270be1e65fb0f6df8e69e7b4",
+ "apk_sha256": "33ca58b3f3431409a12127e5230b64d1dd62c014fc961cedfff5d7cb3a1a530c",
+ "win_size": 47175885,
+ "win_sha256": "3670a2dde77ae935ae6b1c0f82f1b53f6625e3f8cf6c8103de5c6cf18aadb284",
  "apk_parts": 10,
  "win_parts": 14
 }
