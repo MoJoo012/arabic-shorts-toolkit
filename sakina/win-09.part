@@ -179,12 +179,12 @@ PAGES.calendar=function(){const base=new Date();base.setDate(1);base.setMonth(ba
 
 /* ===== QURAN ===== */
 let curSurah=1,curAyah=1,audioEl=null,playing=false,playQueue=[];
-function stopAudio(){if(audioEl){audioEl.pause();audioEl=null}playing=false;playQueue=[]}
+function stopAudio(){if(audioEl){audioEl.pause();audioEl=null}playing=false;playQueue=[];window.__curPlay=null;if(window.__clearAyahPlaying)__clearAyahPlaying()}
 function surahHead(s){return '<div class="rowflex"><button class="btn sm ghost" onclick="go(\'mushaf\')">📖 كل السور</button><h2 style="font-size:1.7rem">سورة '+esc(s[1])+'</h2><span class="mut">'+(s[3]==="Meccan"?"مكية":"مدنية")+" · "+s[4].length+" آية · الجزء "+s[7][0]+" · صفحة "+s[6][0]+'</span><div class="spacer"></div>'+
  '<button class="btn sm" onclick="playSurah('+s[0]+',1)">▶ استمع للسورة</button><button class="btn sm gold" onclick="bookmarkSurah('+s[0]+')">🔖 علامة</button>'+
  '<label class="small mut">حجم الخط <input type="range" min="1.2" max="2.6" step="0.1" value="'+S.font+'" id="fontRange" style="width:110px;vertical-align:middle"></label></div>'}
 function ayahHtml(s,i,opts={}){const bm=S.bookmarks.some(b=>b.s===s[0]&&b.a===i+1);
- return '<span class="ayah'+(curAyah===i+1&&opts.mark?" sel":"")+(bm?" marked":"")+'" id="ay-'+s[0]+"-"+(i+1)+'" style="font-size:'+S.font+'rem" title="اضغط للخيارات، واضغط رقم الآية لوضع علامة متميزة عليه" onclick="ayahMenu('+s[0]+","+(i+1)+')">'+((S.fs&&S.fs.tajweed)||(S.custom&&S.custom.tajweed)?tjHtml(s[4][i]):esc(s[4][i]))+'<span class="an" title="اضغط لوضع علامة متميزة على رقم هذه الآية" onclick="event.stopPropagation();toggleAyahMark('+s[0]+","+(i+1)+')">'+(i+1)+"</span></span> "}
+ return '<span class="ayah'+(bm?" marked":"")+'" id="ay-'+s[0]+"-"+(i+1)+'" style="font-size:'+S.font+'rem" title="اضغط للخيارات، واضغط رقم الآية لوضع علامة متميزة عليه" onclick="ayahMenu('+s[0]+","+(i+1)+')">'+((S.fs&&S.fs.tajweed)||(S.custom&&S.custom.tajweed)?tjHtml(s[4][i]):esc(s[4][i]))+'<span class="an" title="اضغط لوضع علامة متميزة على رقم هذه الآية" onclick="event.stopPropagation();toggleAyahMark('+s[0]+","+(i+1)+')">'+(i+1)+"</span></span> "}
 window.openSurah=(n,a=1)=>{curSurah=n;curAyah=a;curSurahPage=Q.surahs[n-1][6][a-1]||0;go("surah")};
 window.bookmarkSurah=n=>{S.lastRead={s:n,a:1};save();toast("حُفظت علامة القراءة عند سورة "+Q.surahs[n-1][1]+" 🔖")};
 window.ayahMenu=(sn,an)=>{curSurah=sn;curAyah=an;const s=Q.surahs[sn-1];S.lastRead={s:sn,a:an};save();
@@ -198,7 +198,7 @@ window.ayahMenu=(sn,an)=>{curSurah=sn;curAyah=an;const s=Q.surahs[sn-1];S.lastRe
  '<button class="btn sm gold" onclick="document.querySelector(\'#modal\').classList.remove(\'open\');openSurah('+sn+","+an+')">افتح في المصحف</button></div>')};
 window.toggleAyahMark=(sn,an)=>{toggleBookmark(sn,an);const on=S.bookmarks.some(b=>b.s===sn&&b.a===an);
  if(on)S.lastMark={s:sn,a:an};else if(S.lastMark&&S.lastMark.s===sn&&S.lastMark.a===an)S.lastMark=S.bookmarks.length?S.bookmarks[S.bookmarks.length-1]:null;save();
- document.querySelectorAll("#ay-"+sn+"-"+an+",[data-fsay='"+sn+":"+an+"']").forEach(el=>el.classList.toggle("marked",on));
+ document.querySelectorAll("#ay-"+sn+"-"+an+",[data-fsay='"+sn+":"+an+"'],[data-fs19-ayah='"+sn+":"+an+"']").forEach(el=>el.classList.toggle("marked",on));
  if(on)toast("🔖 وُضعت علامة متميزة على رقم الآية "+an+" في سورة "+Q.surahs[sn-1][1]+" وحُفظت")};
 window.toggleBookmark=(sn,an)=>{const i=S.bookmarks.findIndex(b=>b.s===sn&&b.a===an);if(i>=0){S.bookmarks.splice(i,1);toast("حُذفت العلامة")}else{S.bookmarks.push({s:sn,a:an});toast("أُضيفت العلامة 🔖")}save()};
 window.noteAyah=(sn,an)=>{const k=sn+":"+an;modal('<h3 style="margin-bottom:.8rem">📝 ملاحظتي على '+esc(Q.surahs[sn-1][1])+" "+an+'</h3><textarea id="noteTxt" rows="5" style="width:100%">'+esc(S.notes[k]||"")+'</textarea><div class="rowflex" style="margin-top:1rem"><button class="btn" id="noteSave">حفظ</button></div>');
@@ -251,14 +251,19 @@ PAGES.tafsir=function(){const s=Q.surahs[curSurah-1];
 /* audio */
 const ayahUrl=(sn,an)=>"https://everyayah.com/data/"+RECITERS[S.reciter][1]+"/"+String(sn).padStart(3,"0")+String(an).padStart(3,"0")+".mp3";
 window.playAyah=(sn,an)=>{stopAudio();audioEl=new Audio(ayahUrl(sn,an));audioEl.playbackRate=S.speed;playing=true;
+ audioEl.onplaying=()=>{if(window.__ayahPlaying)__ayahPlaying(sn,an)};
+ audioEl.onended=()=>{playing=false;window.__curPlay=null;if(window.__clearAyahPlaying)__clearAyahPlaying()};
+ audioEl.onerror=()=>{playing=false;window.__curPlay=null;if(window.__clearAyahPlaying)__clearAyahPlaying()};
  audioEl.play().catch(()=>toast("التلاوة الصوتية تحتاج إنترنت أول مرة ثم تُحفظ في ذاكرة المتصفح"));
  toast("🎧 "+Q.surahs[sn-1][1]+" "+an+" · "+RECITERS[S.reciter][0])};
 window.playSurah=(sn,from=1)=>{stopAudio();const s=Q.surahs[sn-1];playQueue=[];for(let a=from;a<=s[4].length;a++)for(let r=0;r<S.repeat;r++)playQueue.push([sn,a]);playNext()};
-function playNext(){const nxt=playQueue.shift();if(!nxt){playing=false;return}const[sn,an]=nxt;curSurah=sn;curAyah=an;
- $$(".ayah").forEach(e=>e.classList.remove("sel"));const el=document.getElementById("ay-"+sn+"-"+an);if(el){el.classList.add("sel");el.scrollIntoView({block:"center",behavior:"smooth"})}
+function playNext(){const nxt=playQueue.shift();if(!nxt){playing=false;window.__curPlay=null;if(window.__clearAyahPlaying)__clearAyahPlaying();return}const[sn,an]=nxt;curSurah=sn;curAyah=an;
+ if(window.__clearAyahPlaying)__clearAyahPlaying();
  audioEl=new Audio(ayahUrl(sn,an));audioEl.playbackRate=S.speed;playing=true;
- audioEl.onended=playNext;audioEl.onerror=()=>{toast("تعذر تشغيل التلاوة — تحقق من الإنترنت");playing=false};
- audioEl.play().catch(()=>toast("التلاوة تحتاج إنترنت أول مرة"));updatePlayer(sn,an)}
+ audioEl.onplaying=()=>{updatePlayer(sn,an);if(window.__ayahPlaying)__ayahPlaying(sn,an)};
+ audioEl.onended=()=>{if(window.__clearAyahPlaying)__clearAyahPlaying();playNext()};
+ audioEl.onerror=()=>{toast("تعذر تشغيل التلاوة — تحقق من الإنترنت");playing=false;window.__curPlay=null;if(window.__clearAyahPlaying)__clearAyahPlaying()};
+ audioEl.play().catch(()=>toast("التلاوة تحتاج إنترنت أول مرة"))}
 function updatePlayer(sn,an){const p=$("#playerInfo");if(p)p.textContent="🎧 "+Q.surahs[sn-1][1]+" · الآية "+an+" · "+RECITERS[S.reciter][0]}
 PAGES.listen=function(){const s=Q.surahs[curSurah-1];
  $("#page").innerHTML=head("🎧 التلاوة","استمع آية آية بصوت قارئك المفضل مع التكرار للحفظ · الصوت يُبث أول مرة ويُحفظ بعدها")+
@@ -1537,15 +1542,14 @@ function syncPage(sn,an){
  if(curPage==="page604"&&typeof curMushafPage!=="undefined"&&pg!==curMushafPage){
   curMushafPage=pg;PAGES.page604();injectReciter();injectLex();
   const el=document.getElementById("ay-"+sn+"-"+an);
-  if(el){el.classList.add("sel");el.scrollIntoView({block:"center",behavior:"smooth"})}
+  if(el)el.scrollIntoView({block:"center",behavior:"smooth"});
   toast("📄 قلبنا الصفحة تلقائيًا إلى "+pg+" مع التلاوة")}
  else if((curPage==="surah"||curPage==="listen")&&sn!==curSurah){
   curSurah=sn;curAyah=an;PAGES[curPage]();injectReciter();injectLex();
   const el=document.getElementById("ay-"+sn+"-"+an);
-  if(el){el.classList.add("sel");el.scrollIntoView({block:"center",behavior:"smooth"})}}
+  if(el)el.scrollIntoView({block:"center",behavior:"smooth"})}
  else{const el=document.getElementById("ay-"+sn+"-"+an);
-  if(el){document.querySelectorAll(".ayah.sel").forEach(e=>e.classList.remove("sel"));el.classList.add("sel");
-   el.scrollIntoView({block:"center",behavior:"smooth"})}}
+  if(el)el.scrollIntoView({block:"center",behavior:"smooth"})}
  __lastSyncPage=pg}
 window.syncPage=syncPage;
 const _updatePlayer=updatePlayer;
@@ -1557,7 +1561,7 @@ setInterval(()=>{try{
   if(cur)syncPage(+sel.value,cur.a)}
 }catch(e){}},700);
 const _playAyah=window.playAyah;
-window.playAyah=function(sn,an){window.__curPlay=[sn,an];syncPage(sn,an);return _playAyah(sn,an)};
+window.playAyah=function(sn,an){return _playAyah(sn,an)};
 const _go=go;
 go=function(id,arg){_go(id,arg);setTimeout(()=>{injectReciter();injectLex()},30)};
 /* full hadith books page */
@@ -4156,6 +4160,10 @@ function toolsHTML(ctx){
  '<button class="btn sm ghost" data-r17-reset>↺ إعادة إلى التخصيصات الافتراضية</button>'+
  '<label>حجم الخط <input type="range" data-r17-font min="1.4" max="4" step="0.1" value="'+S.fs.font+'"></label>'+
  '<label>تباعد الأسطر <input type="range" data-r17-line min="1.7" max="3.2" step="0.05" value="'+S.fs.line+'"></label>'+
+ '<label>شكل عرض الصفحة <select data-r17-shape>'+
+  '<option value="mushaf"'+(((S.fs&&S.fs.pageShape)||"mushaf")==="mushaf"?" selected":"")+'>مصحف متصل موحد — كل الصفحات</option>'+
+  '<option value="center"'+((S.fs&&S.fs.pageShape)==="center"?" selected":"")+'>متصل متمركز الأسطر</option>'+
+  '<option value="ayah"'+((S.fs&&S.fs.pageShape)==="ayah"?" selected":"")+'>كل آية في سطرها</option></select></label>'+
  '<label>الخلفية <select data-r17-bg>'+Object.keys(BGS).map(k=>'<option value="'+k+'"'+(k===S.fs.bg?" selected":"")+">"+BGN[k]+"</option>").join("")+"</select></label>"+
  '<label><input type="checkbox" data-r17-taj'+(S.fs.tajweed?" checked":"")+"> تجويد ملوّن</label>"+
  '<label>القارئ <select data-r17-reciter>'+RECITERS.map((r,i)=>'<option value="'+i+'"'+(i===S.reciter?" selected":"")+">"+esc(r[0])+"</option>").join("")+"</select></label>"+
@@ -4194,7 +4202,7 @@ function frameHTML(ctx){
  return '<div class="mushaf r17-frame" data-r17-frame data-r17-bg="'+S.fs.bg+'" style="background:'+(BGS[S.fs.bg]||BGS.cream)+";color:"+(S.fs.bg==="night"?"#e8eef2":"#22303a")+'">'+
  (marked?'<div data-page-mark style="position:absolute;top:0;inset-inline-start:1.2rem;z-index:5;background:linear-gradient(180deg,#d64545,#a82c2c);color:#fff;font-weight:900;padding:.9rem .55rem 1.3rem;clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);box-shadow:0 8px 18px rgba(0,0,0,.3);font-size:1.05rem" title="علامة تمييز مكان وقوفك">🔖<br><span style="font-size:.72rem">وقفت هنا</span></div>':"")+
  '<div class="r17-strip"><span>سورة '+esc(surahNames)+'</span><span>الجزء '+juz+'</span><span>صفحة '+ctx.pg+"</span></div>"+
- '<div class="r17-text" data-r17-text><div class="r17-inner'+(ctx.items.length<=8?" short":"")+'" data-r17-inner>'+body+"</div></div>"+
+ '<div class="r17-text" data-r17-text><div class="r17-inner" data-page-shape="'+((S.fs&&S.fs.pageShape)||"mushaf")+'" data-r17-inner>'+body+"</div></div>"+
  '<div class="r17-foot">۞ '+ctx.pg+" ۞</div></div>"}
 function navHTML(ctx){
  let info="صفحة "+ctx.pg+" من 604";
@@ -4310,6 +4318,7 @@ function renderReader(mode){
  if(resetBtn)resetBtn.onclick=()=>{if(window.resetSakinaDefaults)resetSakinaDefaults();renderReader(mode)};
  q("[data-r17-font]").oninput=e=>{S.fs.font=+e.target.value;S.font=+e.target.value;save();fit17()};
  q("[data-r17-line]").oninput=e=>{S.fs.line=+e.target.value;if(S.custom)S.custom.lineH=+e.target.value;save();fit17()};
+ q("[data-r17-shape]").onchange=e=>{if(window.setPageShape)setPageShape(e.target.value)};
  q("[data-r17-bg]").onchange=e=>{S.fs.bg=e.target.value;save();
   frame.dataset.r17Bg=S.fs.bg;
   frame.style.background=BGS[S.fs.bg]||BGS.cream;
@@ -4697,12 +4706,12 @@ function drawPage(){
     (S.fs.tajweed?tjHtml(w):esc(w))+"</span>"}).join(" ");
   const marked=S.bookmarks.some(b=>b.s===s[0]&&b.a===i+1);
   const sel=st.sel&&st.sel[0]===s[0]&&st.sel[1]===i+1;
-  body+='<span class="ayah'+(sel?" sel":"")+(marked?" marked":"")+
+  body+='<span class="ayah'+(marked?" marked":"")+
    '" data-fs19-ayah="'+s[0]+":"+(i+1)+'" title="اضغط لعرض التفسير">'+words+
    '<span class="an" data-fs19-num="'+s[0]+":"+(i+1)+
    '" title="اضغط لوضع علامة متميزة على رقم هذه الآية">'+(i+1)+"</span></span> "});
  inner.innerHTML=body;
- inner.classList.toggle("short",list.length<=8);
+ inner.classList.remove("short");inner.dataset.pageShape=(S.fs&&S.fs.pageShape)||"mushaf";
  const ribbon=frame.querySelector("[data-fs19-ribbon]");
  if(ribbon)ribbon.remove();
  if(S.pageMark===st.page)frame.insertAdjacentHTML("afterbegin",
@@ -4765,7 +4774,7 @@ function setTaf(open){
 function syncPanel(){
  const set=(sel,val)=>{const e=$19(sel);if(e)e.value=val};
  set("[data-fs19-font]",S.fs.font);set("[data-fs19-line]",S.fs.line);
- set("[data-fs19-bg]",S.fs.bg);set("[data-fs19-reciter]",S.reciter);
+ set("[data-fs19-bg]",S.fs.bg);set("[data-fs19-shape]",(S.fs&&S.fs.pageShape)||"mushaf");set("[data-fs19-reciter]",S.reciter);
  set("[data-fs19-theme]",S.theme);set("[data-fs19-pagenum]",st.page);
  const taj=$19("[data-fs19-taj]");if(taj)taj.checked=!!S.fs.tajweed;
  const tw=$19("[data-fs19-tafwhich]");if(tw&&!tw.value)tw.value="2";
@@ -4908,7 +4917,7 @@ function tasStart(){
    normal view and in full expansion alike. User data (bookmarks, favorites,
    notes, city, prayer tracking) is never touched. */
 window.resetSakinaDefaults=function(){
- S.fs={font:2.5,line:2.35,bg:"cream",tajweed:false,hideBar:false};
+ S.fs={font:2.5,line:2.35,bg:"cream",tajweed:false,hideBar:false,pageShape:"mushaf"};
  S.font=2.5;S.theme="noor";S.reciter=0;S.speed=1;S.repeat=1;
  S.custom=S.custom||{};
  S.custom.tafsir=2;S.custom.tajweed=false;S.custom.lineH=2.35;
@@ -4945,6 +4954,10 @@ function panelHTML(){
  '<button class="btn sm gold" data-fs19-mark>🔖 علامة هنا</button>'+
  '<label>حجم الخط <input type="range" data-fs19-font min="1.4" max="4" step="0.1" value="'+S.fs.font+'"></label>'+
  '<label>تباعد الأسطر <input type="range" data-fs19-line min="1.7" max="3.2" step="0.05" value="'+S.fs.line+'"></label>'+
+ '<label>شكل عرض الصفحة <select data-fs19-shape>'+
+  '<option value="mushaf">مصحف متصل موحد — كل الصفحات</option>'+
+  '<option value="center">متصل متمركز الأسطر</option>'+
+  '<option value="ayah">كل آية في سطرها</option></select></label>'+
  '<label>خلفية المصحف <select data-fs19-bg>'+Object.keys(BGS).map(k=>
   '<option value="'+k+'"'+(k===S.fs.bg?" selected":"")+">"+BGN[k]+"</option>").join("")+"</select></label>"+
  '<label><input type="checkbox" data-fs19-taj'+(S.fs.tajweed?" checked":"")+"> تجويد ملوّن</label></div>"+
@@ -5000,6 +5013,7 @@ function wire(ov){
  q("[data-fs19-font]").oninput=e=>{S.fs.font=+e.target.value;S.font=+e.target.value;save();fit19()};
  q("[data-fs19-line]").oninput=e=>{S.fs.line=+e.target.value;
   if(S.custom)S.custom.lineH=+e.target.value;save();fit19()};
+ q("[data-fs19-shape]").onchange=e=>{if(window.setPageShape)setPageShape(e.target.value)};
  q("[data-fs19-bg]").onchange=e=>{S.fs.bg=e.target.value;save();drawPage();
   toast("خلفية المصحف الآن: "+BGN[S.fs.bg])};
  q("[data-fs19-taj]").onchange=e=>{S.fs.tajweed=e.target.checked;
@@ -5465,6 +5479,113 @@ window.__SAKINA_AZKAR_TOP=true;
    }
   };
  };
+})();
+
+/* ===== v11.2: recitation highlight synced to the actual sound +
+   marked ayah number visible in normal AND expanded reading =====
+   Root causes fixed:
+   1) The ayah was colored when its audio file was created (before buffering
+      finished) and a same-numbered ayah was pre-colored on render, so the
+      color ran ahead of / away from the reciter's voice. Now coloring happens
+      only on the audio 'playing' event, is cleared between ayahs, on stop
+      and on error, and only the ayah actually sounding is colored.
+   2) The normal reader's gold ayah-number rule came later than the red
+      marked-number rule with equal specificity, so a marked number looked
+      gold (unmarked) in normal view while red in expanded view. The marked
+      number is now forced red in every context. */
+(function(){
+const css=document.createElement("style");css.textContent=`
+.ayah.playing{background:rgba(242,193,78,.48)!important;border-radius:10px;
+ box-decoration-break:clone;-webkit-box-decoration-break:clone;
+ box-shadow:inset 0 0 0 1.5px rgba(185,138,46,.55)}
+.r17-frame[data-r17-bg="night"] .ayah.playing,
+#fsReader .fs19-frame[data-r17-bg="night"] .ayah.playing{
+ background:rgba(242,193,78,.34)!important;
+ box-shadow:inset 0 0 0 1.5px rgba(242,193,78,.7)}
+.ayah.marked .an,.r17-text .ayah.marked .an,#page .r17-frame .ayah.marked .an,
+#fsReader .ayah.marked .an,#fsReader .fs19-text .ayah.marked .an,
+html.phone .ayah.marked .an{
+ background:radial-gradient(circle at 35% 30%,#ff8a7a,#d64545 65%,#a82c2c)!important;
+ border-color:#7d1a1a!important;color:#fff!important;
+ box-shadow:0 0 0 3px #f2c14e,0 4px 12px rgba(214,69,69,.65)!important;
+ transform:scale(1.22)}
+`;
+document.head.appendChild(css);
+
+function ayahEls(sn,an){
+ return document.querySelectorAll(
+  "#ay-"+sn+"-"+an+",[data-fs19-ayah='"+sn+":"+an+"'],[data-fsay='"+sn+":"+an+"']")}
+window.__clearAyahPlaying=function(){
+ window.__playingAyah=null;
+ document.querySelectorAll(".ayah.playing").forEach(e=>e.classList.remove("playing"))};
+function paintPlaying(sn,an,scroll=true){
+ document.querySelectorAll(".ayah.playing").forEach(e=>e.classList.remove("playing"));
+ ayahEls(sn,an).forEach(el=>{
+  el.classList.add("playing");
+  if(scroll&&el.id)el.scrollIntoView({block:"center",behavior:"smooth"})})}
+/* Called only from the audio 'playing' event: flip the page first (normal or
+   expanded), then color exactly the ayah that is sounding now. */
+window.__ayahPlaying=function(sn,an){
+ window.__curPlay=[sn,an];window.__playingAyah=[sn,an];
+ if(window.syncPage)syncPage(sn,an);
+ paintPlaying(sn,an)};
+/* Any redraw while recitation is sounding (theme, mark toggle, closing the
+   expansion, page fit) must restore the playing color and marked numbers. */
+let reapplyTimer=null;
+new MutationObserver(()=>{
+ if(!window.__playingAyah)return;
+ clearTimeout(reapplyTimer);
+ reapplyTimer=setTimeout(()=>{
+  const cur=window.__playingAyah;
+  if(!cur)return;
+  if(typeof audioEl!=="undefined"&&audioEl&&!audioEl.paused&&!audioEl.ended)
+   paintPlaying(cur[0],cur[1],false);
+ },60);
+}).observe(document.body,{childList:true,subtree:true});
+/* ===== Unified page shape: every page/surah/reading view identical =====
+   Default and always-applied shape is the continuous justified mushaf page
+   (the 294 screenshot). Short pages (e.g. 295, few ayahs) no longer switch
+   to block-per-ayah spaced layout. Choosing a shape applies it to the whole
+   page, all surahs and all reading views at once, normal and expanded. */
+const shapeCss=document.createElement("style");shapeCss.textContent=`
+.r17-inner,.fs19-inner{text-align:justify;text-align-last:center}
+.r17-inner[data-page-shape="mushaf"] .ayah,
+.fs19-inner[data-page-shape="mushaf"] .ayah,
+#lisText .ayah{
+ display:inline!important;text-align:justify;text-align-last:center}
+.r17-inner[data-page-shape="center"],.fs19-inner[data-page-shape="center"]{
+ text-align:center;text-align-last:center}
+.r17-inner[data-page-shape="center"] .ayah,
+.fs19-inner[data-page-shape="center"] .ayah,
+html[data-page-shape="center"] #lisText .ayah{
+ display:inline!important;text-align:center}
+html body #page .r17-frame .r17-text .r17-inner[data-page-shape="ayah"] .ayah.ayah,
+html body #fsReader .fs19-text .fs19-inner[data-page-shape="ayah"] .ayah.ayah,
+html[data-page-shape="ayah"] #lisText .ayah{
+ display:block!important;text-align:justify;text-align-last:center;
+ margin-bottom:.35em}
+`;
+document.head.appendChild(shapeCss);
+S.fs=S.fs||{};
+if(!S.fs.pageShape)S.fs.pageShape="mushaf";
+document.documentElement.dataset.pageShape=S.fs.pageShape;
+window.setPageShape=function(v){
+ if(!["mushaf","center","ayah"].includes(v))v="mushaf";
+ S.fs.pageShape=v;save();
+ document.documentElement.dataset.pageShape=v;
+ document.querySelectorAll(".r17-inner,.fs19-inner")
+  .forEach(el=>{el.classList.remove("short");el.dataset.pageShape=v});
+ document.querySelectorAll("[data-r17-shape],[data-fs19-shape]")
+  .forEach(s=>s.value=v);
+ const fsOpen=document.querySelector("#fsReader.open");
+ if(fsOpen&&window.__fsRedraw)__fsRedraw();
+ else if((curPage==="surah"||curPage==="page604")&&window.__r17Render)
+  __r17Render(curPage);
+ toast(v==="mushaf"
+  ?"📖 شكل عرض الصفحة الآن: مصحف متصل موحد في كل الصفحات والسور والقراءة"
+  :v==="center"?"📖 شكل عرض الصفحة الآن: متصل متمركز الأسطر في كل الصفحات والسور والقراءة"
+  :"📖 شكل عرض الصفحة الآن: كل آية في سطرها في كل الصفحات والسور والقراءة")};
+window.__SAKINA_SYNC21=true;
 })();
 
 </script></body></html>
