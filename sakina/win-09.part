@@ -5585,6 +5585,123 @@ window.setPageShape=function(v){
   ?"📖 شكل عرض الصفحة الآن: مصحف متصل موحد في كل الصفحات والسور والقراءة"
   :v==="center"?"📖 شكل عرض الصفحة الآن: متصل متمركز الأسطر في كل الصفحات والسور والقراءة"
   :"📖 شكل عرض الصفحة الآن: كل آية في سطرها في كل الصفحات والسور والقراءة")};
+/* Small clear space after every ayah number, never stuck to the next ayah */
+const numCss=document.createElement("style");numCss.textContent=`
+.ayah .an{margin-inline-start:.3em!important;margin-inline-end:.85em!important}
+`;
+document.head.appendChild(numCss);
+
+/* ===== Tilawa: the full mushaf page, following every ayah =====
+   The old section dumped the whole surah text and only the chosen ayah was
+   visible/highlighted. Now it shows exactly the specified page complete
+   (same unified mushaf shape as pages 305/306), plays the whole page or
+   from a chosen ayah onward, colors each ayah as it sounds, and flips the
+   displayed page automatically as recitation crosses into the next page. */
+let listenPage=0;
+const plain21=n=>String(n).replace(/[\u064B-\u0652\u0670\u06D6-\u06ED]/g,"");
+function listenFrameHTML(pg){
+ const items=pageAyahs(pg);
+ const names=[...new Set(items.map(([s])=>plain21(s[1])))].join(" · ");
+ let body="";
+ items.forEach(([s,i])=>{
+  if(i===0){
+   body+='<span class="r17-band">سورة '+esc(plain21(s[1]))+"</span>";
+   if(s[0]!==1&&s[0]!==9)
+    body+='<span class="r17-basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span>';
+   const txt=(s[0]!==1&&s[0]!==9)?s[4][0].split(" ").slice(4).join(" "):s[4][0];
+   const bm=S.bookmarks.some(b=>b.s===s[0]&&b.a===1);
+   body+='<span class="ayah'+(bm?" marked":"")+'" id="ay-'+s[0]+'-1" '+
+    'onclick="ayahMenu('+s[0]+',1)">'+
+    ((S.fs&&S.fs.tajweed)?tjHtml(txt):esc(txt))+
+    '<span class="an" onclick="event.stopPropagation();toggleAyahMark('+s[0]+',1)">1</span></span> ';
+  }else body+=ayahHtml(s,i,{});
+ });
+ return '<div class="mushaf r17-frame" data-r17-bg="'+S.fs.bg+'" '+
+  'style="background:'+(S.fs.bg==="night"
+   ?"linear-gradient(180deg,#16283f,#0d1b2c)":"linear-gradient(180deg,#fffdf4,#fdf7df 55%,#fbf0cd)")+
+  ';color:'+(S.fs.bg==="night"?"#f2f6fa":"#22303a")+'">'+
+  '<div class="r17-strip"><span>سورة '+esc(names)+'</span><span>الجزء '+
+  items[0][0][7][items[0][1]]+'</span><span>صفحة '+pg+'</span></div>'+
+  '<div class="r17-text"><div class="r17-inner" data-page-shape="'+
+  ((S.fs&&S.fs.pageShape)||"mushaf")+'">'+body+"</div></div>"+
+  '<div class="r17-foot">۞ '+pg+" ۞</div></div>"}
+PAGES.listen=function(){
+ if(!listenPage)listenPage=Q.surahs[curSurah-1][6][Math.max(0,curAyah-1)]||1;
+ listenPage=Math.max(1,Math.min(604,listenPage));
+ const items=pageAyahs(listenPage);
+ const firstSurah=items[0][0][0];
+ const page=document.querySelector("#page");
+ page.innerHTML=head("🎧 التلاوة",
+  "الصفحة كاملة كما في المصحف، وتتابع الآيات كلها آية آية مع صوت القارئ وتقلب الصفحة تلقائيًا")+
+  '<div class="card"><div class="rowflex" style="flex-wrap:wrap">'+
+  '<label>القارئ <select id="recSel">'+RECITERS.map((r,i)=>
+   '<option value="'+i+'"'+(i===S.reciter?" selected":"")+">"+esc(r[0])+"</option>").join("")+"</select></label>"+
+  '<label>السورة <select id="lisSurah">'+Q.surahs.map(x=>
+   '<option value="'+x[0]+'"'+(x[0]===firstSurah?" selected":"")+">"+x[0]+". "+esc(plain21(x[1]))+"</option>").join("")+"</select></label>"+
+  '<label>الصفحة <input type="number" id="lisPage" min="1" max="604" value="'+listenPage+'" style="width:92px"></label>'+
+  '<button class="btn sm" id="lisGo">اعرض الصفحة كاملة</button>'+
+  '<label>من آية <select id="lisFrom">'+items.map(([s,i])=>
+   '<option value="'+s[0]+":"+(i+1)+'">'+esc(plain21(s[1]))+" · الآية "+(i+1)+"</option>").join("")+"</select></label>"+
+  '<label>شكل عرض الصفحة <select data-r17-shape>'+
+  '<option value="mushaf"'+(((S.fs&&S.fs.pageShape)||"mushaf")==="mushaf"?" selected":"")+'>مصحف متصل موحد — كل الصفحات</option>'+
+  '<option value="center"'+((S.fs&&S.fs.pageShape)==="center"?" selected":"")+'>متصل متمركز الأسطر</option>'+
+  '<option value="ayah"'+((S.fs&&S.fs.pageShape)==="ayah"?" selected":"")+'>كل آية في سطرها</option></select></label>'+
+  '<label>السرعة <select id="speedSel">'+[0.5,0.75,1,1.25,1.5].map(v=>
+   '<option value="'+v+'"'+(v===S.speed?" selected":"")+">"+v+"×</option>").join("")+"</select></label>"+
+  '<label>تكرار الآية <select id="repSel">'+[1,2,3,5,10].map(v=>
+   '<option value="'+v+'"'+(v===S.repeat?" selected":"")+">"+v+"</option>").join("")+"</select></label></div>"+
+  '<div class="rowflex" style="margin-top:1rem;flex-wrap:wrap">'+
+  '<button class="btn gold" id="lisPlayPage" style="font-size:1.05rem">▶ استمع للصفحة كاملة</button>'+
+  '<button class="btn" id="lisPlayFrom">▶ من الآية المحددة وتابع كل الآيات</button>'+
+  '<button class="btn gold" data-r17-pause>⏸ إيقاف / استكمال</button>'+
+  '<button class="btn ghost" data-r17-stop>⏹ إيقاف الصوت</button>'+
+  '<button class="btn ghost" id="lisPrev">◀ الصفحة السابقة</button>'+
+  '<button class="btn ghost" id="lisNext">الصفحة التالية ▶</button>'+
+  '<button class="btn gold" id="lisExpand">⛶ توسيع بكامل الشاشة</button>'+
+  '<span id="playerInfo" class="mut" style="font-weight:800"></span></div></div>'+
+  '<div id="lisText" style="margin-top:1rem">'+listenFrameHTML(listenPage)+"</div>";
+ const q=s=>page.querySelector(s);
+ q("#recSel").onchange=e=>{S.reciter=+e.target.value;save();
+  const cur=window.__curPlay,queue=(typeof playQueue!=="undefined"?playQueue.slice():[]);
+  if(cur&&typeof audioEl!=="undefined"&&audioEl){playAyah(cur[0],cur[1]);playQueue=queue;
+   toast("🎧 بدّلنا القارئ إلى "+RECITERS[S.reciter][0]+" من نفس الآية والموضع")}
+  else toast("🎧 القارئ الآن: "+RECITERS[S.reciter][0])};
+ q("#lisSurah").onchange=e=>{curSurah=+e.target.value;curAyah=1;
+  listenPage=Q.surahs[curSurah-1][6][0];PAGES.listen()};
+ q("#lisGo").onclick=()=>{listenPage=Math.max(1,Math.min(604,+q("#lisPage").value||1));
+  const it=pageAyahs(listenPage)[0];curSurah=it[0][0];curAyah=it[1]+1;PAGES.listen()};
+ q("[data-r17-shape]").onchange=e=>setPageShape(e.target.value);
+ q("#speedSel").onchange=e=>{S.speed=+e.target.value;save();
+  if(audioEl)audioEl.playbackRate=S.speed};
+ q("#repSel").onchange=e=>{S.repeat=+e.target.value;save()};
+ q("#lisPlayPage").onclick=()=>{stopAudio();
+  playQueue=[];pageAyahs(listenPage).forEach(([s,i])=>{
+   for(let r=0;r<S.repeat;r++)playQueue.push([s[0],i+1])});
+  toast("🎧 صفحة "+listenPage+" كاملة بصوت "+RECITERS[S.reciter][0]);
+  playNext();setTimeout(()=>window.paintAudioBtns&&paintAudioBtns(),120)};
+ q("#lisPlayFrom").onclick=()=>{
+  const[sn,an]=q("#lisFrom").value.split(":").map(Number);
+  stopAudio();playQueue=[];
+  for(let a=an;a<=Q.surahs[sn-1][4].length;a++)
+   for(let r=0;r<S.repeat;r++)playQueue.push([sn,a]);
+  toast("🎧 من "+plain21(Q.surahs[sn-1][1])+" الآية "+an+" ونتابع كل الآيات صفحة صفحة");
+  playNext();setTimeout(()=>window.paintAudioBtns&&paintAudioBtns(),120)};
+ page.querySelectorAll("[data-r17-pause]").forEach(b=>b.onclick=togglePauseAudio);
+ page.querySelectorAll("[data-r17-stop]").forEach(b=>b.onclick=stopReaderAudio);
+ q("#lisPrev").onclick=()=>{if(listenPage>1){listenPage--;PAGES.listen()}};
+ q("#lisNext").onclick=()=>{if(listenPage<604){listenPage++;PAGES.listen()}};
+ q("#lisExpand").onclick=()=>openFullReader(listenPage);
+ if(window.paintAudioBtns)paintAudioBtns();
+ if(window.injectLex)setTimeout(injectLex,60)};
+/* Tilawa page flips with recitation into the next page automatically */
+const _sync21=window.syncPage;
+window.syncPage=function(sn,an){
+ if(curPage==="listen"){
+  const pg=Q.surahs[sn-1][6][an-1];
+  if(pg!==listenPage){listenPage=pg;PAGES.listen();
+   toast("📄 قلبنا صفحة التلاوة تلقائيًا إلى "+pg+" مع القارئ")}
+  return}
+ if(_sync21)_sync21(sn,an)};
 window.__SAKINA_SYNC21=true;
 })();
 
