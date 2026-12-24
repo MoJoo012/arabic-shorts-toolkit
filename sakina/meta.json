@@ -1,10 +1,10 @@
 {
- "version": "13.20",
- "build": 1798153549,
+ "version": "13.21",
+ "build": 1798154191,
  "apk_size": 29771691,
  "apk_sha256": "1731883748d2e2b51b58a556eeeef53db30407d499ce395533bd871bb03b10e1",
- "win_size": 45808515,
- "win_sha256": "bc154bd09a9e2beafb882373d45e7f6d0cee6add40d5183f4a197af041216ef4",
+ "win_size": 45815098,
+ "win_sha256": "0765bf77959d7fa6515775ee62f14e978503b7a391b3636bddce100a7fabc67e",
  "apk_parts": 12,
  "win_parts": 14
 }
