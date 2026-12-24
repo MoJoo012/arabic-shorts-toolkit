@@ -1,14 +1,10 @@
 {
+ "version": "11.1",
+ "build": 1798099541,
  "apk_size": 16349099,
- "apk_sha256": "dc1fab2de985f6f385891afaf83ab6b5e22323870dfb3e751bb24858ec56ca6e",
- "win_size": 33746310,
- "win_sha256": "a441efe5277183cda0eac0039c7046a4f6a525168c9a0973d54913547c96f746",
- "files": {
-  "README.md": 153,
-  "apk-0.b64": 10899400,
-  "apk-1.b64": 10899400,
-  "win-0.part": 251974,
-  "win-1.part": 16668066,
-  "win-2.part": 16826270
- }
+ "apk_sha256": "785fe115378b1b215ac63b7776b952975854b374491d9b663cd9d932584a657c",
+ "win_size": 33749008,
+ "win_sha256": "aa9624505bfeeac7cf051be237fcc3c9587c400c7b236bada6f41707c36eb20d",
+ "apk_parts": 7,
+ "win_parts": 10
 }
