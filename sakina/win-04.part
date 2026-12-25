@@ -10430,6 +10430,237 @@ window.__SAKINA_V60=()=>({
 });
 })();
 
+/* ===== سَكينة 13.25: إضافات رئيسية ديكو بالصور =====
+   1) المربع الخالي بجانب «حديث اليوم» صار «قصة اليوم» من قسم
+      السيرة والقصص، نفس الحجم والعرض وكل شيء تمامًا الذي بجانبه،
+      مع زر قراءة القصة كاملة وزر تغيير القصة أو السيرة.
+   2) مربع مماثل تمامًا للمربعات بجانب «مسابقة» باسم «أدوات
+      الروزنامة» يفتح قسم أدوات الروزنامة بما داخله.
+   3) آية اليوم: مربع صغير «آية جديدة» يعرض آية أخرى تلقائيًا،
+      ومربع صغير «التفسير» يعرض تفسير الآية المعروضة أيًا كانت،
+      بجانب «استمع» بالضبط وبنفس حجمه، يمينه أسفل «اقرأ في
+      المصحف» و«مشاركة» بإتقان واحترافية.
+   4) الضغط على حديث اليوم يعرض صفحة الحديث بالكامل.
+   5) ذكر اليوم: مربع قصير «ذكر جديد» يعرض ذكرًا آخر تلقائيًا. */
+(function(){
+"use strict";
+const style=document.createElement("style");
+style.textContent=`
+#mhStoryToday{display:flex;flex-direction:column}
+#mhStoryToday .mh-story-excerpt{line-height:1.9;flex:1}
+#mhStoryToday .rowflex,#mhAyah .mh-ayah-actions{flex-wrap:wrap}
+#mhAyah .mh-ayah-actions{display:flex;gap:.55rem;align-items:center;margin-top:.7rem}
+#mhAyah .mh-ayah-actions .btn{min-height:44px}
+#mhAyah .mh-ayah-row2 .btn{flex:1 1 0!important;width:0!important;margin:0!important}
+#mhAyah .mh-ayah-tafsir{margin-top:.8rem;line-height:2.1;text-align:right}
+.mh-hadith-click{cursor:pointer}
+#mhZikr .mh-zikr-new{margin-top:.65rem}
+`;
+document.head.appendChild(style);
+
+function cardByTitle(txt){
+ return [...document.querySelectorAll("#page .card")].find(c=>{
+  const h=c.querySelector("h3");
+  return h&&h.textContent.includes(txt);
+ });
+}
+function storyDayIdx(){
+ const d=new Date();
+ return (d.getFullYear()*372+(d.getMonth()+1)*31+d.getDate())%STORIES.length;
+}
+let storyIdx=null;
+function paintStory(card){
+ if(storyIdx==null)storyIdx=storyDayIdx();
+ const it=STORIES[storyIdx];if(!it)return;
+ const title=it[0].replace(/^[^·]+·\s*/,"");
+ const body=String(it[1]||"").replace(/\n+/g," ").trim();
+ card.innerHTML='<h3>🌟 قصة اليوم <span class="tag">السيرة والقصص</span></h3>'+
+  '<div class="mh-story-excerpt"><b>'+esc(title)+'</b><div class="small" style="line-height:1.9;margin-top:.35rem">'+
+  esc(body.slice(0,180))+(body.length>180?"…":"")+'</div></div>'+
+  '<div class="rowflex" style="margin-top:.7rem;flex-wrap:wrap">'+
+  '<button type="button" class="btn sm gold" data-story-read>📖 قراءة القصة كاملة</button>'+
+  '<button type="button" class="btn sm ghost" data-story-change>🔄 تغيير القصة</button></div>';
+ card.querySelector("[data-story-read]").onclick=()=>{
+  if(window.__sakinaOpenStory)__sakinaOpenStory(storyIdx);
+  else go("stories");
+ };
+ card.querySelector("[data-story-change]").onclick=()=>{
+  let next=storyIdx;
+  while(STORIES.length>1&&next===storyIdx)
+   next=Math.floor(Math.random()*STORIES.length);
+  storyIdx=next;paintStory(card);
+ };
+}
+function addStory(hadith){
+ if(document.querySelector("#mhStoryToday"))return;
+ const card=document.createElement("div");
+ card.className="card";card.id="mhStoryToday";
+ paintStory(card);
+ hadith.after(card);
+}
+function addRoznama(){
+ const tiles=[...document.querySelectorAll("#page .tiles .tile")];
+ const quiz=tiles.find(t=>t.textContent.includes("مسابقة"));
+ if(!quiz||document.querySelector("#mhRoznamaTile"))return;
+ const b=document.createElement("button");
+ b.className="tile";b.id="mhRoznamaTile";b.type="button";
+ b.innerHTML='<div class="tic">🧰</div><b>أدوات الروزنامة</b><span>52 أداة دون إنترنت</span>';
+ b.onclick=()=>go("tools2");
+ quiz.after(b);
+}
+let ayahState=null;
+function flatAyahs(){
+ const flat=[];
+ Q.surahs.forEach(s=>s[4].forEach((t,i)=>{
+  if(t.length>25&&t.length<220)flat.push([s,i]);
+ }));
+ return flat;
+}
+function paintAyah(card){
+ const[s,i]=ayahState;
+ const tag=card.querySelector("h3 .tag");
+ if(tag)tag.textContent=s[1]+" "+(i+1);
+ const q=card.querySelector(".qtext");
+ if(q)q.textContent=s[4][i];
+ const read=card.querySelector("[data-ayah-read]");
+ if(read)read.onclick=()=>openSurah(s[0],i+1);
+ const share=card.querySelector("[data-ayah-share]");
+ if(share)share.onclick=()=>shareTxt(s[4][i]+" — "+s[1]+" "+(i+1));
+ const box=card.querySelector(".mh-ayah-tafsir");
+ if(box){box.hidden=true;box.innerHTML=""}
+}
+function addAyahButtons(){
+ const card=document.querySelector("#mhAyah")||cardByTitle("آية اليوم");
+ if(!card||card.querySelector("[data-ayah-new]"))return;
+ if(!ayahState){
+  try{const ay=ayahOfDay();ayahState=[ay.s,ay.i]}catch(e){return}
+ }
+ const buttons=[...card.querySelectorAll("button")];
+ const read=buttons.find(b=>b.textContent.includes("اقرأ في المصحف"));
+ const share=buttons.find(b=>b.textContent.includes("مشاركة"));
+ const listen=buttons.find(b=>b.textContent.includes("استمع"));
+ if(!read)return;
+ read.dataset.ayahRead="1";
+ if(share)share.dataset.ayahShare="1";
+ const row1=document.createElement("div");
+ row1.className="mh-ayah-actions";
+ read.before(row1);row1.appendChild(read);
+ if(share)row1.appendChild(share);
+ const row2=document.createElement("div");
+ row2.className="mh-ayah-actions mh-ayah-row2";
+ const newBtn=document.createElement("button");
+ newBtn.type="button";newBtn.className="btn sm ghost";
+ newBtn.dataset.ayahNew="1";newBtn.textContent="🔄 آية جديدة";
+ const tafBtn=document.createElement("button");
+ tafBtn.type="button";tafBtn.className="btn sm ghost";
+ tafBtn.dataset.ayahTafsir="1";tafBtn.textContent="📚 التفسير";
+ row2.appendChild(newBtn);row2.appendChild(tafBtn);
+ if(listen)row2.appendChild(listen);
+ row1.after(row2);
+ const box=document.createElement("div");
+ box.className="mh-ayah-tafsir";box.hidden=true;
+ row2.after(box);
+ newBtn.onclick=()=>{
+  const flat=flatAyahs();let next=ayahState;
+  while(flat.length>1&&next[0]===ayahState[0]&&next[1]===ayahState[1])
+   next=flat[Math.floor(Math.random()*flat.length)];
+  ayahState=next;paintAyah(card);
+ };
+ tafBtn.onclick=async()=>{
+  const[s,i]=ayahState;
+  const idx=(S.custom&&S.custom.tafsir>=0&&S.custom.tafsir<=2)?S.custom.tafsir:2;
+  box.hidden=false;
+  box.innerHTML="<b>📚 "+esc(TAFSIRS[idx][0])+" — "+esc(s[1])+" "+(i+1)+"</b><p>جارٍ فتح التفسير من داخل سَكينة…</p>";
+  let t="";
+  try{t=await tafsirText(s[0],i+1,idx)}catch(e){t="تعذر فتح التفسير من داخل الجهاز."}
+  box.innerHTML="<b>📚 "+esc(TAFSIRS[idx][0])+" — "+esc(s[1])+" "+(i+1)+"</b><p>"+esc(t)+"</p>";
+ };
+ paintAyah(card);
+}
+function wireHadith(){
+ const card=cardByTitle("حديث اليوم");
+ if(!card||card.dataset.hadithWired)return;
+ card.dataset.hadithWired="1";
+ card.classList.add("mh-hadith-click");
+ card.title="اضغط لعرض الحديث بالكامل";
+ card.addEventListener("click",e=>{
+  if(e.target.closest("button,a,select,input,label"))return;
+  let hd=null;
+  try{hd=hadithOfDay()}catch(err){}
+  if(!hd)return;
+  modal('<h3 style="line-height:1.7">📜 حديث اليوم <span class="tag">'+esc(hd[0])+'</span></h3>'+
+   '<div style="line-height:2.15;font-size:1.12rem;margin-top:.7rem">'+esc(hd[1])+'</div>'+
+   '<div class="rowflex" style="flex-wrap:wrap;margin-top:1rem">'+
+   '<button type="button" class="btn sm gold" id="mhHadithAll">كل الأحاديث</button>'+
+   '<button type="button" class="btn sm ghost" id="mhHadithListen">🔊 استمع</button></div>');
+  const all=document.querySelector("#mhHadithAll");
+  if(all)all.onclick=()=>{const m=document.querySelector("#modal");if(m)m.classList.remove("open");go("hadith")};
+  const listen=document.querySelector("#mhHadithListen");
+  if(listen)listen.onclick=ev=>{
+   if(window.sakinaSpeak)sakinaSpeak(hd[1],ev.currentTarget,"narrator");
+  };
+ });
+}
+let zikrState=null;
+function addZikrNew(){
+ const card=document.querySelector("#mhZikr")||cardByTitle("ذكر اليوم");
+ if(!card||card.querySelector("[data-zikr-new]"))return;
+ const b=document.createElement("button");
+ b.type="button";b.className="btn sm ghost mh-zikr-new";
+ b.dataset.zikrNew="1";b.textContent="🔄 ذكر جديد";
+ b.onclick=()=>{
+  const all=Object.values(AZKAR).flat();if(!all.length)return;
+  let next=zikrState;
+  while(all.length>1&&next===zikrState)
+   next=all[Math.floor(Math.random()*all.length)];
+  zikrState=next;
+  const q=card.querySelector(".qtext");
+  if(q)q.textContent=next[0];
+  const mut=[...card.querySelectorAll(".mut")].find(el=>el.textContent.includes("يُقال"));
+  if(mut)mut.textContent="يُقال "+next[1]+" مرة"+(next[2]?" · "+next[2]:"");
+ };
+ card.appendChild(b);
+}
+function placeAyahListen(){
+ const card=document.querySelector("#mhAyah");
+ if(!card)return;
+ const row2=card.querySelector("[data-ayah-new]")?.closest(".mh-ayah-actions");
+ const listen=card.querySelector(".sakina-listen");
+ if(row2&&listen&&listen.parentElement!==row2){
+  listen.style.margin="0";row2.appendChild(listen);
+ }
+}
+function enhance61(){
+ if(typeof curPage==="undefined"||curPage!=="home")return;
+ placeAyahListen();
+ const hadith=cardByTitle("حديث اليوم");
+ if(hadith)addStory(hadith);
+ addRoznama();
+ addAyahButtons();
+ wireHadith();
+ addZikrNew();
+}
+let queued61=false;
+function queue61(){
+ if(queued61)return;queued61=true;
+ requestAnimationFrame(()=>{queued61=false;enhance61()});
+}
+const page61=document.querySelector("#page");
+if(page61&&window.MutationObserver)
+ new MutationObserver(queue61).observe(page61,{childList:true,subtree:true});
+enhance61();queue61();
+window.__SAKINA_V61=()=>({
+ story:!!document.querySelector("#mhStoryToday"),
+ storyIdx,
+ roznama:!!document.querySelector("#mhRoznamaTile"),
+ ayahNew:!!document.querySelector("[data-ayah-new]"),
+ ayahTafsir:!!document.querySelector("[data-ayah-tafsir]"),
+ ayah:ayahState?[ayahState[0][0],ayahState[1]+1]:null,
+ hadithWired:!!document.querySelector("[data-hadith-wired]"),
+ zikrNew:!!document.querySelector("[data-zikr-new]")
+});
+})();
+
 </script>
 <script type="text/plain" data-sakina-chunk="content-fiqh-life.js">const EXP_FIQH_LIFE=[
 ["الطهارة · وجوب إزالة النجاسة عن البدن والثوب للصلاة", "الأصل في الأشياء الطهارة حتى تثبت نجاستها بدليل، والطهارة شرط لصحة الصلاة تزال فيه النجاسة بالماء وما يقوم مقامه عند جمهور الفقهاء. وفي مسألة «وجوب إزالة النجاسة عن البدن والثوب للصلاة» يضبط الحكم بتحقق الصورة الواقعية كما هي، لأن إصدار الحكم قبل تصور المسألة تصورا صحيحا من أسباب الخطأ في الفتوى. وفي هذه المسألة تفاصيل وخلاف معتبر بين المذاهب في بعض صورها، فلا يقدم القول المختلف فيه على أنه يقين، وإنما يرجح بالدليل ويراعى حال السائل. ومن كانت له واقعة خاصة أو التبس عليه الحكم فليعرض تفاصيلها على أهل العلم الموثوقين قبل العمل، فالفتوى الخاصة تتغير بتغير الحال والزمان والمكان.", "المائدة 6؛ حديث «الطهور شطر الإيمان» رواه مسلم"],
@@ -11677,8 +11908,4 @@ window.__SAKINA_V60=()=>({
 ["الأخوة والصداقة · هدية نور الجميلة", "في أول يوم من الإجازة خرج نور من بيته متجهًا إلى حديقة الحي الكبيرة وهو يردد أذكار الصباح بهدوء. كان نور يحب الأخوة والصداقة الصادقة حبًا كبيرًا، لكنه واجه في ذلك اليوم موقفًا صغيرًا يحتاج إلى تفكير هادئ وحكمة. سأله صديقه المقرب هشام بفضول: «ماذا ستفعل الآن يا بطل؟» ففكر نور قليلًا قبل أن يجيب. تذكّر نور كلام والديه ومعلمه عن الأخوة والصداقة الصادقة، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. ردّ نور بأدب: «شكرًا لك، سأفعل ما يرضي الله ويسعد من حولي.» بدأ نور بخطوة صغيرة واثقة، ثم وقف بجانب صديقه وقت الشدة وشاركه فرحه وحزنه وهو يبتسم ويدعو الله أن يتقبل منه. كاد أن يتوقف في منتصف الطريق، لكنه تذكر هدفه الجميل فأكمل بثبات وابتسامة. وقف صديقه المقرب هشام بجانبه يشجعه بكلمات طيبة، فازدادت همته وقويت عزيمته كثيرًا. بعد قليل ظهر أثر الخير واضحًا للجميع، وازدادت صداقتهما قوة وصارا مثالًا للأصدقاء الأوفياء، فعمّت الفرحة المكان كله. احتضنته أمه وقالت بحنان: «أنا فخورة بك يا نور، جعلك الله من الصالحين.» عاد نور إلى بيته سعيدًا، وحكى لأسرته ما حدث قبل أن ينام وقلبه مطمئن راضٍ. العبرة: الصديق الصالح كنز، والأخوة في الله تدوم وتثمر، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
 ["الأخوة والصداقة · ليلى وصديق العمر", "في ليلة مقمرة جميلة ذهب ليلى إلى مكتبة الأطفال الملونة وهو يحمل قبّعته الحمراء ويبتسم بسعادة ونشاط. عرف ليلى منذ صغره قيمة الأخوة والصداقة الصادقة، وجاء اليوم الذي سيختبر فيه هذا الدرس الجميل بنفسه. نظر إليه صديقته المقربة ندى وقال له بلطف: «ما رأيك أن نفكر معًا بهدوء قبل أن نتصرف؟» تذكّر ليلى كلام والديه ومعلمه عن الأخوة والصداقة الصادقة، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال ليلى بثقة وهدوء: «سأفعل الصواب بإذن الله، حتى لو احتاج الأمر إلى قليل من الصبر.» بدأ ليلى بخطوة صغيرة واثقة، ثم وقف بجانب صديقه وقت الشدة وشاركه فرحه وحزنه وهو يبتسم ويدعو الله أن يتقبل منه. لم تكن الخطوة الأولى سهلة، لكنه لم يستسلم ولم يغضب ولم يتراجع عن الخير أبدًا. مدّ صديقته المقربة ندى يده إليه بابتسامة، فتعلم ليلى أن التعاون يصنع المعجزات الصغيرة. بعد قليل ظهر أثر الخير واضحًا للجميع، وازدادت صداقتهما قوة وصارا مثالًا للأصدقاء الأوفياء، فعمّت الفرحة المكان كله. ابتسم الجميع حوله وقالوا: «شكرًا يا ليلى، لقد علمتنا اليوم درسًا جميلًا لا يُنسى.» في نهاية اليوم جلس ليلى مع أسرته وحكى لهم الحكاية كلها ففرحوا به كثيرًا. العبرة: الصديق الصالح كنز، والأخوة في الله تدوم وتثمر، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
 ["الأخوة والصداقة · مغامرة هنا الصغيرة", "في صباح يوم ممطر خفيف استيقظ هنا مبكرًا وتوجه إلى بيت جده وجدته وقلبه مليء بالحماس والفرح. تعلّم هنا من أسرته ومعلمه معنى الأخوة والصداقة الصادقة، وكان ينتظر فرصة ليطبقه في حياته اليومية. اقترب منه صديقه أحمد وهمس في أذنه: «أنا واثق أنك ستفعل الصواب كعادتك دائمًا.» تذكّر هنا كلام والديه ومعلمه عن الأخوة والصداقة الصادقة، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. أجاب هنا وهو يبتسم: «بسم الله نبدأ، فمن توكل على الله كفاه وأعانه.» بدأ هنا بخطوة صغيرة واثقة، ثم وقف بجانب صديقه وقت الشدة وشاركه فرحه وحزنه وهو يبتسم ويدعو الله أن يتقبل منه. شعر في البداية بقليل من التردد، ثم تذكر أن الله مع الصابرين فاطمأن قلبه تمامًا. شاركه صديقه أحمد الفرحة والعمل، فصار اليوم أجمل بصحبة صديق وفيّ مخلص. بعد قليل ظهر أثر الخير واضحًا للجميع، وازدادت صداقتهما قوة وصارا مثالًا للأصدقاء الأوفياء، فعمّت الفرحة المكان كله. صفق له الحاضرون بفرح وقالوا: «أحسنت يا هنا، أنت مثال جميل لأطفال حينا.» نام هنا تلك الليلة نومًا هادئًا جميلًا، وهو يحلم بأن يفعل خيرًا جديدًا غدًا. العبرة: الصديق الصالح كنز، والأخوة في الله تدوم وتثمر، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["الأخوة والصداقة · ريم ونور الإيمان", "ذات مساء هادئ لطيف كان ريم يلعب قرب حيّه الصغير الدافئ ومعه مصحفه الصغير حين بدأت حكايتنا الجميلة. كان قلب ريم معلقًا بـالأخوة والصداقة الصادقة، فإذا به أمام موقف حقيقي يثبت فيه صدق ما تعلمه. ابتسم له صديقته سلمى وقال: «تذكّر ما تعلمناه معًا، فالخير دائمًا أقرب مما نظن.» تذكّر ريم كلام والديه ومعلمه عن الأخوة والصداقة الصادقة، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال ريم وعيناه تلمعان: «سأحاول من كل قلبي، والله يحب من يعمل بإخلاص.» بدأ ريم بخطوة صغيرة واثقة، ثم وقف بجانب صديقه وقت الشدة وشاركه فرحه وحزنه وهو يبتسم ويدعو الله أن يتقبل منه. واجهته صعوبة صغيرة في الطريق، فتنفس بعمق ودعا الله أن يعينه ويوفقه للصواب. ساعده صديقته سلمى بلطف ومحبة، فصار العمل أجمل وأسهل حين تعاون الأصدقاء معًا. بعد قليل ظهر أثر الخير واضحًا للجميع، وازدادت صداقتهما قوة وصارا مثالًا للأصدقاء الأوفياء، فعمّت الفرحة المكان كله. قال له معلمه بفخر: «بارك الله فيك يا ريم، هكذا يكون المؤمن الصغير الكبير بأخلاقه.» شكر ريم الله على هذا اليوم الجميل، ووعد نفسه أن يكرر هذا الخير كل يوم. العبرة: الصديق الصالح كنز، والأخوة في الله تدوم وتثمر، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["الأخوة والصداقة · فرحة سارة الكبيرة", "قبل النوم بقليل خرج سارة من بيته متجهًا إلى حديقة الحي الكبيرة وهو يردد أذكار الصباح بهدوء. كان سارة يحب الأخوة والصداقة الصادقة حبًا كبيرًا، لكنه واجه في ذلك اليوم موقفًا صغيرًا يحتاج إلى تفكير هادئ وحكمة. سأله أخوه الصغير علي بفضول: «ماذا ستفعل الآن يا بطل؟» ففكر سارة قليلًا قبل أن يجيب. تذكّر سارة كلام والديه ومعلمه عن الأخوة والصداقة الصادقة، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. ردّ سارة بأدب: «شكرًا لك، سأفعل ما يرضي الله ويسعد من حولي.» بدأ سارة بخطوة صغيرة واثقة، ثم وقف بجانب صديقه وقت الشدة وشاركه فرحه وحزنه وهو يبتسم ويدعو الله أن يتقبل منه. كاد أن يتوقف في منتصف الطريق، لكنه تذكر هدفه الجميل فأكمل بثبات وابتسامة. وقف أخوه الصغير علي بجانبه يشجعه بكلمات طيبة، فازدادت همته وقويت عزيمته كثيرًا. بعد قليل ظهر أثر الخير واضحًا للجميع، وازدادت صداقتهما قوة وصارا مثالًا للأصدقاء الأوفياء، فعمّت الفرحة المكان كله. احتضنته أمه وقالت بحنان: «أنا فخورة بك يا سارة، جعلك الله من الصالحين.» عاد سارة إلى بيته سعيدًا، وحكى لأسرته ما حدث قبل أن ينام وقلبه مطمئن راضٍ. العبرة: الصديق الصالح كنز، والأخوة في الله تدوم وتثمر، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["قصص قبل النوم · سارة وكتابه المفضل", "ذات مساء هادئ لطيف ذهب سارة إلى مدرسته الجميلة وهو يحمل كتابه المفضل ويبتسم بسعادة ونشاط. عرف سارة منذ صغره قيمة الهدوء والذكر قبل النوم، وجاء اليوم الذي سيختبر فيه هذا الدرس الجميل بنفسه. نظر إليه صديقته سلمى وقال له بلطف: «ما رأيك أن نفكر معًا بهدوء قبل أن نتصرف؟» تذكّر سارة كلام والديه ومعلمه عن الهدوء والذكر قبل النوم، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال سارة بثقة وهدوء: «سأفعل الصواب بإذن الله، حتى لو احتاج الأمر إلى قليل من الصبر.» بدأ سارة بخطوة صغيرة واثقة، ثم توضأ وقرأ آية الكرسي والمعوذتين ونام على جانبه الأيمن وهو يبتسم ويدعو الله أن يتقبل منه. لم تكن الخطوة الأولى سهلة، لكنه لم يستسلم ولم يغضب ولم يتراجع عن الخير أبدًا. مدّ صديقته سلمى يده إليه بابتسامة، فتعلم سارة أن التعاون يصنع المعجزات الصغيرة. بعد قليل ظهر أثر الخير واضحًا للجميع، ونام نومًا هادئًا وحلم أحلامًا جميلة واستيقظ نشيطًا، فعمّت الفرحة المكان كله. ابتسم الجميع حوله وقالوا: «شكرًا يا سارة، لقد علمتنا اليوم درسًا جميلًا لا يُنسى.» في نهاية اليوم جلس سارة مع أسرته وحكى لهم الحكاية كلها ففرحوا به كثيرًا. العبرة: ذكر الله قبل النوم يحفظ الطفل ويمنحه نومًا هادئًا، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["قصص قبل النوم · يوم جميل في حياة جنى", "قبل النوم بقليل استيقظ جنى مبكرًا وتوجه إلى سوق الحي القديم وقلبه مليء بالحماس والفرح. تعلّم جنى من أسرته ومعلمه معنى الهدوء والذكر قبل النوم، وكان ينتظر فرصة ليطبقه في حياته اليومية. اقترب منه أخوه الصغير علي وهمس في أذنه: «أنا واثق أنك ستفعل الصواب كعادتك دائمًا.» تذكّر جنى كلام والديه ومعلمه عن الهدوء والذكر قبل النوم، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. أجاب جنى وهو يبتسم: «بسم الله نبدأ، فمن توكل على الله كفاه وأعانه.» بدأ جنى بخطوة صغيرة واثقة، ثم توضأ وقرأ آية الكرسي والمعوذتين ونام على جانبه الأيمن وهو يبتسم ويدعو الله أن يتقبل منه. شعر في البداية بقليل من التردد، ثم تذكر أن الله مع الصابرين فاطمأن قلبه تمامًا. شاركه أخوه الصغير علي الفرحة والعمل، فصار اليوم أجمل بصحبة صديق وفيّ مخلص. بعد قليل ظهر أثر الخير واضحًا للجميع، ونام نومًا هادئًا وحلم أحلامًا جميلة واستيقظ نشيطًا، فعمّت الفرحة المكان كله. صفق له الحاضرون بفرح وقالوا: «أحسنت يا جنى، أنت مثال جميل لأطفال حينا.» نام جنى تلك الليلة نومًا هادئًا جميلًا، وهو يحلم بأن يفعل خيرًا جديدًا غدًا. العبرة: ذكر الله قبل النوم يحفظ الطفل ويمنحه نومًا هادئًا، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["قصص قبل النوم · دينا والدرس الذي لا يُنسى", "بعد صلاة العصر بقليل كان دينا يلعب قرب ملعب الحديقة الواسع ومعه خريطة الكنز الورقية حين بدأت حكايتنا الجميلة. كان قلب دينا معلقًا بـالهدوء والذكر قبل النوم، فإذا به أمام موقف حقيقي يثبت فيه صدق ما تعلمه. ابتسم له أخته الكبيرة خديجة وقال: «تذكّر ما تعلمناه معًا، فالخير دائمًا أقرب مما نظن.» تذكّر دينا كلام والديه ومعلمه عن الهدوء والذكر قبل النوم، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال دينا وعيناه تلمعان: «سأحاول من كل قلبي، والله يحب من يعمل بإخلاص.» بدأ دينا بخطوة صغيرة واثقة، ثم توضأ وقرأ آية الكرسي والمعوذتين ونام على جانبه الأيمن وهو يبتسم ويدعو الله أن يتقبل منه. واجهته صعوبة صغيرة في الطريق، فتنفس بعمق ودعا الله أن يعينه ويوفقه للصواب. ساعده أخته الكبيرة خديجة بلطف ومحبة، فصار العمل أجمل وأسهل حين تعاون الأصدقاء معًا. بعد قليل ظهر أثر الخير واضحًا للجميع، ونام نومًا هادئًا وحلم أحلامًا جميلة واستيقظ نشيطًا، فعمّت الفرحة المكان كله. قال له معلمه بفخر: «بارك الله فيك يا دينا، هكذا يكون المؤمن الصغير الكبير بأخلاقه.» شكر دينا الله على هذا اليو
+["الأخوة والصداقة · ريم ونور الإيمان", "ذات مساء هادئ لطيف كان ريم ي
