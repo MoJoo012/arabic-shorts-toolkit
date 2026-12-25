@@ -1,10 +1,10 @@
 {
- "version": "13.28",
- "build": 1798176538,
+ "version": "13.29",
+ "build": 1798221264,
  "apk_size": 29820843,
- "apk_sha256": "3ebaa131cdb720423328ee74440e8ba3704e492c70af1cd5c8095c71c4e851f9",
- "win_size": 45921690,
- "win_sha256": "dc030ecfc0cf8c59f8d04bccc6da2551bb2d1b00bdbe51e07e895dd36b273dc8",
+ "apk_sha256": "d97cf7c03cddaa8ac965931e0ee774bd02ca1049d64dc7d241d6925c3d7f256d",
+ "win_size": 45923453,
+ "win_sha256": "0cdcff593dfd45947570019696d6671d344b640b4a3b51ae9e2f1777b29a6484",
  "apk_parts": 12,
  "win_parts": 14
 }
