@@ -1,4 +1,4 @@
-شة، وتأكد من ظهور النتيجة قبل الانتقال لغيره أو إغلاق التطبيق. تدبر القرآن غاية إنزاله، وفهم المعنى يحيي القلب ويعين على العمل بالآية، وقد أمر الله بتدبر كتابه ونهى عن هجره وترك فهمه.",
+ف آية آية. طريقة عمله بسيطة: ادخل القسم، اختر العنصر، نفذ الخطوة المطلوبة على الشاشة، وتأكد من ظهور النتيجة قبل الانتقال لغيره أو إغلاق التطبيق. تدبر القرآن غاية إنزاله، وفهم المعنى يحيي القلب ويعين على العمل بالآية، وقد أمر الله بتدبر كتابه ونهى عن هجره وترك فهمه.",
     "محمد: 24"
    ],
    [
@@ -718,14 +718,14 @@ function paintAudioBtns(){
  document.querySelectorAll("[data-r17-stop]").forEach(b=>{b.disabled=st==="idle"})}
 setInterval(()=>{if(!document.hidden&&document.querySelector("[data-r17-pause],[data-r17-stop]"))paintAudioBtns()},2500);
 
-/* ---------- tafsir: Muyassar is ALWAYS the automatic default ---------- */
-S.custom=S.custom||{};S.custom.tafsir=2;save();
+/* ---------- tafsir: Muyassar is the first-load default; a saved choice stays ---------- */
+S.custom=S.custom||{};if(!(S.custom.tafsir>=0&&S.custom.tafsir<=2)){S.custom.tafsir=2;save()}
 window.ayahMenu=function(sn,an){
  curSurah=sn;curAyah=an;const s=Q.surahs[sn-1];S.lastRead={s:sn,a:an};save();
  modal('<h3 style="font-size:1.3rem;margin-bottom:.8rem">'+esc(s[1])+" · الآية "+an+" · صفحة "+s[6][an-1]+" · الجزء "+s[7][an-1]+'</h3>'+
  '<div class="ayah" style="font-size:1.6rem;line-height:2.1">'+(S.fs.tajweed?tjHtml(s[4][an-1]):esc(s[4][an-1]))+'</div>'+
- '<div class="chips" style="margin:1rem 0">'+TAFSIRS.map((t,i)=>'<button class="chip'+(i===2?" on":"")+'" data-taf17="'+i+'">'+t[0]+"</button>").join("")+"</div>"+
- '<div class="card"><h3 id="taf17Title">📚 التفسير الميسر</h3><p id="taf17Txt" style="line-height:2">جارٍ الفتح من داخل سَكينة…</p></div>'+
+ '<div class="chips" style="margin:1rem 0">'+TAFSIRS.map((t,i)=>'<button class="chip'+(i===S.custom.tafsir?" on":"")+'" data-taf17="'+i+'">'+t[0]+"</button>").join("")+"</div>"+
+ '<div class="card"><h3 id="taf17Title">📚 '+TAFSIRS[S.custom.tafsir][0]+'</h3><p id="taf17Txt" style="line-height:2">جارٍ الفتح من داخل سَكينة…</p></div>'+
  '<div class="rowflex" style="margin-top:1rem;flex-wrap:wrap"><button class="btn sm" onclick="playAyah('+sn+","+an+')">↻ إعادة قراءة هذه الآية</button>'+
  '<button class="btn sm ghost" onclick="window.stopCorrectionSound&&stopCorrectionSound()">⏹ إيقاف الصوت</button>'+
  '<button class="btn sm gold" data-r17-pause onclick="togglePauseAudio()">⏸ إيقاف / استكمال</button>'+
@@ -736,13 +736,14 @@ window.ayahMenu=function(sn,an){
  '<button class="btn sm ghost" onclick="noteAyah('+sn+","+an+')">📝 ملاحظة</button>'+
  '<button class="btn sm gold" onclick="document.querySelector(\'#modal\').classList.remove(\'open\');openSurah('+sn+","+an+')">افتح في المصحف</button></div>');
  const load=async i=>{
+  S.custom.tafsir=i;save();
   document.querySelectorAll("[data-taf17]").forEach(b=>b.classList.toggle("on",+b.dataset.taf17===i));
   const ti=document.querySelector("#taf17Title"),tx=document.querySelector("#taf17Txt");
   if(ti)ti.textContent="📚 "+TAFSIRS[i][0];if(tx)tx.textContent="جارٍ الفتح من داخل سَكينة…";
   try{const t=await tafsirText(sn,an,i);const tx2=document.querySelector("#taf17Txt");if(tx2)tx2.textContent=t}
   catch(e){const tx2=document.querySelector("#taf17Txt");if(tx2)tx2.textContent="تعذر فتح التفسير من داخل الجهاز."}};
  document.querySelectorAll("[data-taf17]").forEach(b=>b.onclick=()=>load(+b.dataset.taf17));
- load(2);paintAudioBtns()};
+ load(S.custom.tafsir);paintAudioBtns()};
 
 /* ---------- tasmee3 inside both reader sections ---------- */
 let tas={on:false,rec:null,target:[],idx:0,ok:0,bad:0,items:[]};
@@ -1097,11 +1098,11 @@ document.addEventListener("keydown",e=>{
 /* ---------- expanded reader: same fixes inside ---------- */
 const _openFull=openFullReader;
 window.openFullReader=function(pg){
- S.custom.tafsir=2;save();
+ S.custom=S.custom||{};if(!(S.custom.tafsir>=0&&S.custom.tafsir<=2))S.custom.tafsir=2;
  const clampSurah=curPage==="surah"?curSurah:null;
  _openFull(pg);
  const ov=document.querySelector("#fsReader");if(!ov)return;
- const tw=ov.querySelector("#fsTafWhich");if(tw)tw.value="2";
+ const tw=ov.querySelector("#fsTafWhich");if(tw)tw.value=String(S.custom.tafsir);
  const bar=ov.querySelector("#fsBar");
  if(bar&&!bar.querySelector("[data-r17-pause]")){
   const pb=document.createElement("button");pb.className="btn sm gold";pb.dataset.r17Pause="1";
@@ -1850,7 +1851,7 @@ function close19(){
  if(window.injectSpecific)setTimeout(injectSpecific,80)}
 
 window.openFullReader=function(pg){
- S.custom.tafsir=2;save();
+ S.custom=S.custom||{};if(!(S.custom.tafsir>=0&&S.custom.tafsir<=2))S.custom.tafsir=2;
  st.mode=curPage==="surah"?"surah":"page604";
  st.surah=curSurah;
  st.page=Math.max(1,Math.min(604,pg||curMushafPage||1));
@@ -9768,6 +9769,261 @@ window.__SAKINA_V58=()=>({
  themeIconText:(document.querySelector("#mhThemeBtn")||{}).innerText||""});
 })();
 
+/* ===== سَكينة 13.23: افتراضيات الصورتين + حفظ كل تعديل + رموز الآيات =====
+   طلب ديكو 2026-12-25 بصورتين من لوحة تخصيصات المصحف الموسع وصفحة
+   الحجر 264، ثم صحّح: مظهر «نور» هو الأساسي عند أي تحميل جديد،
+   وإعدادات الصورتين هي أساس صفحات القرآن والقراءة بالواجهتين
+   (خلفية مصحف ليلية، تجويد ملوّن، متصل متمركز الأسطر، حجم خط
+   وتباعد الصورة، العفاسي، الميسر لآية أضغطها، التسميع بصوتي
+   وحده مع تصحيح صوتي). أي تغيير يجريه المستخدم بعد ذلك في
+   الواجهة أو الخيارات أو الأقسام وكل شيء حرفيًا يُحفظ كما عدّله
+   ويُفتح عليه، وكل بياناته وتقدماته وخياراته ونشاطه محفوظة.
+   الاستثناء الوحيد: كل فتح يبدأ دائمًا بالواجهة الجديدة على
+   صفحتها الرئيسية. وزر ⚡ الصغير أسفل الشمال ينزل لأسفل قليلًا
+   فقط لا يمينًا ولا شمالًا، مع خيار تخصيص إضافي في لوحة الصورة
+   الأولى لتغيير شكل رمز أرقام الآيات لأشكال مميزة بارزة مثل
+   أفضل المصاحف الحقيقية. */
+(function(){
+"use strict";
+const DEFAULT59={
+ font:3.4,line:2.2,bg:"night",tajweed:true,pageShape:"center",
+ theme:"noor",reciter:0,tafsir:2,tafScope:"ayah",
+ tsMode:"self",tsVoice:true
+};
+const MARKERS59={
+ madani:"✺ وردة المصحف المدني الذهبية",
+ star8:"✦ نجمة ثمانية مذهبة",
+ flower:"❀ زهرة أندلسية مزخرفة",
+ medallion:"⬤ ميدالية ذهبية مزدوجة",
+ octagon:"⬢ مثمّن إسلامي ذهبي",
+ mihrab:"⌒ محراب ذهبي بارز",
+ diamond:"◆ معيّن ملكي ذهبي",
+ cartouche:"⬭ خرطوشة مصحف بيضاوية",
+ emerald:"✚ زمردة خضراء بإطار ذهبي",
+ royal:"✚ ياقوتة كحلية بإطار ذهبي"
+};
+function marker59(){
+ const v=S.custom&&S.custom.ayahMarker;
+ return MARKERS59[v]?v:"madani";
+}
+const style=document.createElement("style");
+style.textContent=`
+/* زر ⚡ أسفل الشمال: ينزل لأسفل قليلًا فقط، لا يمينًا ولا شمالًا */
+html.mihrab #sakinaDock{bottom:calc(144px + env(safe-area-inset-bottom,0px))!important}
+
+/* ===== رموز أرقام الآيات: أشكال مصاحف حقيقية بارزة وواضحة =====
+   الشكل يطبق على كل رقم آية في كل قسم وكل صفحة، عاديًا وموسعًا،
+   في الواجهتين، والرقم نفسه داكن عريض واضح داخل الرمز دائمًا. */
+.ayah .an{
+ position:relative!important;isolation:isolate;
+ font-family:Tahoma,"Segoe UI",Arial,sans-serif!important;
+ font-weight:900!important;line-height:1!important;
+ color:#241a05!important;opacity:1!important;
+ background:radial-gradient(circle at 50% 38%,#fff8dc 0 34%,#f0d078 58%,#c9931d 100%)!important;
+ border:none!important;border-radius:50%;
+ filter:drop-shadow(0 1px 1px rgba(0,0,0,.45)) drop-shadow(0 0 3px rgba(217,164,65,.55));
+}
+html[data-ayah-marker="madani"] .ayah .an{
+ clip-path:polygon(50% 0,62% 12%,78% 6%,82% 22%,96% 28%,90% 43%,100% 50%,90% 57%,96% 72%,82% 78%,78% 94%,62% 88%,50% 100%,38% 88%,22% 94%,18% 78%,4% 72%,10% 57%,0 50%,10% 43%,4% 28%,18% 22%,22% 6%,38% 12%)!important}
+html[data-ayah-marker="star8"] .ayah .an{
+ clip-path:polygon(50% 0,61% 31%,85% 15%,69% 39%,100% 50%,69% 61%,85% 85%,61% 69%,50% 100%,39% 69%,15% 85%,31% 61%,0 50%,31% 39%,15% 15%,39% 31%)!important}
+html[data-ayah-marker="flower"] .ayah .an{
+ clip-path:polygon(50% 0,58% 9%,70% 3%,74% 14%,87% 12%,86% 25%,98% 29%,92% 40%,100% 50%,92% 60%,98% 71%,86% 75%,87% 88%,74% 86%,70% 97%,58% 91%,50% 100%,42% 91%,30% 97%,26% 86%,13% 88%,14% 75%,2% 71%,8% 60%,0 50%,8% 40%,2% 29%,14% 25%,13% 12%,26% 14%,30% 3%,42% 9%)!important}
+html[data-ayah-marker="medallion"] .ayah .an{
+ clip-path:none!important;border-radius:50%!important;
+ border:2.5px solid #8a6414!important;
+ box-shadow:inset 0 0 0 2px #fff8dc,inset 0 0 0 4px #b8860b,0 2px 7px rgba(0,0,0,.4)!important}
+html[data-ayah-marker="octagon"] .ayah .an{
+ clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)!important}
+html[data-ayah-marker="mihrab"] .ayah .an{
+ clip-path:polygon(50% 0,72% 12%,88% 30%,88% 100%,12% 100%,12% 30%,28% 12%)!important}
+html[data-ayah-marker="diamond"] .ayah .an{
+ clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)!important}
+html[data-ayah-marker="cartouche"] .ayah .an{
+ clip-path:none!important;border-radius:999px!important;min-width:2.05em!important;
+ padding-inline:.42em!important;border:2.5px solid #8a6414!important;
+ box-shadow:inset 0 0 0 2px #fff8dc,inset 0 0 0 4px #b8860b,0 2px 7px rgba(0,0,0,.4)!important}
+html[data-ayah-marker="emerald"] .ayah .an{
+ clip-path:polygon(50% 0,62% 12%,78% 6%,82% 22%,96% 28%,90% 43%,100% 50%,90% 57%,96% 72%,82% 78%,78% 94%,62% 88%,50% 100%,38% 88%,22% 94%,18% 78%,4% 72%,10% 57%,0 50%,10% 43%,4% 28%,18% 22%,22% 6%,38% 12%)!important;
+ background:radial-gradient(circle at 50% 36%,#d9ffe9 0 26%,#35b57f 52%,#0b6b4c 78%,#d9a441 100%)!important;
+ color:#06281c!important}
+html[data-ayah-marker="royal"] .ayah .an{
+ clip-path:polygon(50% 0,62% 12%,78% 6%,82% 22%,96% 28%,90% 43%,100% 50%,90% 57%,96% 72%,82% 78%,78% 94%,62% 88%,50% 100%,38% 88%,22% 94%,18% 78%,4% 72%,10% 57%,0 50%,10% 43%,4% 28%,18% 22%,22% 6%,38% 12%)!important;
+ background:radial-gradient(circle at 50% 36%,#eaf2ff 0 26%,#6f9fd8 52%,#17456e 78%,#d9a441 100%)!important;
+ color:#081c33!important}
+/* علامة الآية المحفوظة تبقى حمراء بارزة بأي شكل مختار */
+.ayah.marked .an{
+ background:radial-gradient(circle at 38% 30%,#ffb0a3,#e05252 58%,#a82c2c)!important;
+ color:#fff!important;outline:none!important;
+ filter:drop-shadow(0 0 4px rgba(242,193,78,.95)) drop-shadow(0 3px 7px rgba(214,69,69,.65))!important;
+ transform:scale(1.16)}
+.ayah.playing .an{
+ filter:drop-shadow(0 0 6px rgba(255,233,168,1)) drop-shadow(0 2px 6px rgba(0,0,0,.5))!important}
+label.ayah-marker59{display:inline-flex;align-items:center;gap:.4rem;font-weight:800}
+label.ayah-marker59 select{max-width:230px}
+`;
+document.head.appendChild(style);
+
+function setAll59(sel,value){
+ document.querySelectorAll(sel).forEach(el=>{if(String(el.value)!==String(value))el.value=value});
+}
+function setChecked59(sel,value){
+ document.querySelectorAll(sel).forEach(el=>{el.checked=!!value});
+}
+function syncControls59(){
+ setAll59("[data-fs19-font],[data-r17-font],[data-rd-font]",S.fs.font);
+ setAll59("[data-fs19-line],[data-r17-line],[data-rd-line]",S.fs.line);
+ setAll59("[data-fs19-shape],[data-r17-shape]",S.fs.pageShape);
+ setAll59("[data-fs19-bg],[data-r17-bg],[data-rd-bg],#fsBg",S.fs.bg);
+ setChecked59("[data-fs19-taj],[data-r17-taj],[data-rd-taj],#fsTajweed",S.fs.tajweed);
+ setAll59("[data-fs19-reciter],[data-r17-reciter],[data-rd-reciter],#recSel,#tsReciter,#fsReciter,[data-reciter-sel]",S.reciter);
+ setAll59("[data-fs19-tafwhich],[data-r17-tafwhich],[data-rd-tafwhich],#tafWhich,#fsTafWhich",S.custom.tafsir);
+ setAll59("[data-fs19-tafscope],[data-r17-tafscope],[data-rd-tafscope]",S.fs.tafScope);
+ setAll59("[data-fs19-tsmode],[data-r17-tsmode],[data-rd-tsmode],#fsTsMode",S.fs.tsMode);
+ setChecked59("[data-fs19-tsvoice],[data-r17-tsvoice],[data-rd-tsvoice]",S.fs.tsVoice);
+ setAll59("[data-fs19-theme]",S.theme);
+ setAll59("select[data-ayah-marker]",marker59());
+ document.querySelectorAll(".mushaf,.r17-frame").forEach(f=>{
+  if(f.dataset.r17Bg!==S.fs.bg)f.dataset.r17Bg=S.fs.bg;
+ });
+ document.querySelectorAll(".r17-inner,.fs19-inner").forEach(el=>{
+  el.dataset.pageShape=S.fs.pageShape;
+ });
+}
+function applyDefaults59(){
+ S.fs=S.fs||{};S.custom=S.custom||{};
+ S.fs.font=DEFAULT59.font;S.fs.line=DEFAULT59.line;S.fs.bg=DEFAULT59.bg;
+ S.fs.tajweed=DEFAULT59.tajweed;S.fs.pageShape=DEFAULT59.pageShape;
+ S.fs.tafScope=DEFAULT59.tafScope;S.fs.tsMode=DEFAULT59.tsMode;
+ S.fs.tsVoice=DEFAULT59.tsVoice;S.fs.hideBar=false;
+ S.font=DEFAULT59.font;S.theme=DEFAULT59.theme;S.reciter=DEFAULT59.reciter;
+ S.custom.tafsir=DEFAULT59.tafsir;S.custom.tajweed=true;
+ S.custom.lineH=DEFAULT59.line;S.custom.mushafBg="#101d2e";
+ S.custom.startPage="home";delete S.startPageUserSet;
+ if(!MARKERS59[S.custom.ayahMarker])S.custom.ayahMarker="madani";
+ S.mihrabUI=true;
+ document.documentElement.dataset.theme=DEFAULT59.theme;
+ document.documentElement.dataset.pageShape=DEFAULT59.pageShape;
+ document.documentElement.dataset.ayahMarker=marker59();
+ document.documentElement.classList.add("mihrab");
+ try{save()}catch(e){}
+ syncControls59();
+}
+function preserveSaved59(){
+ S.fs=S.fs||{};S.custom=S.custom||{};
+ if(!S.theme)S.theme=DEFAULT59.theme;
+ if(!MARKERS59[S.custom.ayahMarker])S.custom.ayahMarker="madani";
+ /* الاستثناء الوحيد من حفظ كل تعديل كما هو: البدء دائمًا
+    بالواجهة الجديدة على رئيسيتها في كل فتح للتطبيق. */
+ S.mihrabUI=true;
+ document.documentElement.dataset.theme=S.theme;
+ if(S.fs.pageShape)document.documentElement.dataset.pageShape=S.fs.pageShape;
+ document.documentElement.dataset.ayahMarker=marker59();
+ document.documentElement.classList.add("mihrab");
+ try{save()}catch(e){}
+ syncControls59();
+}
+function openNewHome59(){
+ document.documentElement.classList.add("mihrab");
+ if(typeof go==="function")go("home");
+ else if(typeof PAGES!=="undefined"&&PAGES.home)PAGES.home();
+ try{history.replaceState({id:"home"},"","#home")}catch(e){}
+ syncControls59();
+}
+
+/* خيار شكل رمز رقم الآية داخل لوحة الصورة الأولى وكل لوحات القراءة */
+function markerLabel59(){
+ const label=document.createElement("label");
+ label.className="ayah-marker59";
+ label.innerHTML="شكل رمز رقم الآية <select data-ayah-marker aria-label=\"شكل رمز رقم الآية\">"+
+  Object.keys(MARKERS59).map(k=>'<option value="'+k+'"'+
+   (k===marker59()?" selected":"")+">"+MARKERS59[k]+"</option>").join("")+"</select>";
+ return label;
+}
+function placeDock59(){
+ const dock=document.querySelector("#sakinaDock");
+ const fs=document.querySelector("#fsReader.open");
+ if(!dock)return;
+ if(fs&&dock.parentNode!==fs)fs.appendChild(dock);
+ else if(!fs&&dock.parentNode!==document.body)document.body.appendChild(dock);
+}
+function injectMarker59(){
+ placeDock59();
+ document.querySelectorAll(".fs19-panel,.r17-tools,.rd-tools").forEach(panel=>{
+  if(panel.querySelector("select[data-ayah-marker]"))return;
+  const taj=panel.querySelector("[data-fs19-taj],[data-r17-taj],[data-rd-taj]");
+  const anchor=taj&&taj.closest("label");
+  const label=markerLabel59();
+  if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(label,anchor.nextSibling);
+  else panel.appendChild(label);
+ });
+ syncControls59();
+}
+let queued59=false;
+function queue59(){
+ if(queued59)return;queued59=true;
+ requestAnimationFrame(()=>{queued59=false;injectMarker59()});
+}
+new MutationObserver(queue59).observe(document.body,{childList:true,subtree:true});
+document.addEventListener("change",e=>{
+ const t=e.target;if(!t)return;
+ if(t.matches&&t.matches("select[data-ayah-marker]")){
+  S.custom=S.custom||{};S.custom.ayahMarker=t.value;
+  document.documentElement.dataset.ayahMarker=marker59();
+  try{save()}catch(err){}
+  setAll59("select[data-ayah-marker]",marker59());
+  if(typeof toast==="function")
+   toast("✺ شكل رمز رقم الآية الآن: "+MARKERS59[marker59()]+" — محفوظ في الواجهتين");
+  return;
+ }
+ /* وضع التسميع ونطاق التفسير والتصحيح الصوتي تُحفظ كما اختارها */
+ S.fs=S.fs||{};
+ if(t.matches&&t.matches("[data-fs19-tsmode],[data-r17-tsmode],[data-rd-tsmode],#fsTsMode")){
+  S.fs.tsMode=t.value;try{save()}catch(err){}syncControls59();
+ }else if(t.matches&&t.matches("[data-fs19-tafscope],[data-r17-tafscope],[data-rd-tafscope]")){
+  S.fs.tafScope=t.value;try{save()}catch(err){}syncControls59();
+ }else if(t.matches&&t.matches("[data-fs19-tsvoice],[data-r17-tsvoice],[data-rd-tsvoice]")){
+  S.fs.tsVoice=!!t.checked;try{save()}catch(err){}syncControls59();
+ }
+},true);
+
+/* إعادة الافتراضي ترجع لمظهر نور وإعدادات الصورتين والواجهة
+   الجديدة على رئيسيتها، دون مساس بأي بيانات أو تنفيذات محفوظة */
+if(window.resetSakinaDefaults&&!window.__reset59){
+ window.__reset59=true;
+ const orig59=window.resetSakinaDefaults;
+ window.resetSakinaDefaults=function(){
+  orig59();
+  S.custom=S.custom||{};S.custom.ayahMarker="madani";
+  applyDefaults59();openNewHome59();injectMarker59();
+  if(window.__fsRedraw)__fsRedraw();
+  if(typeof toast==="function")
+   toast("↺ رجعنا للأساسي: مظهر نور، مصحف ليلي، تجويد ملوّن، متصل متمركز الأسطر، العفاسي، الميسر، والواجهة الجديدة على رئيسيتها");
+ };
+}
+
+/* أول تحميل جديد فقط: مظهر نور وإعدادات الصورتين. بعد ذلك كل
+   تعديل وبيانات وتقدم ونشاط محفوظ ويُفتح عليه كما عدّله صاحبه،
+   عدا البدء دائمًا بالواجهة الجديدة على رئيسيتها. */
+if(window.__sakinaFresh59)applyDefaults59();
+else preserveSaved59();
+openNewHome59();
+injectMarker59();
+window.__SAKINA_V59=()=>({
+ defaults:Object.assign({},DEFAULT59),fresh:!!window.__sakinaFresh59,
+ theme:S.theme,bg:S.fs&&S.fs.bg,tajweed:!!(S.fs&&S.fs.tajweed),
+ pageShape:S.fs&&S.fs.pageShape,font:S.fs&&S.fs.font,line:S.fs&&S.fs.line,
+ reciter:S.reciter,tafsir:S.custom&&S.custom.tafsir,
+ tafScope:S.fs&&S.fs.tafScope,tsMode:S.fs&&S.fs.tsMode,
+ tsVoice:!!(S.fs&&S.fs.tsVoice),marker:marker59(),
+ markerOptions:Object.keys(MARKERS59).length,
+ mihrab:document.documentElement.classList.contains("mihrab"),
+ savedMihrab:!!S.mihrabUI,page:typeof curPage!=="undefined"?curPage:null,
+ dockBottom:(()=>{const d=document.querySelector("#sakinaDock");
+  return d?getComputedStyle(d).bottom:null})()
+});
+})();
+
 </script>
 <script type="text/plain" data-sakina-chunk="content-fiqh-life.js">const EXP_FIQH_LIFE=[
 ["الطهارة · وجوب إزالة النجاسة عن البدن والثوب للصلاة", "الأصل في الأشياء الطهارة حتى تثبت نجاستها بدليل، والطهارة شرط لصحة الصلاة تزال فيه النجاسة بالماء وما يقوم مقامه عند جمهور الفقهاء. وفي مسألة «وجوب إزالة النجاسة عن البدن والثوب للصلاة» يضبط الحكم بتحقق الصورة الواقعية كما هي، لأن إصدار الحكم قبل تصور المسألة تصورا صحيحا من أسباب الخطأ في الفتوى. وفي هذه المسألة تفاصيل وخلاف معتبر بين المذاهب في بعض صورها، فلا يقدم القول المختلف فيه على أنه يقين، وإنما يرجح بالدليل ويراعى حال السائل. ومن كانت له واقعة خاصة أو التبس عليه الحكم فليعرض تفاصيلها على أهل العلم الموثوقين قبل العمل، فالفتوى الخاصة تتغير بتغير الحال والزمان والمكان.", "المائدة 6؛ حديث «الطهور شطر الإيمان» رواه مسلم"],
@@ -11077,34 +11333,4 @@ window.__SAKINA_V58=()=>({
  ],
  [
   "خطب جمعة عامة · اغتنام مواسم الطاعة",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «اغتنام مواسم الطاعة»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «يَا أَيُّهَا الَّذِينَ آمَنُوا اتَّقُوا اللَّهَ حَقَّ تُقَاتِهِ وَلَا تَمُوتُنَّ إِلَّا وَأَنتُم مُّسْلِمُونَ» [آل عمران: 102]. وقال النبي ﷺ: «إنما الأعمال بالنيات، وإنما لكل امرئ ما نوى» [متفق عليه].\n\nأولًا: الإخلاص أن يكون العمل خالصا لوجه الله لا يطلب به مدح الناس ولا ثناؤهم، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\nثانيًا: محاسبة النفس قبل النوم تكشف التقصير وتفتح باب الإصلاح قبل فوات الأوان، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثالثًا: الثبات على الحق يحتاج صحبة صالحة وعلما نافعا وبعدا عن مواطن الفتن، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\n\nوتذكر أن الله يراك في باب اغتنام مواسم الطاعة في السر كما يراك في العلن فاستح منه أن يراك حيث نهاك. وخلاصة القول أن «اغتنام مواسم الطاعة» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ارزقنا تقواك وخشيتك في السر والعلن واجعلنا من عبادك الصالحين، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم آل عمران: 102؛ الحديث: متفق عليه"
- ],
- [
-  "خطب جمعة عامة · محبة الله ورسوله",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «محبة الله ورسوله»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «يَا أَيُّهَا الَّذِينَ آمَنُوا اتَّقُوا اللَّهَ وَلْتَنظُرْ نَفْسٌ مَّا قَدَّمَتْ لِغَدٍ» [الحشر: 18]. وقال النبي ﷺ: «اتق الله حيثما كنت، وأتبع السيئة الحسنة تمحها، وخالق الناس بخلق حسن» [الترمذي، وقال: حسن صحيح].\n\nأولًا: محاسبة النفس قبل النوم تكشف التقصير وتفتح باب الإصلاح قبل فوات الأوان، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثانيًا: الثبات على الحق يحتاج صحبة صالحة وعلما نافعا وبعدا عن مواطن الفتن، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\nثالثًا: حسن الخاتمة ثمرة حياة مستقيمة على الطاعة لا أمنية بلا عمل، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\n\nفمن أراد النجاة فليأخذ من باب محبة الله ورسوله بحظ وافر علما وعملا ودعاء وصبرا على الطريق. وخلاصة القول أن «محبة الله ورسوله» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ارزقنا تقواك وخشيتك في السر والعلن واجعلنا من عبادك الصالحين، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم الحشر: 18؛ الحديث: الترمذي، وقال: حسن صحيح"
- ],
- [
-  "خطب جمعة عامة · بين الخوف والرجاء",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «بين الخوف والرجاء»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «وَمَا أُمِرُوا إِلَّا لِيَعْبُدُوا اللَّهَ مُخْلِصِينَ لَهُ الدِّينَ» [البينة: 5]. وقال النبي ﷺ: «إنما الأعمال بالنيات، وإنما لكل امرئ ما نوى» [متفق عليه].\n\nأولًا: الثبات على الحق يحتاج صحبة صالحة وعلما نافعا وبعدا عن مواطن الفتن، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\nثانيًا: حسن الخاتمة ثمرة حياة مستقيمة على الطاعة لا أمنية بلا عمل، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\nثالثًا: التقوى أن يجعل العبد بينه وبين غضب الله وقاية بفعل الطاعة وترك المعصية، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\n\nولا يغرنك كثرة الغافلين عن بين الخوف والرجاء فإن الحق لا يعرف بالكثرة بل يعرف بالدليل والاتباع. وخلاصة القول أن «بين الخوف والرجاء» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ارزقنا تقواك وخشيتك في السر والعلن واجعلنا من عبادك الصالحين، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم البينة: 5؛ الحديث: متفق عليه"
- ],
- [
-  "خطب جمعة عامة · الثبات عند الفتن",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «الثبات عند الفتن»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «يَا أَيُّهَا الَّذِينَ آمَنُوا اتَّقُوا اللَّهَ حَقَّ تُقَاتِهِ وَلَا تَمُوتُنَّ إِلَّا وَأَنتُم مُّسْلِمُونَ» [آل عمران: 102]. وقال النبي ﷺ: «اتق الله حيثما كنت، وأتبع السيئة الحسنة تمحها، وخالق الناس بخلق حسن» [الترمذي، وقال: حسن صحيح].\n\nأولًا: حسن الخاتمة ثمرة حياة مستقيمة على الطاعة لا أمنية بلا عمل، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\nثانيًا: التقوى أن يجعل العبد بينه وبين غضب الله وقاية بفعل الطاعة وترك المعصية، وهذا باب عظيم من أبواب القرب إلى الله لا يوفق له إلا من صدق في طلبه.\nثالثًا: الإخلاص أن يكون العمل خالصا لوجه الله لا يطلب به مدح الناس ولا ثناؤهم، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\n\nواحذر أن يكون حظك من الثبات عند الفتن سماعا بلا عمل فإن العلم حجة على صاحبه إن لم يعمل به. وخلاصة القول أن «الثبات عند الفتن» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ارزقنا تقواك وخشيتك في السر والعلن واجعلنا من عبادك الصالحين، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم آل عمران: 102؛ الحديث: الترمذي، وقال: حسن صحيح"
- ],
- [
-  "خطب رمضان · رمضان شهر التقوى",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «رمضان شهر التقوى»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «شَهْرُ رَمَضَانَ الَّذِي أُنزِلَ فِيهِ الْقُرْآنُ هُدًى لِّلنَّاسِ وَبَيِّنَاتٍ مِّنَ الْهُدَىٰ وَالْفُرْقَانِ» [البقرة: 185]. وقال النبي ﷺ: «الصيام جنة، فإذا كان يوم صوم أحدكم فلا يرفث ولا يصخب» [متفق عليه].\n\nأولًا: الصيام مدرسة التقوى لأنه يربي النفس على مراقبة الله في الخلوة، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\nثانيًا: حفظ اللسان والجوارح جزء من الصيام فلا يليق بالصائم لغو ولا أذى، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثالثًا: قيام الليل وقراءة القرآن يحييان القلب ويجددان صلة العبد بربه، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\n\nوليس المطلوب كثرة الكلام عن رمضان شهر التقوى بل صدق العمل به في البيت والعمل ومع الناس جميعا. وخلاصة القول أن «رمضان شهر التقوى» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم تقبل صيامنا وقيامنا واجعل رمضان شاهدا لنا لا علينا وبلغنا ليلة القدر، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم البقرة: 185؛ الحديث: متفق عليه"
- ],
- [
-  "خطب رمضان · كيف نستقبل رمضان",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «كيف نستقبل رمضان»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «لَيْلَةُ الْقَدْرِ خَيْرٌ مِّنْ أَلْفِ شَهْرٍ» [القدر: 3]. وقال النبي ﷺ: «من صام رمضان إيمانا واحتسابا غفر له ما تقدم من ذنبه» [متفق عليه].\n\nأولًا: حفظ اللسان والجوارح جزء من الصيام فلا يليق بالصائم لغو ولا أذى، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثانيًا: قيام الليل وقراءة القرآن يحييان القلب ويجددان صلة العبد بربه، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\nثالثًا: الصدقة وإطعام الطعام في رمضان من أعظم أبواب الأجر والقرب، ومن حرم هذا الخير فقد حرم خيرا كثيرا لا يعوضه شيء من الدنيا.\n\nفاجعل لنفسك في باب كيف نستقبل رمضان وردا يوميا لا تتركه ولو قل فإن أحب الأعمال إلى الله أدومها وإن قل. وخلاصة القول أن «كيف نستقبل رمضان» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم تقبل صيامنا وقيامنا واجعل رمضان شاهدا لنا لا علينا وبلغنا ليلة القدر، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبينا محمد وعلى آله وصحبه أجمعين.",
-  "القرآن الكريم القدر: 3؛ الحديث: متفق عليه"
- ],
- [
-  "خطب رمضان · الصيام وحفظ الجوارح",
-  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «الصيام وحفظ الجوارح»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «يَا أَيُّهَا الَّذِينَ آمَنُوا كُتِبَ عَلَيْكُمُ الصِّيَامُ كَمَا كُتِ
+  "الحمد لله رب العالمين، نحمده ونستعينه ونستغفره، ونصلي ونسلم على سيدنا محمد وعلى آله وصحبه أجمعين. أما بعد، فيا عباد الله، اتقوا الله حق تقاته، وراقبوه في السر والعلن، فإنه سبحانه لا تخفى عليه خافية في الأرض ولا في السماء.\n\nحديثنا اليوم عن «اغتنام مواسم الطاعة»، وهو موضوع يمس قلب المؤمن وبيته ومجتمعه، ويحتاج إلى فهم صادق وتطبيق عملي لا إلى كلمات عابرة تنسى بعد سماعها. قال الله تعالى: «يَا أَيُّهَا الَّذِينَ آمَنُوا اتَّقُوا اللَّهَ حَقَّ تُقَاتِهِ وَلَا تَمُوتُنَّ إِلَّا وَأَنتُم مُّسْلِمُونَ» [آل عمران: 102]. وقال النبي ﷺ: «إنما الأعمال بالنيات، وإنما لكل امرئ ما نوى» [متفق عليه].\n\nأولًا: الإخلاص أن يكون العمل خالصا لوجه الله لا يطلب به مدح الناس ولا ثناؤهم، فمن عمل بذلك نال خير الدنيا والآخرة وفاز برضا الله وجنته.\nثانيًا: محاسبة النفس قبل النوم تكشف التقصير وتفتح باب الإصلاح قبل فوات الأوان، وهو خلق المؤمنين الصادقين الذين باعوا الدنيا واشتروا الآخرة.\nثالثًا: الثبات على الحق يحتاج صحبة صالحة وعلما نافعا وبعدا عن مواطن الفتن، فلا تستهين بهذا الأمر فإن الأعمال الصغيرة عند الله عظيمة إذا صدقت النية.\n\nوتذكر أن الله يراك في باب اغتنام مواسم الطاعة في السر كما يراك في العلن فاستح منه أن يراك حيث نهاك. وخلاصة القول أن «اغتنام مواسم الطاعة» طريق إلى رضا الله وفلاح الدنيا والآخرة، فمن أخذ به بصدق وإخلاص وجد ثمرته نورا في قلبه وبركة في عمره ورزقه وأهله. اللهم ارزقنا تقواك وخشيتك في السر والعلن واجعلنا من عبادك الصالحين، واغفر لنا ولوالدينا وللمسلمين والمسلمات الأحياء منهم والأموات، وصل اللهم وسلم وبارك على نبين
