@@ -167,7 +167,14 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
  <div id="albumView"></div>
  <div class="search" style="margin-top:16px"><span>🔍</span><input id="qa" placeholder="ابحث في الألبومات…" oninput="deb('albums')"></div>
  <div class="row"><h2 class="sec-t sp">الخط الزمني <span class="muted" id="timelineSource"></span></h2><button class="link" onclick="toggleFav()">★ المفضلة</button><button class="link" onclick="pickFiles('photo')">＋ إضافة صور</button></div>
- <div id="timeline"></div>
+ <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0">
+  <label class="muted">تقسيم الخط الزمني <select class="inp" id="tlGroup" onchange="saveTlPrefs()">
+   <option value="month">حسب الشهر</option><option value="day">حسب اليوم</option>
+   <option value="year">حسب السنة</option><option value="album">حسب الألبوم/المحادثة</option></select></label>
+  <label class="muted">الترتيب <select class="inp" id="tlSort" onchange="saveTlPrefs()">
+   <option value="new">الأحدث أولًا</option><option value="old">الأقدم أولًا</option>
+   <option value="big">الأكبر عددًا</option></select></label></div>
+ <div id="timeline"></div><div id="timelineView"></div>
  <div class="albums" id="albumsGrid" style="grid-template-columns:repeat(3,1fr)"></div>
  <div class="vcard" id="uploadCard" style="display:none"></div>
  <div class="vcard"><b>🚫 المستبعدة من المزامنة</b><div class="muted">عناصر أوقفت مزامنتها أو استبعدتها بتفضيلك في أي من القسمين — لا تُحذف أصولها ولا ما سبق رفعه، ويمكن إلغاء الاستبعاد أو الاستئناف أي وقت.</div><div id="excludedList"></div></div>
@@ -339,7 +346,7 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
  <div class="setrow"><div class="ic">👤</div><div class="sp"><b>اسمك في التطبيق</b><span>يظهر في الترحيب فقط</span></div>
  <input class="inp" id="userName" style="width:130px" placeholder="اسمك" onchange="saveSet();renderAll()"></div></div>
  <button class="btn" style="width:100%;padding:15px;font-size:16px" onclick="syncAll()">☁️ بدء النسخ الاحتياطي الآن</button>
- <div class="muted" style="text-align:center;margin-top:12px"><b>نسختك: سحابتي 3.8</b> <span id="updBox"></span> · سحابتي 3.8 · بلا حد مساحة أو عدد أو حجم من التطبيق · الحد الوحيد سياسة Telegram وسرعة إنترنتك</div>
+ <div class="muted" style="text-align:center;margin-top:12px"><b>نسختك: سحابتي 3.9</b> <span id="updBox"></span> · سحابتي 3.9 · بلا حد مساحة أو عدد أو حجم من التطبيق · الحد الوحيد سياسة Telegram وسرعة إنترنتك</div>
 </div></section>
 </div>
 
@@ -1143,15 +1150,52 @@ function dateLabel(ts){const d=new Date(ts);const key=d.getFullYear()+"-"+d.getM
  const out=same(d,t)?"اليوم <span>"+base+"</span>":same(d,y)?"أمس <span>"+base+"</span>":base;
  if(dateLabelCache.size>400)dateLabelCache.clear();
  dateLabelCache.set(key,out);return out}
+const tlPrefs=()=>{try{return{group:"month",sort:"new",...JSON.parse(localStorage.getItem("sahabati-tl-prefs")||"{}")}}catch(e){return{group:"month",sort:"new"}}};
+function saveTlPrefs(){localStorage.setItem("sahabati-tl-prefs",JSON.stringify(
+ {group:$("tlGroup").value,sort:$("tlSort").value}));renderPhotos()}
+function tlKeyOf(it,g){const d=new Date(it.date||0);
+ if(g==="day")return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+ if(g==="year")return ""+d.getFullYear();
+ if(g==="album")return it.album||"من Telegram";
+ return d.getFullYear()+"-"+(d.getMonth()+1)}
+function tlLabelOf(key,g,sample){const d=new Date(sample.date||0);
+ if(g==="album")return key;
+ if(g==="year")return "سنة "+key;
+ if(g==="day")return d.toLocaleDateString("ar-EG",{day:"numeric",month:"long",year:"numeric"});
+ return d.toLocaleDateString("ar-EG",{month:"long",year:"numeric"})}
+let tlShown=60;
 async function renderPhotos(){const all0=await allItems();renderSourceTabs(all0);
+ const p=tlPrefs();if($("tlGroup")){$("tlGroup").value=p.group;$("tlSort").value=p.sort}
  const q=($("q").value||"").trim().toLowerCase();
  const list=[];
  for(const i of all0){if(i.cat==="image"&&sourceKind(i)===sourceView&&(!i.secret||vaultUnlocked)
    &&(!favOnly||i.fav)&&(!q||i._q.includes(q)))list.push(i)}
+ window._tlList=list;
  const tl=$("timeline");
- if(!list.length){tl._vl=null;tl.innerHTML=`<div class="empty">📷<br>لا صور في ${SOURCE_LABEL[sourceView]} بعد — أي صورة تصل بالمزامنة تظهر هنا فورًا في قسم الصور داخل مصدرها</div>`}
- else mountGrid(tl,list,it=>dateLabel(it.date));
+ if(!list.length){tl.innerHTML=`<div class="empty">📷<br>لا صور في ${SOURCE_LABEL[sourceView]} بعد — أي صورة تصل بالمزامنة تظهر هنا فورًا في قسمها داخل مصدرها</div>`;
+  $("timelineView").innerHTML=""}
+ else{const groups=new Map();
+  for(const it of list){const k=tlKeyOf(it,p.group);
+   let g=groups.get(k);if(!g){g={key:k,label:tlLabelOf(k,p.group,it),count:0,cover:null,newest:0,oldest:Infinity};groups.set(k,g)}
+   g.count++;if(!g.cover&&it.hasThumb)g.cover=it.id;
+   if(it.date>g.newest)g.newest=it.date;if(it.date<g.oldest)g.oldest=it.date}
+  let arr=[...groups.values()];
+  arr.sort(p.sort==="old"?(a,b)=>a.oldest-b.oldest:p.sort==="big"?(a,b)=>b.count-a.count:(a,b)=>b.newest-a.newest);
+  window._tlGroups=arr;
+  tl.innerHTML=`<div class="muted" style="margin:6px 0">${arr.length} قسمًا صغيرًا · ${list.length} صورة — اضغط أي مربع قسم لعرض محتواه وحده تحتها، دون عرض كل الصور أو تمرير لا نهائي</div>
+   <div class="albums" style="grid-template-columns:repeat(3,1fr)">`+
+   arr.slice(0,tlShown).map((g,i)=>`<button class="alb" onclick="openTimelineSection(${i})">
+    ${g.cover?`<img data-tid="${g.cover}" alt="" loading="lazy" decoding="async">`:""}
+    <b>${esc(g.label)}</b><span>${g.count} صورة</span></button>`).join("")+"</div>"+
+   (arr.length>tlShown?`<button class="btn" style="width:100%;margin-top:10px" onclick="tlShown+=60;renderPhotos()">عرض أقسام أكثر (${arr.length-tlShown} قسمًا متبقيًا)</button>`:"");
+  lazyThumbs(tl)}
  renderHomeAlbums(all0);renderSync(all0)}
+function openTimelineSection(i){const g=(window._tlGroups||[])[i];if(!g)return;
+ const p=tlPrefs();
+ const items=(window._tlList||[]).filter(it=>tlKeyOf(it,p.group)===g.key);
+ $("timelineView").innerHTML=`<h2 class="sec-t">${esc(g.label)} <span class="vcount">${items.length} صورة وحدها</span></h2><div id="timelineGrid"></div>`;
+ mountGrid($("timelineGrid"),items,it=>dateLabel(it.date));
+ $("timelineView").scrollIntoView({behavior:"smooth",block:"start"})}
 function albumStats(items){const stats=new Map();
  for(const i of items){if(!i.album)continue;
   let st=stats.get(i.album);if(!st){st={count:0,cover:null};stats.set(i.album,st)}
@@ -1901,7 +1945,7 @@ async function mtStartQr(){
   await encLocal("sahabati-mt-creds",{apiId,apiHash});
   const saved=await decLocal("sahabati-mt-session");
   mtClient=new TelegramClient(new StringSession(saved&&saved.session?saved.session:""),apiId,apiHash,{connectionRetries:5,
-   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"3.8",langCode:"ar"});
+   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"3.9",langCode:"ar"});
   await mtClient.connect();await saveMtSession();
   if(await mtTimeout(mtClient.isUserAuthorized(),12000,"فحص الجلسة السابقة").catch(()=>false)){
    mtDiagSet({stage:"الجلسة السابقة مؤكدة",authorized:true,hasCreds:true,hasSession:true});
@@ -2106,7 +2150,7 @@ async function mtRestore(force){
     if(mtClient){try{await mtTimeout(mtClient.disconnect(),3000,"إغلاق الاتصال القديم")}catch(e){}}
     const {TelegramClient,StringSession}=await loadMtproto();
     mtClient=new TelegramClient(new StringSession(sess.session),creds.apiId,creds.apiHash,
-     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"3.8",langCode:"ar"});
+     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"3.9",langCode:"ar"});
     mtLoginDone=false}
    try{
     await mtTimeout(mtClient.connect(),15000,"الاتصال بـ Telegram");
@@ -2156,7 +2200,7 @@ function classifyDialog(d,meId){
 function dialogTitle(d){const e=d.entity||{};
  return d.title||d.name||[e.firstName,e.lastName].filter(Boolean).join(" ")||e.title||e.username||"محادثة"}
 
-/* ===== 3.8: فتح فوري من كاش رسائل خفيف + أولوية للمستخدم =====
+/* ===== 3.9: فتح فوري من كاش رسائل خفيف + أولوية للمستخدم =====
    السبب الحقيقي للبطء: openDialog كان ينتظر getEntity ثم getMessages من
    الشبكة قبل رسم أي رسالة، بينما الاستخراج الشامل (3 عمال × 200 رسالة لكل
    محادثة) وrefreshDialogs الكامل عند كل رسالة جديدة ينافسانه على نفس
@@ -2346,7 +2390,7 @@ async function indexMtMediaRun(dialogs){
  mtSyncStatus("اكتمل الاستخراج الشامل.")}
 async function onMtNewMessage(ev){
  const m=ev.message;if(!m||!tgSyncOn())return;
- /* 3.8: لا تحديث كامل ولا استخراج عند كل رسالة — تحديث محلي فوري فقط */
+ /* 3.9: لا تحديث كامل ولا استخراج عند كل رسالة — تحديث محلي فوري فقط */
  const kind=mediaKind(m);
  try{const chat0=await m.getChat();dlgCacheMerge(String(chat0.id),[normMsg(m)]);
   const dl=mtDialogs();const dd=dl.find(x=>String(x.id)===String(chat0.id));
@@ -2777,6 +2821,6 @@ setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(()=>mtRestore(
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))
  navigator.serviceWorker.register("/sw.js").catch(()=>{});
 </script><script>fetch("https://sahabati.mdeko.workers.dev/api/health").then(r=>r.json()).then(j=>{
- if(j.version&&j.version!=="3.8"){const e=document.getElementById("updBox");
+ if(j.version&&j.version!=="3.9"){const e=document.getElementById("updBox");
   if(e)e.innerHTML='· <a href="https://sahabati.mdeko.workers.dev/download/sahabati.apk" style="color:#0f5fc4;font-weight:700">تحديث '+j.version+' متاح — ثبّته فوق الحالي دون حذف بياناتك</a>'}}).catch(()=>{})</script>
 </body></html>
