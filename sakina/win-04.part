@@ -13545,6 +13545,285 @@ window.__SAKINA_V67=()=>({
  tjSpans:document.querySelectorAll(".tj-ghunnah,.tj-qalqala,.tj-ikhfa,.tj-madd").length});
 })();
 
+/* ===== سَكينة 13.37: إصلاحات لقطات ديكو =====
+   1) مربعا الوسائط بالرئيسية فقط في مكانهما (app67).
+   2) العرض بالعرض داخل الموسع: الصفحة كاملة ملء الشاشة بلا قص.
+   3) التجويد يلوّن الحرف فقط: النص الأصلي كاملًا كما هو تحت،
+      ونسخة ملوّنة مطابقة فوقه تمامًا، فلا يتغير شكل أو وصل أو
+      حجم أو موضع أي حرف، واللون وحده هو الفرق.
+   4) رمز «وردة مصحف المدينة الأصلية» الأخير: وردة ذهبية
+      مموّجة واضحة أكبر، تُفعّل فورًا بالعادي والموسع والواجهتين.
+   5) الشريط السفلي كما هو شكلًا وترتيبًا، ألوانه تتناسق مع
+      كل مظهر من المظاهر الخمسة.
+   6) سهما رجوع/تقدم مستطيلان واضحان بجانب كلمة «سَكينة».
+   7) أداء: إلغاء الظلال والفلاتر الثقيلة أثناء التمرير،
+      واستجابة ضغط فورية بلا انتقالات مؤجلة. */
+(function(){
+"use strict";
+const style=document.createElement("style");
+style.textContent=`
+/* ---- العرض بالعرض: إطار مدوّر متمركز بدقة يملأ الشاشة ---- */
+#fsReader.sakina-landscape .fs19-frame{
+ position:absolute!important;left:50%!important;top:50%!important;
+ right:auto!important;bottom:auto!important;margin:0!important;
+ width:100dvh!important;height:100dvw!important;
+ max-width:none!important;max-height:none!important;
+ transform:translate(-50%,-50%) rotate(90deg)!important;
+ transform-origin:center center!important;
+ padding:3.6rem 1rem .6rem!important;border-radius:0!important}
+#fsReader.sakina-landscape .fs19-text{
+ max-width:100%!important;width:100%!important}
+#fsReader.sakina-landscape .fs19-close{
+ left:auto!important;right:.65rem!important;top:.65rem!important}
+#fsReader.sakina-landscape .fs19-gear{
+ right:auto!important;left:.65rem!important;top:.65rem!important}
+#fsReader.sakina-landscape .fs19-panel{
+ top:4.45rem!important;right:.65rem!important;left:.65rem!important;
+ max-height:min(72dvh,660px)!important}
+html.sakina-land #sakinaOverlayClose{
+ left:auto!important;right:max(14px,env(safe-area-inset-right,0px))!important}
+@media (orientation:landscape){
+ #fsReader.sakina-landscape .fs19-frame{
+  left:0!important;top:0!important;width:100dvw!important;
+  height:100dvh!important;transform:none!important}
+}
+/* ---- التجويد: طبقة لون مطابقة فوق النص الأصلي كما هو ---- */
+.tj-wrap{position:relative;display:inline-block;white-space:nowrap}
+.tj-over{position:absolute;inset:0;pointer-events:none;
+ color:transparent!important}
+.tj-over .tj-ghunnah{color:#d81b60!important}
+.tj-over .tj-qalqala{color:#1565c0!important}
+.tj-over .tj-ikhfa{color:#e65100!important}
+.tj-over .tj-madd{color:#1b8a3c!important}
+[data-r17-bg="night"] .tj-over .tj-ghunnah{color:#ff5fa2!important}
+[data-r17-bg="night"] .tj-over .tj-qalqala{color:#38b6ff!important}
+[data-r17-bg="night"] .tj-over .tj-ikhfa{color:#ffb020!important}
+[data-r17-bg="night"] .tj-over .tj-madd{color:#2ee66b!important}
+.tj-wrap .tj-ghunnah,.tj-wrap .tj-qalqala,
+.tj-wrap .tj-ikhfa,.tj-wrap .tj-madd{
+ display:inline!important;font:inherit!important;
+ font-size:inherit!important;font-weight:inherit!important;
+ letter-spacing:inherit!important;padding:0!important;margin:0!important;
+ background:none!important;text-shadow:none!important;filter:none!important}
+/* ---- رمز وردة مصحف المدينة الأصلية: واضح ومميز فعلًا ---- */
+html[data-ayah-marker="madaniOriginal"] .ayah .an,
+html[data-ayah-marker="madaniOriginal"] #page .ayah .an,
+html[data-ayah-marker="madaniOriginal"] #fsReader .fs19-text .ayah .an,
+html[data-ayah-marker="mushaf84"] .ayah .an,
+html[data-ayah-marker="mushaf84"] #page .ayah .an,
+html[data-ayah-marker="mushaf84"] #fsReader .fs19-text .ayah .an{
+ width:2.55em!important;height:2.55em!important;
+ min-width:2.55em!important;min-height:2.55em!important;
+ max-width:2.55em!important;max-height:2.55em!important;
+ font-size:.58em!important;font-weight:900!important;
+ display:inline-flex!important;align-items:center!important;
+ justify-content:center!important;vertical-align:middle!important;
+ color:#4a3200!important;
+ background:
+  radial-gradient(circle at 50% 50%,#fffef6 0 34%,#f8ecc8 46%,rgba(248,236,200,0) 47%),
+  repeating-conic-gradient(from 0deg at 50% 50%,
+   #7a5600 0 6deg,#f0d078 6deg 12deg,#a87c14 12deg 18deg,
+   #ffe9a8 18deg 24deg,#7a5600 24deg 30deg)!important;
+ box-shadow:inset 0 0 0 2px rgba(74,50,0,.9),
+  inset 0 0 0 4px rgba(255,248,220,.95),
+  inset 0 0 0 6px rgba(168,124,20,.8)!important;
+ filter:none!important;transform:none!important;animation:none!important}
+html[data-ayah-marker="madaniOriginal"] .ayah .an,
+html[data-ayah-marker="madaniOriginal"] #page .ayah .an,
+html[data-ayah-marker="madaniOriginal"] #fsReader .fs19-text .ayah .an{
+ clip-path:polygon(50% 0,57% 7%,66% 3%,71% 11%,80% 8%,83% 17%,92% 16%,92% 26%,100% 30%,97% 40%,100% 50%,97% 60%,100% 70%,92% 74%,92% 84%,83% 83%,80% 92%,71% 89%,66% 97%,57% 93%,50% 100%,43% 93%,34% 97%,29% 89%,20% 92%,17% 83%,8% 84%,8% 74%,0 70%,3% 60%,0 50%,3% 40%,0 30%,8% 26%,8% 16%,17% 17%,20% 8%,29% 11%,34% 3%,43% 7%)!important}
+html[data-ayah-marker="madaniOriginal"] .ayah.marked .an,
+html[data-ayah-marker="mushaf84"] .ayah.marked .an{
+ background:radial-gradient(circle at 35% 30%,#ff8a7a,#d64545 65%,#a82c2c)!important;
+ color:#fff!important;
+ box-shadow:inset 0 0 0 2px #f2c14e,0 0 0 2px rgba(214,69,69,.65)!important}
+html[data-ayah-marker="madaniOriginal"] .ayah.playing .an{
+ box-shadow:inset 0 0 0 2px rgba(74,50,0,.9),
+  0 0 10px 3px rgba(242,193,78,.95)!important}
+/* ---- الشريط السفلي: نفس الشكل والترتيب، ألوان كل مظهر ---- */
+html.mihrab[data-theme="noor"] #mihrabBar{
+ background:linear-gradient(180deg,#1d1608,#050403 70%)!important;
+ border-color:#c9a227!important}
+html.mihrab[data-theme="layl"] #mihrabBar{
+ background:linear-gradient(180deg,#12263f,#081426 70%)!important;
+ border-color:#7fb2e5!important;
+ box-shadow:inset 0 0 0 3px #060f1e,inset 0 0 0 4.5px rgba(127,178,229,.55),
+  0 24px 50px rgba(0,0,0,.7)!important}
+html.mihrab[data-theme="layl"] #mihrabBar button{color:#cfe4fb!important}
+html.mihrab[data-theme="layl"] #mihrabBar button .mi{
+ border-color:rgba(127,178,229,.6)!important;
+ background:radial-gradient(circle at 50% 28%,#1b3555,#0a1a30 75%)!important}
+html.mihrab[data-theme="layl"] #mihrabBar button.on{color:#ffffff!important;
+ background:linear-gradient(180deg,rgba(127,178,229,.30),rgba(127,178,229,.10))!important;
+ box-shadow:inset 0 0 0 1.5px rgba(175,212,250,.85)!important}
+html.mihrab[data-theme="ramadan"] #mihrabBar{
+ background:linear-gradient(180deg,#2b1745,#140826 70%)!important;
+ border-color:#c9a2f2!important;
+ box-shadow:inset 0 0 0 3px #10061f,inset 0 0 0 4.5px rgba(201,162,242,.55),
+  0 24px 50px rgba(0,0,0,.7)!important}
+html.mihrab[data-theme="ramadan"] #mihrabBar button{color:#eadcff!important}
+html.mihrab[data-theme="ramadan"] #mihrabBar button .mi{
+ border-color:rgba(201,162,242,.6)!important;
+ background:radial-gradient(circle at 50% 28%,#3d2160,#1c0d33 75%)!important}
+html.mihrab[data-theme="ramadan"] #mihrabBar button.on{color:#ffffff!important;
+ background:linear-gradient(180deg,rgba(201,162,242,.32),rgba(201,162,242,.10))!important;
+ box-shadow:inset 0 0 0 1.5px rgba(220,195,252,.85)!important}
+html.mihrab[data-theme="eid"] #mihrabBar{
+ background:linear-gradient(180deg,#0d3d2a,#05241a 70%)!important;
+ border-color:#4ade9e!important;
+ box-shadow:inset 0 0 0 3px #041a12,inset 0 0 0 4.5px rgba(74,222,158,.55),
+  0 24px 50px rgba(0,0,0,.7)!important}
+html.mihrab[data-theme="eid"] #mihrabBar button{color:#d9f7e8!important}
+html.mihrab[data-theme="eid"] #mihrabBar button .mi{
+ border-color:rgba(74,222,158,.6)!important;
+ background:radial-gradient(circle at 50% 28%,#155c40,#072e20 75%)!important}
+html.mihrab[data-theme="eid"] #mihrabBar button.on{color:#ffffff!important;
+ background:linear-gradient(180deg,rgba(74,222,158,.32),rgba(74,222,158,.10))!important;
+ box-shadow:inset 0 0 0 1.5px rgba(150,240,196,.85)!important}
+html.mihrab[data-theme="sahra"] #mihrabBar{
+ background:linear-gradient(180deg,#4a2c12,#241204 70%)!important;
+ border-color:#e8a558!important;
+ box-shadow:inset 0 0 0 3px #1c0e02,inset 0 0 0 4.5px rgba(232,165,88,.55),
+  0 24px 50px rgba(0,0,0,.7)!important}
+html.mihrab[data-theme="sahra"] #mihrabBar button{color:#fbe8cf!important}
+html.mihrab[data-theme="sahra"] #mihrabBar button .mi{
+ border-color:rgba(232,165,88,.6)!important;
+ background:radial-gradient(circle at 50% 28%,#633c18,#2e1806 75%)!important}
+html.mihrab[data-theme="sahra"] #mihrabBar button.on{color:#ffffff!important;
+ background:linear-gradient(180deg,rgba(232,165,88,.34),rgba(232,165,88,.10))!important;
+ box-shadow:inset 0 0 0 1.5px rgba(246,199,143,.85)!important}
+/* ---- سهما الرجوع والتقدم بجانب كلمة سَكينة ---- */
+.sakina-nav-arrows{display:inline-flex;align-items:center;gap:.45rem;
+ vertical-align:middle}
+.sakina-nav-arrow{width:34px;height:30px;flex:0 0 auto;cursor:pointer;
+ display:grid;place-items:center;border-radius:8px;
+ border:1.5px solid rgba(201,162,39,.85);
+ background:linear-gradient(180deg,#2a2010,#0a0805);
+ color:#f2cf6b;font-size:1rem;line-height:1;padding:0;
+ touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.sakina-nav-arrow:active{transform:scale(.94)}
+html:not(.mihrab) .sakina-nav-arrow{
+ background:linear-gradient(180deg,#fff8dc,#f0d078);color:#5c4300;
+ border-color:#a87c14}
+/* ---- أداء واستجابة فورية ---- */
+#page .card,#page .tile,#page .library-item,#page .media-card,
+#page .zikr,#page .praycard,.surahlist .surah{
+ box-shadow:0 2px 8px rgba(0,0,0,.18)!important;
+ transition:none!important;animation:none!important}
+button,.btn,.tile,.chip,.navbtn{
+ transition:none!important;touch-action:manipulation!important;
+ -webkit-tap-highlight-color:transparent!important}
+#mihrabBar,.topbar,.modal,#sakinaNotifOverlay{
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#page .card,#page .tile,#page .library-item,#page .media-card,
+#page .zikr,#page .praycard,.surahlist .surah,#page .btn{
+ box-shadow:none!important;text-shadow:none!important;filter:none!important}
+img{content-visibility:auto}
+main,#page{scroll-behavior:auto!important;
+ -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+`;
+document.head.appendChild(style);
+
+/* ===== التجويد: لون فقط فوق النص الأصلي حرفيًا ===== */
+const prevTj=window.tjHtml;
+if(prevTj){
+ window.tjHtml=function(text){
+  return String(text).split(/(\s+)/).map(part=>{
+   if(!part||/^\s+$/.test(part))return part;
+   const colored=prevTj(part);
+   if(colored===esc(part))return esc(part);
+   return '<span class="tj-wrap"><span class="tj-base">'+esc(part)+
+    '</span><span class="tj-over" aria-hidden="true">'+colored+
+    '</span></span>';
+  }).join("");
+ };
+}
+
+/* ===== سهما الرجوع والتقدم بجانب كلمة سَكينة بالواجهتين ===== */
+function navArrows(){
+ document.querySelectorAll(".logo h1,.mh-logo h1,.topbar h1").forEach(h=>{
+  if(h.dataset.navArrows||!h.textContent.includes("سَكينة"))return;
+  h.dataset.navArrows="1";
+  const wrap=document.createElement("span");
+  wrap.className="sakina-nav-arrows";
+  const back=document.createElement("button");
+  back.type="button";back.className="sakina-nav-arrow";
+  back.textContent="▶";back.title="رجوع للخلف";
+  back.setAttribute("aria-label","رجوع للخلف مثل زر رجوع الهاتف");
+  back.onclick=e=>{e.preventDefault();e.stopPropagation();sakinaArrowBack();};
+  const fwd=document.createElement("button");
+  fwd.type="button";fwd.className="sakina-nav-arrow";
+  fwd.textContent="◀";fwd.title="تقدم للأمام";
+  fwd.setAttribute("aria-label","تقدم للأمام");
+  fwd.onclick=e=>{e.preventDefault();e.stopPropagation();sakinaArrowForward();};
+  const name=document.createElement("span");
+  name.textContent=h.textContent;
+  h.textContent="";
+  wrap.append(back,name,fwd);
+  h.appendChild(wrap);
+ });
+}
+/* سجل تنقل خاص بالسهمين: رجوع خطوة خطوة وتقدم حيث يوجد فعليًا،
+   ولا إغلاق عند الرئيسية أبدًا */
+const navBack=[],navFwd=[];let navRecording=true;
+if(typeof go==="function"&&!window.__sakinaGoWrapped68){
+ window.__sakinaGoWrapped68=true;
+ const origGo=go;
+ go=function(id,arg){
+  if(navRecording&&typeof curPage!=="undefined"&&curPage&&curPage!==id){
+   navBack.push(curPage);if(navBack.length>60)navBack.shift();
+   navFwd.length=0;
+  }
+  return origGo(id,arg);
+ };
+}
+function sakinaArrowBack(){
+ const land=document.querySelector("#fsReader.sakina-landscape");
+ if(land){const b=land.querySelector("#sakinaLandscapeBtn");
+  if(b)b.click();return;}
+ if(window.__sakinaCloseTopOverlay&&__sakinaCloseTopOverlay())return;
+ const prev=navBack.pop();
+ if(prev&&typeof go==="function"){
+  navRecording=false;
+  if(typeof curPage!=="undefined")navFwd.push(curPage);
+  go(prev);navRecording=true;return;
+ }
+ if(typeof curPage!=="undefined"&&curPage!=="home"&&typeof go==="function"){
+  navRecording=false;navFwd.push(curPage);go("home");navRecording=true;
+ }
+}
+function sakinaArrowForward(){
+ const next=navFwd.pop();
+ if(next&&typeof go==="function"){
+  navRecording=false;
+  if(typeof curPage!=="undefined")navBack.push(curPage);
+  go(next);navRecording=true;
+ }
+}
+window.sakinaForward=sakinaArrowForward;
+/* علامة العرض بالعرض على html لنقل × لأعلى اليمين */
+document.addEventListener("click",e=>{
+ if(e.target&&e.target.closest&&e.target.closest("#sakinaLandscapeBtn")){
+  setTimeout(()=>document.documentElement.classList.toggle(
+   "sakina-land",!!document.querySelector("#fsReader.sakina-landscape")),60);
+ }
+},true);
+window.addEventListener("click",e=>{
+ const land=document.querySelector("#fsReader.sakina-landscape");
+ if(land&&e.target&&e.target.closest&&
+    e.target.closest("#sakinaOverlayClose,.fs19-close")){
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  const b=land.querySelector("#sakinaLandscapeBtn");if(b)b.click();
+ }
+},true);
+window.addEventListener("popstate",()=>{
+ setTimeout(()=>document.documentElement.classList.toggle(
+  "sakina-land",!!document.querySelector("#fsReader.sakina-landscape")),350);
+},true);
+navArrows();
+setTimeout(navArrows,600);setTimeout(navArrows,2000);
+})();
+
 </script>
 <script type="text/plain" data-sakina-chunk="content-fiqh-life.js">const EXP_FIQH_LIFE=[
 ["الطهارة · وجوب إزالة النجاسة عن البدن والثوب للصلاة", "الأصل في الأشياء الطهارة حتى تثبت نجاستها بدليل، والطهارة شرط لصحة الصلاة تزال فيه النجاسة بالماء وما يقوم مقامه عند جمهور الفقهاء. وفي مسألة «وجوب إزالة النجاسة عن البدن والثوب للصلاة» يضبط الحكم بتحقق الصورة الواقعية كما هي، لأن إصدار الحكم قبل تصور المسألة تصورا صحيحا من أسباب الخطأ في الفتوى. وفي هذه المسألة تفاصيل وخلاف معتبر بين المذاهب في بعض صورها، فلا يقدم القول المختلف فيه على أنه يقين، وإنما يرجح بالدليل ويراعى حال السائل. ومن كانت له واقعة خاصة أو التبس عليه الحكم فليعرض تفاصيلها على أهل العلم الموثوقين قبل العمل، فالفتوى الخاصة تتغير بتغير الحال والزمان والمكان.", "المائدة 6؛ حديث «الطهور شطر الإيمان» رواه مسلم"],
@@ -14653,11 +14932,4 @@ window.__SAKINA_V67=()=>({
 ["النظافة · ليلى وقبّعته الحمراء", "ذات يوم من أيام الربيع ذهب ليلى إلى ملعب الحديقة الواسع وهو يحمل قبّعته الحمراء ويبتسم بسعادة ونشاط. عرف ليلى منذ صغره قيمة النظافة وحب الترتيب، وجاء اليوم الذي سيختبر فيه هذا الدرس الجميل بنفسه. نظر إليه زميلتها في الفصل رنا وقال له بلطف: «ما رأيك أن نفكر معًا بهدوء قبل أن نتصرف؟» تذكّر ليلى كلام والديه ومعلمه عن النظافة وحب الترتيب، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال ليلى بثقة وهدوء: «سأفعل الصواب بإذن الله، حتى لو احتاج الأمر إلى قليل من الصبر.» بدأ ليلى بخطوة صغيرة واثقة، ثم نظّف مكانه ورتّب أغراضه وغسل يديه جيدًا بالماء والصابون وهو يبتسم ويدعو الله أن يتقبل منه. لم تكن الخطوة الأولى سهلة، لكنه لم يستسلم ولم يغضب ولم يتراجع عن الخير أبدًا. مدّ زميلتها في الفصل رنا يده إليه بابتسامة، فتعلم ليلى أن التعاون يصنع المعجزات الصغيرة. بعد قليل ظهر أثر الخير واضحًا للجميع، وصار المكان جميلًا نظيفًا وشعر الجميع بالراحة والنشاط، فعمّت الفرحة المكان كله. ابتسم الجميع حوله وقالوا: «شكرًا يا ليلى، لقد علمتنا اليوم درسًا جميلًا لا يُنسى.» في نهاية اليوم جلس ليلى مع أسرته وحكى لهم الحكاية كلها ففرحوا به كثيرًا. العبرة: النظافة من الإيمان، والمكان النظيف يشرح الصدر، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
 ["النظافة · يوم جميل في حياة هنا", "في يوم جمعة مبارك استيقظ هنا مبكرًا وتوجه إلى نادي الأطفال الرياضي وقلبه مليء بالحماس والفرح. تعلّم هنا من أسرته ومعلمه معنى النظافة وحب الترتيب، وكان ينتظر فرصة ليطبقه في حياته اليومية. اقترب منه جاره الطيب محمود وهمس في أذنه: «أنا واثق أنك ستفعل الصواب كعادتك دائمًا.» تذكّر هنا كلام والديه ومعلمه عن النظافة وحب الترتيب، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. أجاب هنا وهو يبتسم: «بسم الله نبدأ، فمن توكل على الله كفاه وأعانه.» بدأ هنا بخطوة صغيرة واثقة، ثم نظّف مكانه ورتّب أغراضه وغسل يديه جيدًا بالماء والصابون وهو يبتسم ويدعو الله أن يتقبل منه. شعر في البداية بقليل من التردد، ثم تذكر أن الله مع الصابرين فاطمأن قلبه تمامًا. شاركه جاره الطيب محمود الفرحة والعمل، فصار اليوم أجمل بصحبة صديق وفيّ مخلص. بعد قليل ظهر أثر الخير واضحًا للجميع، وصار المكان جميلًا نظيفًا وشعر الجميع بالراحة والنشاط، فعمّت الفرحة المكان كله. صفق له الحاضرون بفرح وقالوا: «أحسنت يا هنا، أنت مثال جميل لأطفال حينا.» نام هنا تلك الليلة نومًا هادئًا جميلًا، وهو يحلم بأن يفعل خيرًا جديدًا غدًا. العبرة: النظافة من الإيمان، والمكان النظيف يشرح الصدر، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
 ["النظافة · ريم والدرس الذي لا يُنسى", "في عطلة نهاية الأسبوع كان ريم يلعب قرب مدرسته الجميلة ومعه مصحفه الصغير حين بدأت حكايتنا الجميلة. كان قلب ريم معلقًا بـالنظافة وحب الترتيب، فإذا به أمام موقف حقيقي يثبت فيه صدق ما تعلمه. ابتسم له جارته الطيبة هالة وقال: «تذكّر ما تعلمناه معًا، فالخير دائمًا أقرب مما نظن.» تذكّر ريم كلام والديه ومعلمه عن النظافة وحب الترتيب، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال ريم وعيناه تلمعان: «سأحاول من كل قلبي، والله يحب من يعمل بإخلاص.» بدأ ريم بخطوة صغيرة واثقة، ثم نظّف مكانه ورتّب أغراضه وغسل يديه جيدًا بالماء والصابون وهو يبتسم ويدعو الله أن يتقبل منه. واجهته صعوبة صغيرة في الطريق، فتنفس بعمق ودعا الله أن يعينه ويوفقه للصواب. ساعده جارته الطيبة هالة بلطف ومحبة، فصار العمل أجمل وأسهل حين تعاون الأصدقاء معًا. بعد قليل ظهر أثر الخير واضحًا للجميع، وصار المكان جميلًا نظيفًا وشعر الجميع بالراحة والنشاط، فعمّت الفرحة المكان كله. قال له معلمه بفخر: «بارك الله فيك يا ريم، هكذا يكون المؤمن الصغير الكبير بأخلاقه.» شكر ريم الله على هذا اليوم الجميل، ووعد نفسه أن يكرر هذا الخير كل يوم. العبرة: النظافة من الإيمان، والمكان النظيف يشرح الصدر، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["النظافة · سر ابتسامة سارة", "في أول يوم من الإجازة خرج سارة من بيته متجهًا إلى سوق الحي القديم وهو يردد أذكار الصباح بهدوء. كان سارة يحب النظافة وحب الترتيب حبًا كبيرًا، لكنه واجه في ذلك اليوم موقفًا صغيرًا يحتاج إلى تفكير هادئ وحكمة. سأله صديقه المقرب هشام بفضول: «ماذا ستفعل الآن يا بطل؟» ففكر سارة قليلًا قبل أن يجيب. تذكّر سارة كلام والديه ومعلمه عن النظافة وحب الترتيب، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. ردّ سارة بأدب: «شكرًا لك، سأفعل ما يرضي الله ويسعد من حولي.» بدأ سارة بخطوة صغيرة واثقة، ثم نظّف مكانه ورتّب أغراضه وغسل يديه جيدًا بالماء والصابون وهو يبتسم ويدعو الله أن يتقبل منه. كاد أن يتوقف في منتصف الطريق، لكنه تذكر هدفه الجميل فأكمل بثبات وابتسامة. وقف صديقه المقرب هشام بجانبه يشجعه بكلمات طيبة، فازدادت همته وقويت عزيمته كثيرًا. بعد قليل ظهر أثر الخير واضحًا للجميع، وصار المكان جميلًا نظيفًا وشعر الجميع بالراحة والنشاط، فعمّت الفرحة المكان كله. احتضنته أمه وقالت بحنان: «أنا فخورة بك يا سارة، جعلك الله من الصالحين.» عاد سارة إلى بيته سعيدًا، وحكى لأسرته ما حدث قبل أن ينام وقلبه مطمئن راضٍ. العبرة: النظافة من الإيمان، والمكان النظيف يشرح الصدر، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["النظافة · جنى في ملعب الحديقة الواسع", "في ليلة مقمرة جميلة ذهب جنى إلى ملعب الحديقة الواسع وهو يحمل كرته الصغيرة ويبتسم بسعادة ونشاط. عرف جنى منذ صغره قيمة النظافة وحب الترتيب، وجاء اليوم الذي سيختبر فيه هذا الدرس الجميل بنفسه. نظر إليه صديقته المقربة ندى وقال له بلطف: «ما رأيك أن نفكر معًا بهدوء قبل أن نتصرف؟» تذكّر جنى كلام والديه ومعلمه عن النظافة وحب الترتيب، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال جنى بثقة وهدوء: «سأفعل الصواب بإذن الله، حتى لو احتاج الأمر إلى قليل من الصبر.» بدأ جنى بخطوة صغيرة واثقة، ثم نظّف مكانه ورتّب أغراضه وغسل يديه جيدًا بالماء والصابون وهو يبتسم ويدعو الله أن يتقبل منه. لم تكن الخطوة الأولى سهلة، لكنه لم يستسلم ولم يغضب ولم يتراجع عن الخير أبدًا. مدّ صديقته المقربة ندى يده إليه بابتسامة، فتعلم جنى أن التعاون يصنع المعجزات الصغيرة. بعد قليل ظهر أثر الخير واضحًا للجميع، وصار المكان جميلًا نظيفًا وشعر الجميع بالراحة والنشاط، فعمّت الفرحة المكان كله. ابتسم الجميع حوله وقالوا: «شكرًا يا جنى، لقد علمتنا اليوم درسًا جميلًا لا يُنسى.» في نهاية اليوم جلس جنى مع أسرته وحكى لهم الحكاية كلها ففرحوا به كثيرًا. العبرة: النظافة من الإيمان، والمكان النظيف يشرح الصدر، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["النظافة · قلب دينا الكبير", "في صباح يوم ممطر خفيف استيقظ دينا مبكرًا وتوجه إلى نادي الأطفال الرياضي وقلبه مليء بالحماس والفرح. تعلّم دينا من أسرته ومعلمه معنى النظافة وحب الترتيب، وكان ينتظر فرصة ليطبقه في حياته اليومية. اقترب منه صديقه أحمد وهمس في أذنه: «أنا واثق أنك ستفعل الصواب كعادتك دائمًا.» تذكّر دينا كلام والديه ومعلمه عن النظافة وحب الترتيب، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. أجاب دينا وهو يبتسم: «بسم الله نبدأ، فمن توكل على الله كفاه وأعانه.» بدأ دينا بخطوة صغيرة واثقة، ثم نظّف مكانه ورتّب أغراضه وغسل يديه جيدًا بالماء والصابون وهو يبتسم ويدعو الله أن يتقبل منه. شعر في البداية بقليل من التردد، ثم تذكر أن الله مع الصابرين فاطمأن قلبه تمامًا. شاركه صديقه أحمد الفرحة والعمل، فصار اليوم أجمل بصحبة صديق وفيّ مخلص. بعد قليل ظهر أثر الخير واضحًا للجميع، وصار المكان جميلًا نظيفًا وشعر الجميع بالراحة والنشاط، فعمّت الفرحة المكان كله. صفق له الحاضرون بفرح وقالوا: «أحسنت يا دينا، أنت مثال جميل لأطفال حينا.» نام دينا تلك الليلة نومًا هادئًا جميلًا، وهو يحلم بأن يفعل خيرًا جديدًا غدًا. العبرة: النظافة من الإيمان، والمكان النظيف يشرح الصدر، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["النظافة · ملك والخطوة الشجاعة", "ذات مساء هادئ لطيف كان ملك يلعب قرب مدرسته الجميلة ومعه كتابه المفضل حين بدأت حكايتنا الجميلة. كان قلب ملك معلقًا بـالنظافة وحب الترتيب، فإذا به أمام موقف حقيقي يثبت فيه صدق ما تعلمه. ابتسم له صديقته سلمى وقال: «تذكّر ما تعلمناه معًا، فالخير دائمًا أقرب مما نظن.» تذكّر ملك كلام والديه ومعلمه عن النظافة وحب الترتيب، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال ملك وعيناه تلمعان: «سأحاول من كل قلبي، والله يحب من يعمل بإخلاص.» بدأ ملك بخطوة صغيرة واثقة، ثم نظّف مكانه ورتّب أغراضه وغسل يديه جيدًا بالماء والصابون وهو يبتسم ويدعو الله أن يتقبل منه. واجهته صعوبة صغيرة في الطريق، فتنفس بعمق ودعا الله أن يعينه ويوفقه للصواب. ساعده صديقته سلمى بلطف ومحبة، فصار العمل أجمل وأسهل حين تعاون الأصدقاء معًا. بعد قليل ظهر أثر الخير واضحًا للجميع، وصار المكان جميلًا نظيفًا وشعر الجميع بالراحة والنشاط، فعمّت الفرحة المكان كله. قال له معلمه بفخر: «بارك الله فيك يا ملك، هكذا يكون المؤمن الصغير الكبير بأخلاقه.» شكر ملك الله على هذا اليوم الجميل، ووعد نفسه أن يكرر هذا الخير كل يوم. العبرة: النظافة من الإيمان، والمكان النظيف يشرح الصدر، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["النظافة · هدية فرح الجميلة", "قبل النوم بقليل خرج فرح من بيته متجهًا إلى سوق الحي القديم وهو يردد أذكار الصباح بهدوء. كان فرح يحب النظافة وحب الترتيب حبًا كبيرًا، لكنه واجه في ذلك اليوم موقفًا صغيرًا يحتاج إلى تفكير هادئ وحكمة. سأله أخوه الصغير علي بفضول: «ماذا ستفعل الآن يا بطل؟» ففكر فرح قليلًا قبل أن يجيب. تذكّر فرح كلام والديه ومعلمه عن النظافة وحب الترتيب، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. ردّ فرح بأدب: «شكرًا لك، سأفعل ما يرضي الله ويسعد من حولي.» بدأ فرح بخطوة صغيرة واثقة، ثم نظّف مكانه ورتّب أغراضه وغسل يديه جيدًا بالماء والصابون وهو يبتسم ويدعو الله أن يتقبل منه. كاد أن يتوقف في منتصف الطريق، لكنه تذكر هدفه الجميل فأكمل بثبات وابتسامة. وقف أخوه الصغير علي بجانبه يشجعه بكلمات طيبة، فازدادت همته وقويت عزيمته كثيرًا. بعد قليل ظهر أثر الخير واضحًا للجميع، وصار المكان جميلًا نظيفًا وشعر الجميع بالراحة والنشاط، فعمّت الفرحة المكان كله. احتضنته أمه وقالت بحنان: «أنا فخورة بك يا فرح، جعلك الله من الصالحين.» عاد فرح إلى بيته سعيدًا، وحكى لأسرته ما حدث قبل أن ينام وقلبه مطمئن راضٍ. العبرة: النظافة من الإيمان، والمكان النظيف يشرح الصدر، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["النظافة · تالا وصديق العمر", "بعد صلاة العصر بقليل ذهب تالا إلى ملعب الحديقة الواسع وهو يحمل خريطة الكنز الورقية ويبتسم بسعادة ونشاط. عرف تالا منذ صغره قيمة النظافة وحب الترتيب، وجاء اليوم الذي سيختبر فيه هذا الدرس الجميل بنفسه. نظر إليه أخته الكبيرة خديجة وقال له بلطف: «ما رأيك أن نفكر معًا بهدوء قبل أن نتصرف؟» تذكّر تالا كلام والديه ومعلمه عن النظافة وحب الترتيب، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال تالا بثقة وهدوء: «سأفعل الصواب بإذن الله، حتى لو احتاج الأمر إلى قليل من الصبر.» بدأ تالا بخطوة صغيرة واثقة، ثم نظّف مكانه ورتّب أغراضه وغسل يديه جيدًا بالماء والصابون وهو يبتسم ويدعو الله أن يتقبل منه. لم تكن الخطوة الأولى سهلة، لكنه لم يستسلم ولم يغضب ولم يتراجع عن الخير أبدًا. مدّ أخته الكبيرة خديجة يده إليه بابتسامة، فتعلم تالا أن التعاون يصنع المعجزات الصغيرة. بعد قليل ظهر أثر الخير واضحًا للجميع، وصار المكان جميلًا نظيفًا وشعر الجميع بالراحة والنشاط، فعمّت الفرحة المكان كله. ابتسم الجميع حوله وقالوا: «شكرًا يا تالا، لقد علمتنا اليوم درسًا جميلًا لا يُنسى.» في نهاية اليوم جلس تالا مع أسرته وحكى لهم الحكاية كلها ففرحوا به كثيرًا. العبرة: النظافة من الإيمان، والمكان النظيف يشرح الصدر، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["النظافة · مغامرة مريم الصغيرة", "عندما أشرقت الشمس استيقظ مريم مبكرًا وتوجه إلى نادي الأطفال الرياضي وقلبه مليء بالحماس والفرح. تعلّم مريم من أسرته ومعلمه معنى النظافة وحب الترتيب، وكان ينتظر فرصة ليطبقه في حياته اليومية. اقترب منه ابن عمه وليد وهمس في أذنه: «أنا واثق أنك ستفعل الصواب كعادتك دائمًا.» تذكّر مريم كلام والديه ومعلمه عن النظافة وحب الترتيب، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. أجاب مريم وهو يبتسم: «بسم الله نبدأ، فمن توكل على الله كفاه وأعانه.» بدأ مريم بخطوة صغيرة واثقة، ثم نظّف مكانه ورتّب أغراضه وغسل يديه جيدًا بالماء والصابون وهو يبتسم ويدعو الله أن يتقبل منه. شعر في البداية بقليل من التردد، ثم تذكر أن الله مع الصابرين فاطمأن قلبه تمامًا. شاركه ابن عمه وليد الفرحة والعمل، فصار اليوم أجمل بصحبة صديق وفيّ مخلص. بعد قليل ظهر أثر الخير واضحًا للجميع، وصار المكان جميلًا نظيفًا وشعر الجميع بالراحة والنشاط، فعمّت الفرحة المكان كله. صفق له الحاضرون بفرح وقالوا: «أحسنت يا مريم، أنت مثال جميل لأطفال حينا.» نام مريم تلك الليلة نومًا هادئًا جميلًا، وهو يحلم بأن يفعل خيرًا جديدًا غدًا. العبرة: النظافة من الإيمان، والمكان النظيف يشرح الصدر، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["النظافة · فاطمة ونور الإيمان", "عند غروب الشمس الذهبي كان فاطمة يلعب قرب مدرسته الجميلة ومعه لعبة البناء الخشبية حين بدأت حكايتنا الجميلة. كان قلب فاطمة معلقًا بـالنظافة وحب الترتيب، فإذا به أمام موقف حقيقي يثبت فيه صدق ما تعلمه. ابتسم له ابنة خالته منى وقال: «ت
+["النظافة · سر ابتسامة سارة", "في أول يوم من الإجازة خرج سارة من بيته متجهًا إلى سوق الحي القديم وهو يردد أذكار الصباح بهدوء. كان سارة يحب النظافة وحب الترتيب حبًا كبيرًا، لكنه واجه في ذلك اليوم موقفًا صغيرًا يحتاج إلى تفكير هادئ وحكمة. سأله صديقه المقرب هشام بفضول: «ماذا ستفعل الآن يا بطل؟» ففكر سارة قليلًا قبل أن يجيب. تذكّر سارة كلام والديه ومعلمه عن النظافة وحب الترتيب، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. ردّ سارة بأدب
