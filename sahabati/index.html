@@ -162,6 +162,8 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
  <div class="top"><div class="logo">🖼</div><div><h1>الألبومات</h1><div class="sub">تنظيم تلقائي بالتاريخ والنوع + ألبوماتك الخاصة</div></div></div>
  <div class="help" style="margin:14px 0 0">🗂 الألبومات هي قسم كل ملفاتك وملفات المزامنة بأنواعها ومصادرها الثلاثة Recovery Phone وRecovery PC وTelegram: صور وفيديوهات وملفات وصوتيات وروابط وغيرها، كلٌّ في قسمه ومصدره دون خلط. الخزنة وحدها للملفات السرية المقفلة.</div>
  <div id="albumsSourceTabs"></div>
+ <div id="albumsTypeTop" style="position:sticky;top:0;z-index:30;background:#0a1c3f;border:1px solid #ffffff22;border-radius:16px;padding:8px;margin-top:10px">
+  <div class="albums" id="albumsTypeGrid" style="grid-template-columns:repeat(3,1fr);margin:0"></div></div>
  <div class="search" style="margin-top:16px"><span>🔍</span><input id="qa" placeholder="ابحث في الألبومات…" oninput="deb('albums')"></div>
  <div class="row"><h2 class="sec-t sp">الخط الزمني <span class="muted" id="timelineSource"></span></h2><button class="link" onclick="toggleFav()">★ المفضلة</button><button class="link" onclick="pickFiles('photo')">＋ إضافة صور</button></div>
  <div id="timeline"></div>
@@ -1154,8 +1156,10 @@ async function renderAlbums(){const allA=await allItems();renderSourceTabs(allA)
   ["🔗 الروابط",autoCounts.link||0],["📄 الملفات/المستندات",autoCounts.doc||0],
   ["🗄 الأرشيف",autoCounts.archive||0],["📦 ملفات أخرى",autoCounts.other||0],
   ["👤 جهات الاتصال",contactsCount()]];
+ /* تقسيم الملفات حسب كل نوع ثابت أعلى الألبومات مكان الاقتراحات الملغاة */
+ $("albumsTypeGrid").innerHTML=auto.map(([n,c])=>
+  `<button class="alb" onclick="openAuto('${n}')"><b>${n}</b><span>${c} عنصر</span></button>`).join("");
  $("albumsGrid").innerHTML=albums().filter(a=>!q||a.includes(q)).map(a=>albumCard(a,stats.get(a))).join("")+
-  auto.map(([n,c])=>`<button class="alb" onclick="openAuto('${n}')"><b>${n}</b><span>${c} عنصر</span></button>`).join("")+
   `<button class="alb new" onclick="newAlbum()"><span style="position:static;font-size:26px">🗂＋</span><b style="position:static">ألبوم جديد</b></button>`;
  lazyThumbs($("albumsGrid"))}
 function newAlbum(){const n=prompt("اسم الألبوم الجديد:");if(!n)return;const a=albums();
