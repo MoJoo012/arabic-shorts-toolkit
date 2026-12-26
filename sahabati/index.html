@@ -99,7 +99,7 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
 .light .help{background:#eef4ff;border-color:#d7e6fb;color:#33456b}
 .srctabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}.srctabs button{flex:1;border:1px solid #37b6ff55;background:#0d1d3d;color:#9db9e8;border-radius:16px;padding:12px 8px;font-size:15px;font-weight:800}
 .srctabs button.on{background:linear-gradient(145deg,#1b8fe8,#0f5fc4);color:#fff;border-color:#37b6ff}
-.typechips{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}.typechips button{border:1px solid #ffffff2c;background:#ffffff10;color:#dbe9ff;border-radius:20px;padding:6px 12px;font-size:12.5px;font-weight:700}
+
 .ltbox{background:linear-gradient(145deg,#0b2b4d,#081a38);border:1px solid #2ee6a866;border-radius:22px;padding:16px;margin:16px 0;box-shadow:0 12px 30px #0008}
 .ltbox h3{margin:0;font-size:18px}.ltlink{display:flex;gap:8px;margin-top:10px}
 .ltlink input{flex:1;min-width:0;background:#050f24;border:1px solid #37b6ff55;color:#bfe3ff;border-radius:12px;padding:10px 12px;font-size:12.5px;direction:ltr;text-align:left}
@@ -161,7 +161,7 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
 <section class="sec" id="sec-albums"><div id="albumsInner" style="background:radial-gradient(560px 300px at 90% -40px,#173a7d,transparent 60%),#050f24;margin:-14px -14px -110px;padding:14px 14px 110px;min-height:100vh">
  <div class="top"><div class="logo">🖼</div><div><h1>الألبومات</h1><div class="sub">تنظيم تلقائي بالتاريخ والنوع + ألبوماتك الخاصة</div></div></div>
  <div class="help" style="margin:14px 0 0">🗂 الألبومات هي قسم كل ملفاتك وملفات المزامنة بأنواعها ومصادرها الثلاثة Recovery Phone وRecovery PC وTelegram: صور وفيديوهات وملفات وصوتيات وروابط وغيرها، كلٌّ في قسمه ومصدره دون خلط. الخزنة وحدها للملفات السرية المقفلة.</div>
- <div id="albumsSourceTabs"></div><div class="typechips" id="albumsTypeChips"></div>
+ <div id="albumsSourceTabs"></div>
  <div class="search" style="margin-top:16px"><span>🔍</span><input id="qa" placeholder="ابحث في الألبومات…" oninput="deb('albums')"></div>
  <div class="row"><h2 class="sec-t sp">الخط الزمني <span class="muted" id="timelineSource"></span></h2><button class="link" onclick="toggleFav()">★ المفضلة</button><button class="link" onclick="pickFiles('photo')">＋ إضافة صور</button></div>
  <div id="timeline"></div>
@@ -235,7 +235,7 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
  <div id="chanView"></div>
  <div class="lcard"><div class="row"><b class="sp">التنظيم التلقائي</b><label class="switch"><input type="checkbox" id="autoOrg" checked onchange="saveSet()"><i></i></label></div>
  <div class="muted">يتم تصنيف ما تحفظه من القنوات وحفظه حسب النوع والمجلد تلقائيًا داخل خزنتك.</div>
- <div class="cats" id="orgCats" style="grid-template-columns:repeat(3,1fr)"></div></div>
+</div>
 </div></section>
 
 <!-- ============ النقل المحلي ============ -->
@@ -266,8 +266,7 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
  <div class="top"><div class="logo" style="background:linear-gradient(145deg,#e8b64c,#9a6a00)">⭐</div><div><h1>المفضلة</h1><div class="sub" style="color:#e8c97a">كل تفضيلاتك مرتبة ومقسمة بذكاء</div></div></div>
  <div class="help">⭐ هنا كل ما علّمته بنجمة، مقسمًا حسب نوعه: الصورة في الصور، والفيديو في الفيديوهات، والملف في الملفات، وهكذا — وحسب مصدره وتاريخ إضافته للمفضلة. إزالة النجمة لا تحذف الأصل أبدًا.</div>
  <div class="search"><span>🔍</span><input id="qf" placeholder="ابحث في مفضلتك…" oninput="deb('favorites')"></div>
- <div class="typechips" id="favTypeChips"></div>
- <div class="typechips" id="favSourceChips"></div>
+
  <div class="row" style="flex-wrap:wrap;margin-top:8px">
   <select class="darkinp" style="width:auto;padding:8px" id="favSort" onchange="saveFavPrefs();renderFavorites()">
    <option value="favAt">الأحدث إضافة للمفضلة</option><option value="old">الأقدم إضافة</option>
@@ -338,7 +337,7 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
  <div class="setrow"><div class="ic">👤</div><div class="sp"><b>اسمك في التطبيق</b><span>يظهر في الترحيب فقط</span></div>
  <input class="inp" id="userName" style="width:130px" placeholder="اسمك" onchange="saveSet();renderAll()"></div></div>
  <button class="btn" style="width:100%;padding:15px;font-size:16px" onclick="syncAll()">☁️ بدء النسخ الاحتياطي الآن</button>
- <div class="muted" style="text-align:center;margin-top:12px"><b>نسختك: سحابتي 3.6</b> <span id="updBox"></span> · سحابتي 3.6 · بلا حد مساحة أو عدد أو حجم من التطبيق · الحد الوحيد سياسة Telegram وسرعة إنترنتك</div>
+ <div class="muted" style="text-align:center;margin-top:12px"><b>نسختك: سحابتي 3.7</b> <span id="updBox"></span> · سحابتي 3.7 · بلا حد مساحة أو عدد أو حجم من التطبيق · الحد الوحيد سياسة Telegram وسرعة إنترنتك</div>
 </div></section>
 </div>
 
@@ -764,8 +763,6 @@ function renderSourceTabs(items){
  const tabs=`<div class="srctabs">${["phone","telegram","pc"].map(v=>`<button class="${sourceView===v?"on":""}" onclick="setSourceView('${v}')">${SOURCE_LABEL[v]} (${counts[v]})</button>`).join("")}</div>
  <div class="muted">ثلاثة أقسام منفصلة تمامًا لا تختلط، وداخل كل قسم تقسيم فوري تلقائي حسب النوع فور حدوث أي مزامنة.</div>`;
  ["homeSourceTabs","albumsSourceTabs"].forEach(id=>{const e=$(id);if(e)e.innerHTML=tabs});
- const chips=TYPE_ORDER.map(([k,nm])=>`<button onclick="go('albums');openAuto('${nm}')">${nm} (${typeCounts[k]||0})</button>`).join("");
- const tc=$("albumsTypeChips");if(tc)tc.innerHTML=chips;
  const ts=$("timelineSource");if(ts)ts.textContent="— "+SOURCE_LABEL[sourceView]}
 function catOf(name,type){type=type||"";const ext=(name.split(".").pop()||"").toLowerCase();
  if(type.startsWith("image/")||"jpg jpeg png gif webp heic avif bmp svg".includes(ext))return"image";
@@ -1155,7 +1152,8 @@ async function renderAlbums(){const allA=await allItems();renderSourceTabs(allA)
  const auto=[["★ المفضلة",autoCounts.fav],["📷 الصور",autoCounts.image||0],
   ["🎬 الفيديوهات",autoCounts.video||0],["🎵 الصوتيات",autoCounts.audio||0],
   ["🔗 الروابط",autoCounts.link||0],["📄 الملفات/المستندات",autoCounts.doc||0],
-  ["🗄 الأرشيف",autoCounts.archive||0],["📦 ملفات أخرى",autoCounts.other||0]];
+  ["🗄 الأرشيف",autoCounts.archive||0],["📦 ملفات أخرى",autoCounts.other||0],
+  ["👤 جهات الاتصال",contactsCount()]];
  $("albumsGrid").innerHTML=albums().filter(a=>!q||a.includes(q)).map(a=>albumCard(a,stats.get(a))).join("")+
   auto.map(([n,c])=>`<button class="alb" onclick="openAuto('${n}')"><b>${n}</b><span>${c} عنصر</span></button>`).join("")+
   `<button class="alb new" onclick="newAlbum()"><span style="position:static;font-size:26px">🗂＋</span><b style="position:static">ألبوم جديد</b></button>`;
@@ -1165,7 +1163,13 @@ function newAlbum(){const n=prompt("اسم الألبوم الجديد:");if(!n)
 async function openAlbum(name){go("albums");const items=(await allItems()).filter(i=>i.album===name&&sourceKind(i)===sourceView&&(!i.secret||vaultUnlocked));
  $("albumView").innerHTML=`<h2 class="sec-t">${esc(name)} <span class="vcount">${items.length} عنصر</span></h2><div id="albumGrid"></div>`;
  mountGrid($("albumGrid"),items)}
-async function openAuto(name){const all=await allItems();
+const contactsList=()=>{try{return JSON.parse(localStorage.getItem("sahabati-contacts")||"[]")}catch(e){return[]}};
+const contactsCount=()=>contactsList().length;
+async function openAuto(name){if(name==="👤 جهات الاتصال"){go("channels");dlgKind="contacts";
+  document.querySelectorAll("#dlgChips .chip").forEach(c=>c.classList.toggle("on",c.dataset.k==="contacts"));
+  if(mtClient)fetchMtContacts().then(()=>renderDialogs()).catch(()=>{});
+  renderDialogs();return}
+ const all=await allItems();
  const map={"★ المفضلة":i=>i.fav,"📷 الصور":i=>i.cat==="image","🎬 الفيديوهات":i=>i.cat==="video",
  "🎵 الصوتيات":i=>i.cat==="audio","🔗 الروابط":i=>i.cat==="link","📄 الملفات/المستندات":i=>i.cat==="doc",
  "📄 المستندات":i=>i.cat==="doc","🗄 الأرشيف":i=>i.cat==="archive","📦 ملفات أخرى":i=>i.cat==="other",
@@ -1870,7 +1874,7 @@ async function mtStartQr(){
   await encLocal("sahabati-mt-creds",{apiId,apiHash});
   const saved=await decLocal("sahabati-mt-session");
   mtClient=new TelegramClient(new StringSession(saved&&saved.session?saved.session:""),apiId,apiHash,{connectionRetries:5,
-   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"3.6",langCode:"ar"});
+   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"3.7",langCode:"ar"});
   await mtClient.connect();await saveMtSession();
   if(await mtTimeout(mtClient.isUserAuthorized(),12000,"فحص الجلسة السابقة").catch(()=>false)){
    mtDiagSet({stage:"الجلسة السابقة مؤكدة",authorized:true,hasCreds:true,hasSession:true});
@@ -2012,7 +2016,7 @@ async function onMtEdited(ev){
  const items=await allItems();
  const it=items.find(i=>i.tgMedia&&i.tgMedia.msgId===m.id);
  if(it){const kind=mediaKind(m);if(kind)it.cat=kind;it.name=mediaName(m,it.cat);await putItem(it)}
- await refreshDialogs(false);renderAll();
+ renderAll();
  toast("✏️ رسالة معدلة في Telegram حُدثت في قسمها داخل تطبيقك")}
 async function onMtDeleted(ev){
  const ids=new Set(ev.deletedIds||[]);
@@ -2020,7 +2024,7 @@ async function onMtDeleted(ev){
  if(!ids.size)return;
  const items=await allItems();let removed=0;
  for(const it of items){if(it.tgMedia&&ids.has(it.tgMedia.msgId)){await delItemDb(it.id);removed++}}
- await refreshDialogs(false);renderAll();
+ renderAll();
  if(removed)toast("🗑 حُذف "+removed+" عنصر من تطبيقك كما حُذف في Telegram")}
 async function mtReconnect(){
  if(!mtClient||!mtMe||!tgSyncOn())return;
@@ -2029,14 +2033,21 @@ async function mtReconnect(){
  catch(e){mtSyncStatus("انقطع الاتصال مؤقتًا — سيستكمل تلقائيًا عند عودة الإنترنت.")}}
 window.addEventListener("online",()=>{if(mtMe)mtReconnect().catch(()=>{});else mtRestore().catch(()=>{})});
 async function fetchMtContacts(){
- if(!mtClient)return;
+ if(!mtClient)return contactsList();
+ const byId=new Map(contactsList().map(c=>[String(c.id),c]));
  try{const cs=await mtClient.getContacts();
-  localStorage.setItem("sahabati-contacts",JSON.stringify(cs.map(u=>({
-   id:String(u.id),name:[u.firstName,u.lastName].filter(Boolean).join(" "),
-   username:u.username||"",phone:u.phone||""}))));
- }catch(e){}}
+  for(const u of cs||[]){const id=String(u.id);
+   byId.set(id,{id,name:[u.firstName,u.lastName].filter(Boolean).join(" ")||u.username||"جهة اتصال",
+    username:u.username||"",phone:u.phone||""})}
+ }catch(e){}
+ /* احتياطي: محادثات الأشخاص من قائمة المحادثات نفسها إن لم يرجع getContacts شيئًا */
+ for(const d of mtDialogs())if(d.kind==="chat"&&!byId.has(String(d.id)))
+  byId.set(String(d.id),{id:String(d.id),name:d.title,username:d.username||"",phone:""});
+ const list=[...byId.values()].sort((a,b)=>(a.name||"").localeCompare(b.name||"","ar"));
+ localStorage.setItem("sahabati-contacts",JSON.stringify(list));
+ return list}
 async function mtAfterLogin(){
- if(mtLoginDone&&mtMe){await saveMtSession();renderMtLogin();renderAll();return}
+ if(mtLoginDone&&mtMe){await saveMtSession();renderMtLogin();renderAll();fetchMtContacts().catch(()=>{});return}
  mtLoginDone=true;
  await saveMtSession();
  try{mtMe=await mtTimeout(mtClient.getMe(),15000,"جلب حسابك")}
@@ -2068,7 +2079,7 @@ async function mtRestore(force){
     if(mtClient){try{await mtTimeout(mtClient.disconnect(),3000,"إغلاق الاتصال القديم")}catch(e){}}
     const {TelegramClient,StringSession}=await loadMtproto();
     mtClient=new TelegramClient(new StringSession(sess.session),creds.apiId,creds.apiHash,
-     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"3.6",langCode:"ar"});
+     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"3.7",langCode:"ar"});
     mtLoginDone=false}
    try{
     await mtTimeout(mtClient.connect(),15000,"الاتصال بـ Telegram");
@@ -2117,8 +2128,39 @@ function classifyDialog(d,meId){
  return"chat"}
 function dialogTitle(d){const e=d.entity||{};
  return d.title||d.name||[e.firstName,e.lastName].filter(Boolean).join(" ")||e.title||e.username||"محادثة"}
+
+/* ===== 3.7: فتح فوري من كاش رسائل خفيف + أولوية للمستخدم =====
+   السبب الحقيقي للبطء: openDialog كان ينتظر getEntity ثم getMessages من
+   الشبكة قبل رسم أي رسالة، بينما الاستخراج الشامل (3 عمال × 200 رسالة لكل
+   محادثة) وrefreshDialogs الكامل عند كل رسالة جديدة ينافسانه على نفس
+   اتصال MTProto. الآن: أحدث 60 رسالة (نص وبيانات وصفية فقط، بلا أصل وبلا
+   مصغرة) تُحفظ لكل محادثة في kv وتُملأ من الاستخراج نفسه دون طلب إضافي،
+   والفتح يرسم منها فورًا ثم يحدّث الجديد في الخلفية، والاستخراج يتوقف
+   مؤقتًا أثناء فتح المستخدم. */
+let userPriority=0,indexBusy=false,lastDlgRefresh=0;
+const dlgMsgMem=new Map();const dlgRawById=new Map();
+const normMsg=m=>{const kind=mediaKind(m);return{id:m.id,date:m.date||0,out:!!m.out,
+ text:String(m.message||"").slice(0,4000),kind,meta:kind?mediaMeta(m,kind):null,link:linkMetaOf(m)}};
+async function dlgCacheGet(id){id=String(id);
+ if(dlgMsgMem.has(id))return dlgMsgMem.get(id);
+ try{await dbP;const v=await reqP(tx("kv","readonly").get("dlgmsgs:"+id));
+  if(v&&v.msgs){dlgMsgMem.set(id,v.msgs);return v.msgs}}catch(e){}
+ return null}
+async function dlgCachePut(id,msgs){id=String(id);msgs=msgs.slice(0,60);
+ dlgMsgMem.set(id,msgs);
+ try{await dbP;await reqP(tx("kv","readwrite").put({msgs,at:Date.now()},"dlgmsgs:"+id))}catch(e){}}
+function dlgCacheMerge(id,fresh){ /* fresh أحدث أولًا؛ يرجع true إن تغير شيء */
+ const old=dlgMsgMem.get(String(id))||[];const byId=new Map(old.map(m=>[m.id,m]));
+ let changed=false;for(const m of fresh){if(!byId.has(m.id))changed=true;byId.set(m.id,m)}
+ const merged=[...byId.values()].sort((a,b)=>b.id-a.id).slice(0,60);
+ dlgMsgMem.set(String(id),merged);dlgCachePut(id,merged).catch(()=>{});
+ return{merged,changed}}
+const getItemById=async id=>{const c=itemsCache&&itemsCache.find(x=>x.id===id);if(c)return c;
+ try{await dbP;return await reqP(tx("items","readonly").get(id))}catch(e){return null}};
 async function refreshDialogs(manual){
  if(!mtClient||!mtMe){renderDialogs();return}
+ if(!manual&&Date.now()-lastDlgRefresh<300000){renderDialogs();return}
+ lastDlgRefresh=Date.now();
  try{
   const dialogs=await mtClient.getDialogs({});
   for(const d of dialogs)dlgEntityById.set(String(d.id),d.entity);
@@ -2126,7 +2168,7 @@ async function refreshDialogs(manual){
    username:(d.entity&&d.entity.username)||"",unread:d.unreadCount||0,pinned:!!d.pinned,
    date:d.message&&d.message.date?d.message.date*1000:0,
    last:d.message?String(d.message.message||(d.message.media?"📎 مرفق":"")).slice(0,90):""}));
-  saveMtDialogs(list);renderDialogs();
+  saveMtDialogs(list);renderDialogs();fetchMtContacts().then(()=>{renderDialogs()}).catch(()=>{});
   if(manual)toast("✓ نُظمت "+list.length+" محادثة وقناة ومجموعة داخل تطبيقك");
   indexMtMedia(dialogs).catch(()=>{});
  }catch(e){if(manual)toast("تعذر التحديث: "+mtErr(e))}}
@@ -2216,6 +2258,9 @@ async function tgThumbOne(it,m){
   await putItem(it);return t}
  it.thumbFailAt=Date.now();await putItem(it);return null}
 async function indexMtMedia(dialogs){
+ if(indexBusy)return;indexBusy=true;
+ try{await indexMtMediaRun(dialogs)}finally{indexBusy=false}}
+async function indexMtMediaRun(dialogs){
  /* استخراج شامل: فهرسة سريعة بالمصغرات والبيانات أولًا، الأصل عند الطلب فقط */
  const items=await allItems();const known=new Set(items.map(i=>i.id));
  const prints=new Set(items.filter(i=>i.print).map(i=>i.print));
@@ -2234,7 +2279,9 @@ async function indexMtMedia(dialogs){
    const lastIndexed=(prev&&typeof prev==="object"&&prev.done)?(prev.last||0):0;
    let newest=lastIndexed;
    while(true){
+    while(userPriority>0)await new Promise(r=>setTimeout(r,250));
     let msgs=[];try{msgs=await mtClient.getMessages(d.entity,{limit:200,offsetId:offset||undefined})}catch(e){break}
+    if(!offset&&msgs.length)dlgCacheMerge(String(d.id),msgs.slice(0,60).map(normMsg));
     if(!msgs.length){state[String(d.id)]={done:1,last:newest};break}
     if(msgs[0]&&msgs[0].id>newest)newest=msgs[0].id;
     if(lastIndexed)msgs=msgs.filter(m=>m.id>lastIndexed);
@@ -2259,19 +2306,24 @@ async function indexMtMedia(dialogs){
     if(lastIndexed||msgs.length<200){state[String(d.id)]={done:1,last:newest};break}
     prog();scheduleRender()}
    done++;prog();scheduleRender()}}
- await Promise.all([worker(),worker(),worker()]);await flushBatch();
+ await Promise.all([worker(),worker()]);await flushBatch();
  localStorage.setItem("sahabati-extract",JSON.stringify(state));
  renderAll();
  if(added)toast("📎 اكتمل الاستخراج: "+added+" عنصر سُجل ونُظم في قسمه الصحيح");
  mtSyncStatus("اكتمل الاستخراج الشامل.")}
 async function onMtNewMessage(ev){
  const m=ev.message;if(!m||!tgSyncOn())return;
- await refreshDialogs(false);
+ /* 3.7: لا تحديث كامل ولا استخراج عند كل رسالة — تحديث محلي فوري فقط */
  const kind=mediaKind(m);
+ try{const chat0=await m.getChat();dlgCacheMerge(String(chat0.id),[normMsg(m)]);
+  const dl=mtDialogs();const dd=dl.find(x=>String(x.id)===String(chat0.id));
+  if(dd){dd.date=m.date?m.date*1000:Date.now();dd.last=String(m.message||"📎 مرفق").slice(0,90);
+   if(!m.out)dd.unread=(dd.unread||0)+1;saveMtDialogs(dl);renderDialogs()}
+  if(curDlg&&String(curDlg.id)===String(chat0.id)&&$("dlgMsgs"))openDialog(String(curDlg.id));
+ }catch(e){}
  if(kind){try{const chat=await m.getChat();
   const id="tg-"+String(chat.id)+"-"+m.id;
-  const items=await allItems();
-  if(!items.find(i=>i.id===id)&&!excludedIds().some(x=>x.id===id)){const doc=m.media&&m.media.document;
+  if(!(await getItemById(id))&&!excludedIds().some(x=>x.id===id)){const doc=m.media&&m.media.document;
    const meta=mediaMeta(m,kind);
    await putItem({id,name:meta.name,size:meta.size,cat:kind,mime:meta.mime,w:meta.w,h:meta.h,dur:meta.dur,
     album:"من Telegram",date:m.date?m.date*1000:Date.now(),chunks:[],synced:true,
@@ -2304,8 +2356,8 @@ function renderDialogs(){
    .filter(c=>!q||(c.name||"").toLowerCase().includes(q)||(c.username||"").toLowerCase().includes(q));
   if(!cs.length){listEl._vl=null;listEl.innerHTML=`<div class="empty">لا جهات اتصال مسجلة بعد — تظهر هنا بعد ربطك عبر Telegram</div>`;return}
   vlist(listEl,cs.map(c=>({h:chanRowH(),c})),row=>{const c=row.c;
-   return `<div class="vchan" style="height:${row.h}px"><div class="chan ${p.view==="compact"?"compact":""}"><span class="av" style="background:#0d7a4d">${esc((c.name||"؟")[0])}</span>
-   <span class="sp"><b>${esc(c.name||"جهة اتصال")}</b><span>القسم: جهات الاتصال · المصدر: Telegram${c.username?" · @"+esc(c.username):""}</span></span></div></div>`});return}
+   return `<div class="vchan" style="height:${row.h}px"><button class="chan ${p.view==="compact"?"compact":""}" onclick="openContact('${c.id}','${esc((c.name||"جهة اتصال").replace(/'/g,""))}')"><span class="av" style="background:#0d7a4d">${esc((c.name||"؟")[0])}</span>
+   <span class="sp"><b>${esc(c.name||"جهة اتصال")}</b><span>القسم: جهات الاتصال · المصدر: Telegram${c.username?" · @"+esc(c.username):""} · اضغط لفتح محادثته ومحتواها</span></span></button></div>`});return}
  let shown=list.filter(d=>(dlgKind==="all"||d.kind===dlgKind)&&(!p.unreadOnly||d.unread)&&
   (!q||d.title.toLowerCase().includes(q)||(d.username||"").toLowerCase().includes(q)));
  if(p.sort==="name")shown.sort((a,b)=>a.title<b.title?-1:a.title>b.title?1:0);
@@ -2326,67 +2378,103 @@ function renderDialogs(){
    <span>${kinds[d.kind]}${d.username?" · @"+esc(d.username):""}${d.date?" · "+new Date(d.date).toLocaleDateString("ar-EG"):""}${d.last?" · "+esc(d.last):""}</span></span></button></div>`})}
 let dlgOldestId=null,dlgEntityCache=null;
 function linkify(t){return esc(t).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener" style="color:#0f5fc4;overflow-wrap:anywhere">${u}</a>`)}
-function dlgMsgHtml(m,i){const kind=mediaKind(m);const meta=kind?mediaMeta(m,kind):null;const lm=linkMetaOf(m);
+function dlgMsgHtml(m,i){const kind=m.kind;const meta=m.meta;const lm=m.link;
  const visual=kind==="image"||kind==="video"||kind==="sticker";
  return `<div class="post">
   <div class="muted">${m.date?new Date(m.date*1000).toLocaleString("ar-EG"):""}${m.out?" · أنت":""}</div>
-  ${m.message?`<div style="white-space:pre-wrap;line-height:1.8">${linkify(m.message)}</div>`:""}
+  ${m.text?`<div style="white-space:pre-wrap;line-height:1.8">${linkify(m.text)}</div>`:""}
   ${lm&&lm.title?`<a class="lcard" style="display:block;text-decoration:none;color:inherit" href="${esc(lm.url)}" target="_blank" rel="noopener"><b>🔗 ${esc(lm.title)}</b>${lm.desc?`<div class="muted">${esc(lm.desc)}</div>`:""}<div class="muted" style="overflow-wrap:anywhere">${esc(lm.url)}</div></a>`:""}
   ${kind&&kind!=="link"?`<button class="btn ghost" style="width:100%;text-align:right;color:inherit;border-color:#dbe7fa;padding:8px" onclick="openDlgMedia(${i})">
    ${visual?`<span class="dlgThumb" data-i="${i}" style="display:block;min-height:120px;border-radius:12px;background:#14213d;color:#fff;text-align:center;padding:44px 8px">${kind==="video"?"🎬":"🖼"} اضغط للفتح</span>`:""}
-   <span class="muted">📎 ${esc(meta.name)}${meta.size?" · "+fmt(meta.size):""}${meta.w?" · "+meta.w+"×"+meta.h:""} · القسم: ${sectionOf({cat:kind})} · اضغط للفتح والمعاينة</span></button>
+   <span class="muted">📎 ${esc(meta?meta.name:"مرفق")}${meta&&meta.size?" · "+fmt(meta.size):""}${meta&&meta.w?" · "+meta.w+"×"+meta.h:""} · القسم: ${sectionOf({cat:kind})} · اضغط للفتح والمعاينة</span></button>
   <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm sp" onclick="indexDlgMedia(${i})">📎 فهرسة في قسمه</button>
   <button class="btn sm sp" onclick="saveMtMedia(${i})">🔒 حفظ إلى الخزنة</button></div>`:""}
  </div>`}
+async function dlgRaw(i){const m=(window._dlgMsgs||[])[i];if(!m||!curDlg)return null;
+ let raw=dlgRawById.get(String(curDlg.id)+":"+m.id);if(raw)return raw;
+ if(!mtClient)return null;
+ let entity=dlgEntityCache||dlgEntityById.get(String(curDlg.id));
+ if(!entity){entity=await mtClient.getEntity(String(curDlg.id).startsWith("-")?String(curDlg.id):Number(curDlg.id))
+   .catch(()=>mtClient.getEntity(curDlg.id));dlgEntityById.set(String(curDlg.id),entity)}
+ const msgs=await mtClient.getMessages(entity,{ids:[m.id]});
+ raw=msgs&&msgs[0];if(raw)dlgRawById.set(String(curDlg.id)+":"+m.id,raw);return raw||null}
 async function openDlgMedia(i){const m=(window._dlgMsgs||[])[i];if(!m)return;await indexDlgMedia(i,true);
- const items=await allItems();const it=items.find(x=>x.tgMedia&&x.tgMedia.msgId===m.id&&String(x.tgMedia.dialogId)===String(curDlg&&curDlg.id));
+ const it=await getItemById("tg-"+String(curDlg.id)+"-"+m.id);
  if(it)openItem(it.id);else toast("تعذرت فهرسة المرفق — حاول ثانية")}
 async function indexDlgMedia(i,silent){const m=(window._dlgMsgs||[])[i];if(!m||!curDlg)return;
- const kind=mediaKind(m);if(!kind||kind==="link")return;const meta=mediaMeta(m,kind);
- const id="tg-"+String(curDlg.id)+"-"+m.id;const items=await allItems();
- if(!items.find(x=>x.id===id)){await putItem({id,name:meta.name,size:meta.size,cat:kind,mime:meta.mime,w:meta.w,h:meta.h,dur:meta.dur,
+ const kind=m.kind;if(!kind||kind==="link")return;const meta=m.meta||{};
+ const id="tg-"+String(curDlg.id)+"-"+m.id;
+ if(!(await getItemById(id))){await putItem({id,name:meta.name||("مرفق-"+m.id),size:meta.size||0,cat:kind,mime:meta.mime||"",w:meta.w||0,h:meta.h||0,dur:meta.dur||0,
   album:"من Telegram",date:m.date?m.date*1000:Date.now(),added:Date.now(),chunks:[],synced:true,source:"telegram-account",
   tgMedia:{dialogId:String(curDlg.id),msgId:m.id,dialogTitle:curDlg.title||"Telegram",username:curDlg.username||""},
-  linkMeta:linkMetaOf(m),thumb:null,thumbV2:false,fav:false});renderAll()}
- if(!silent)toast("📎 فُهرس «"+meta.name+"» في قسمه")}
-async function hydrateDlgThumbs(){for(const el of document.querySelectorAll(".dlgThumb:not([data-done])")){
- el.dataset.done="1";const i=+el.dataset.i;const m=(window._dlgMsgs||[])[i];if(!m||!curDlg)continue;
+  linkMeta:m.link,thumb:null,thumbV2:false,fav:false});renderAll()}
+ if(!silent)toast("📎 فُهرس «"+(meta.name||"المرفق")+"» في قسمه")}
+async function hydrateDlgThumbs(){await Promise.all([...document.querySelectorAll(".dlgThumb:not([data-done])")].map(async el=>{
+ el.dataset.done="1";const i=+el.dataset.i;const m=(window._dlgMsgs||[])[i];if(!m||!curDlg)return;
  const id="tg-"+String(curDlg.id)+"-"+m.id;let t=thumbMem.get(id);
  if(!t){try{t=await getThumb(id)}catch(e){}}
- if(t)el.innerHTML=`<img src="${t}" alt="" style="width:100%;max-height:320px;object-fit:cover;border-radius:12px;display:block">`;
- else el.innerHTML=(mediaKind(m)==="video"?"🎬":"🖼")+" اضغط للفتح — لا جلب تلقائي"}}
-async function openDialog(id){
- const d=mtDialogs().find(x=>x.id===id);curDlg=d;
- const v=openPage(d?d.title:"محادثة","رسائل أحدث أولًا — حمّل الأقدم بدفعات، دون تحميل كل التاريخ");
- if(!mtClient){v.innerHTML='<div class="empty">اربط عبر Telegram من الإعدادات أولًا لفتح محادثات حسابك.</div>';return}
+ if(t&&el.isConnected)el.innerHTML=`<img src="${t}" alt="" style="width:100%;max-height:320px;object-fit:cover;border-radius:12px;display:block">`;
+ else if(el.isConnected)el.innerHTML=(m.kind==="video"?"🎬":"🖼")+" اضغط للفتح — لا جلب تلقائي"}))}
+function renderDlgMsgs(v,note){const msgs=window._dlgMsgs||[];
+ v.innerHTML=`<div class="muted" id="dlgMsgCount">${msgs.length} رسالة معروضة${note?" · "+note:""} — مرّر بحرية وحمّل الأقدم بدفعات</div>
+  <div id="dlgMsgs">${msgs.map((m,i)=>dlgMsgHtml(m,i)).join("")||'<div class="empty">لا رسائل بعد</div>'}</div>
+  <button class="btn" id="dlgOlderBtn" style="width:100%;margin-top:12px" onclick="loadOlderDialog()">⬆ تحميل رسائل أقدم</button>`;
+ hydrateDlgThumbs()}
+function openContact(id,name){openDialog(String(id),name)}
+async function openDialog(id,titleHint){
+ id=String(id);
+ const d=mtDialogs().find(x=>String(x.id)===id)
+  ||{id,title:titleHint||"محادثة",kind:"chat",username:""};
+ curDlg=d;dlgEntityCache=dlgEntityById.get(id)||null;
+ const v=openPage(d.title,"رسائل أحدث أولًا — من فهرسك فورًا ثم تحديث الجديد في الخلفية");
+ /* 1) فوري من الكاش/الفهرس دون أي شبكة */
+ let cached=dlgMsgMem.get(id)||null;
+ if(!cached){cached=await dlgCacheGet(id)}
+ if(!cached&&itemsCache){const mine=itemsCache.filter(x=>x.tgMedia&&String(x.tgMedia.dialogId)===id).slice(0,60);
+  if(mine.length)cached=mine.map(x=>({id:x.tgMedia.msgId,date:Math.floor((x.date||0)/1000),out:false,text:"",
+   kind:x.cat,meta:{name:x.name,size:x.size,mime:x.mime,w:x.w,h:x.h,dur:x.dur},link:x.linkMeta||null}))}
+ window._dlgMsgs=cached||[];
+ dlgOldestId=window._dlgMsgs.length?window._dlgMsgs[window._dlgMsgs.length-1].id:null;
+ renderDlgMsgs(v,cached?"من فهرسك المخزن — جارٍ تحديث الجديد في الخلفية":"جارٍ الجلب أول مرة");
+ if(!mtClient){if(!cached)v.innerHTML='<div class="empty">اربط عبر Telegram من الإعدادات أولًا لفتح محادثات حسابك.</div>';return}
+ /* 2) تحديث الجديد في الخلفية بأولوية مطلقة دون حجب العرض */
+ userPriority++;
  try{
-  let entity=dlgEntityById.get(String(id));
+  let entity=dlgEntityCache;
   if(!entity){entity=await mtClient.getEntity(id.startsWith("-")?id:Number(id)).catch(()=>mtClient.getEntity(id));
-   dlgEntityById.set(String(id),entity)}
-  dlgEntityCache=entity;
-  const msgs=await mtClient.getMessages(entity,{limit:15});
-  window._dlgMsgs=msgs.slice();
-  dlgOldestId=msgs.length?msgs[msgs.length-1].id:null;
-  v.innerHTML=`<div class="muted" id="dlgMsgCount">${msgs.length} رسالة أحدث معروضة — مرّر بحرية وحمّل الأقدم بدفعات</div>
-   <div id="dlgMsgs">${msgs.map((m,i)=>dlgMsgHtml(m,i)).join("")||'<div class="empty">لا رسائل بعد</div>'}</div>
-   <button class="btn" id="dlgOlderBtn" style="width:100%;margin-top:12px" onclick="loadOlderDialog()">⬆ تحميل رسائل أقدم</button>`;
-  hydrateDlgThumbs();setTimeout(()=>loadOlderDialog(true),50);
- }catch(e){v.innerHTML='<div class="empty">تعذر الفتح: '+esc(mtErr(e))+'</div>'}}
-async function loadOlderDialog(auto){
- if(!mtClient||!dlgEntityCache||!dlgOldestId)return;
+   dlgEntityById.set(id,entity);dlgEntityCache=entity}
+  const msgs=await mtClient.getMessages(entity,{limit:30});
+  for(const m of msgs)dlgRawById.set(id+":"+m.id,m);
+  const {merged,changed}=dlgCacheMerge(id,msgs.map(normMsg));
+  if(String(curDlg&&curDlg.id)===id&&(changed||!cached)){
+   window._dlgMsgs=merged;dlgOldestId=merged.length?merged[merged.length-1].id:null;
+   renderDlgMsgs(v,"محدّثة الآن")}
+  else if(String(curDlg&&curDlg.id)===id){const c=$("dlgMsgCount");
+   if(c)c.textContent=window._dlgMsgs.length+" رسالة معروضة · محدّثة الآن — مرّر بحرية وحمّل الأقدم بدفعات"}
+ }catch(e){if(!cached&&String(curDlg&&curDlg.id)===id)
+   v.innerHTML='<div class="empty">تعذر الفتح: '+esc(mtErr(e))+'</div>'}
+ finally{userPriority--}}
+async function loadOlderDialog(){
+ if(!mtClient||!curDlg||!dlgOldestId)return;
  const btn=$("dlgOlderBtn");if(btn){btn.disabled=true;btn.textContent="جارٍ تحميل الأقدم…"}
- try{const msgs=await mtClient.getMessages(dlgEntityCache,{limit:auto?15:30,offsetId:dlgOldestId});
+ userPriority++;
+ try{let entity=dlgEntityCache||dlgEntityById.get(String(curDlg.id));
+  if(!entity){entity=await mtClient.getEntity(String(curDlg.id).startsWith("-")?String(curDlg.id):Number(curDlg.id))
+    .catch(()=>mtClient.getEntity(curDlg.id));dlgEntityById.set(String(curDlg.id),entity);dlgEntityCache=entity}
+  const msgs=await mtClient.getMessages(entity,{limit:30,offsetId:dlgOldestId});
   if(!msgs.length){if(btn)btn.textContent="لا رسائل أقدم";return}
-  const base=window._dlgMsgs.length;
-  window._dlgMsgs=window._dlgMsgs.concat(msgs);
-  dlgOldestId=msgs[msgs.length-1].id;
-  $("dlgMsgs").insertAdjacentHTML("beforeend",msgs.map((m,i)=>dlgMsgHtml(m,base+i)).join(""));
+  for(const m of msgs)dlgRawById.set(String(curDlg.id)+":"+m.id,m);
+  const base=window._dlgMsgs.length;const norm=msgs.map(normMsg);
+  window._dlgMsgs=window._dlgMsgs.concat(norm);
+  dlgOldestId=norm[norm.length-1].id;
+  $("dlgMsgs").insertAdjacentHTML("beforeend",norm.map((m,i)=>dlgMsgHtml(m,base+i)).join(""));
   const c=$("dlgMsgCount");if(c)c.textContent=window._dlgMsgs.length+" رسالة معروضة — حمّل الأقدم بدفعات";
   hydrateDlgThumbs();
   if(btn){btn.disabled=false;btn.textContent="⬆ تحميل رسائل أقدم"}}
- catch(e){if(btn){btn.disabled=false;btn.textContent="تعذر التحميل — حاول ثانية"}}}
+ catch(e){if(btn){btn.disabled=false;btn.textContent="تعذر التحميل — حاول ثانية"}}
+ finally{userPriority--}}
 async function saveMtMedia(i){
- const m=(window._dlgMsgs||[])[i];if(!m||!mtClient)return;
+ if(!mtClient)return;const m=await dlgRaw(i);if(!m)return;
  toast("جارٍ تنزيل المرفق وحفظه في خزنتك…");
  try{const buf=await mtClient.downloadMedia(m,{});
   const kind=mediaKind(m);const name=mediaName(m,kind);
@@ -2426,12 +2514,7 @@ function renderChannels(){renderDialogs();const q=($("qc").value||"").trim().toL
   <span class="av" style="background:${colors[row.i%5]}">${esc((c.name||c.user)[0].toUpperCase())}</span>
   <span class="sp"><b>${esc(c.name||c.user)} ${c.pin?"📌":""}</b><span>@${esc(c.user)} · ${esc(c.last||"اضغط للفتح والتصفح")}</span></span>
   <span class="tag ${c.priv?"priv":"pub"}">${c.priv?"🔒 خاصة":"🌐 عامة"}</span></button></div>`});
- const org=[["🖼","الصور","image"],["🎬","الفيديوهات","video"],["📄","الملفات","doc"],["🎵","الصوتيات","audio"],["🔗","الروابط","link"],["📦","أخرى","other"]];
- allItems().then(items=>{const cc={};let links=0;
-  for(const i of items){cc[i.cat]=(cc[i.cat]||0)+1;if(i.source==="channel-link")links++}
-  $("orgCats").innerHTML=org.map(([ic,nm,k])=>
-  `<button class="cat" style="background:#f4f8ff;color:#14213d" onclick="go('vault')">
-  <span class="ic">${ic}</span><b>${nm}</b><span>${k==="link"?links:cc[k]||0} عنصر</span></button>`).join("")})}
+}
 let curChan=null,curPosts=[];
 async function openChannel(user){curChan=user;openPage("@"+user,"منشورات القناة — تصفح بحرية");
  try{const r=await fetch("/api/channel?u="+encodeURIComponent(user));
@@ -2609,10 +2692,6 @@ async function renderFavorites(){const p=favPrefs();
  for(const i of await allItems()){if(!i.fav||(i.secret&&!vaultUnlocked))continue;
   all.push(i);typeCounts[i.cat]=(typeCounts[i.cat]||0)+1;
   const sk=sourceKind(i);srcCounts[sk]=(srcCounts[sk]||0)+1}
- $("favTypeChips").innerHTML=[["all","⭐ الكل"],...TYPE_ORDER].map(([k,nm])=>
-  `<button onclick="favType='${k}';renderFavorites()" style="${favType===k?"background:#e8b64c;color:#241a02":""}">${nm} (${k==="all"?all.length:typeCounts[k]||0})</button>`).join("");
- $("favSourceChips").innerHTML=[["all","كل الأقسام"],["phone",SOURCE_LABEL.phone],["pc",SOURCE_LABEL.pc],["telegram",SOURCE_LABEL.telegram]].map(([k,nm])=>
-  `<button onclick="favSource='${k}';renderFavorites()" style="${favSource===k?"background:#1b8fe8;color:#fff":""}">${nm} (${k==="all"?all.length:srcCounts[k]||0})</button>`).join("");
  const q=(($("qf")&&$("qf").value)||"").trim().toLowerCase();
  let list=all.filter(i=>(favType==="all"||i.cat===favType)&&(favSource==="all"||sourceKind(i)===favSource)&&(!q||i._q.includes(q)));
  list.sort((a,b)=>p.sort==="name"?(a.name<b.name?-1:a.name>b.name?1:0):p.sort==="big"?b.size-a.size:
@@ -2665,6 +2744,6 @@ setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(()=>mtRestore(
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))
  navigator.serviceWorker.register("/sw.js").catch(()=>{});
 </script><script>fetch("https://sahabati.mdeko.workers.dev/api/health").then(r=>r.json()).then(j=>{
- if(j.version&&j.version!=="3.6"){const e=document.getElementById("updBox");
+ if(j.version&&j.version!=="3.7"){const e=document.getElementById("updBox");
   if(e)e.innerHTML='· <a href="https://sahabati.mdeko.workers.dev/download/sahabati.apk" style="color:#0f5fc4;font-weight:700">تحديث '+j.version+' متاح — ثبّته فوق الحالي دون حذف بياناتك</a>'}}).catch(()=>{})</script>
 </body></html>
