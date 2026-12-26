@@ -113,6 +113,14 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
 .vhead{display:flex;align-items:center;gap:8px}.vcount{color:#8aa6d6;font-size:12px;font-weight:400}
 #albumsTypeTop{position:static}
 #albumsTypeGrid{gap:7px}
+.qcats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.qcat{border:1px solid #ffffff26;background:#0b1a30;color:#eef4ff;border-radius:16px;padding:12px 6px;text-align:center}
+.qcat.on{border-color:#37b6ff;background:#123a6e}
+.qcat .ic{font-size:24px;display:block}.qcat b{display:block;font-size:13px;margin-top:4px}
+.qcat span{display:block;font-size:11px;color:#9db9e8;margin-top:2px}
+.qcell{cursor:pointer;text-align:right}
+.qcell input{position:absolute;top:6px;inset-inline-start:6px;width:24px;height:24px;z-index:3;accent-color:#1b8fe8}
+.qcell.sel{outline:3px solid #37b6ff;outline-offset:-3px}
 #albumsTypeGrid .alb{aspect-ratio:auto;height:58px;padding:8px 10px;text-align:right;display:flex;flex-direction:column;justify-content:center;gap:2px}
 #albumsTypeGrid .alb b{position:static;font-size:13.5px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 #albumsTypeGrid .alb span{position:static;font-size:11px;line-height:1.3}
@@ -353,7 +361,7 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
  <div class="setrow"><div class="ic">👤</div><div class="sp"><b>اسمك في التطبيق</b><span>يظهر في الترحيب فقط</span></div>
  <input class="inp" id="userName" style="width:130px" placeholder="اسمك" onchange="saveSet();renderAll()"></div></div>
  <button class="btn" style="width:100%;padding:15px;font-size:16px" onclick="syncAll()">☁️ بدء النسخ الاحتياطي الآن</button>
- <div class="muted" style="text-align:center;margin-top:12px"><b>نسختك: سحابتي 4.9</b> <span id="updBox"></span> · سحابتي 4.9 · بلا حد مساحة أو عدد أو حجم من التطبيق · الحد الوحيد سياسة Telegram وسرعة إنترنتك</div>
+ <div class="muted" style="text-align:center;margin-top:12px"><b>نسختك: سحابتي 5.0</b> <span id="updBox"></span> · سحابتي 5.0 · بلا حد مساحة أو عدد أو حجم من التطبيق · الحد الوحيد سياسة Telegram وسرعة إنترنتك</div>
 </div></section>
 </div>
 
@@ -2228,39 +2236,98 @@ async function sendQueuedItems(picked){
  localStorage.setItem("sahabati-last-sync",Date.now());renderAll();
  toast(failed?("توقف التحويل: "+failed+" — الباقي ما زال في قائمة الانتظار")
   :"☁✓ حُوّل "+done+" عنصرًا مختارًا إلى Recovery داخل Telegram — غير المختار باقٍ في قائمة الانتظار دون رفع")}
-/* شاشة قائمة الانتظار: فحص واختيار، الحجم واستهلاك الرفع قبل التأكيد */
+/* شاشة قائمة الانتظار 5.0: تخصيصات حسب كل نوع — افتح قسم النوع
+   (صور/فيديوهات/مستندات...) فيعرض عناصره كلها بنفس العرض الخارجي
+   الفهرسي في الألبومات: شبكة ومصغرة وشرح مختصر أسفل كل عنصر،
+   واختيار عنصر عنصر أو قسم كامل. لا حفظ أصل ولا تنزيل ولا مساحة
+   دائمة: المصغرة من ذاكرة الجلسة/مكان الملف الأصلي فقط. */
+let queueState=null;
 async function openSendQueue(kind,focusId){
  const items=(await allItems()).filter(i=>i.localOnly&&i.queued&&!i.synced&&sourceKind(i)===kind&&!syncPrefOf(i))
   .sort((a,b)=>b.added-a.added);
- const total=items.reduce((a,i)=>a+(i.size||0),0);
+ const picked=new Set(items.filter(i=>!focusId||focusId===i.id).map(i=>i.id));
+ const focusCat=focusId?(items.find(i=>i.id===focusId)||{}).cat:null;
+ const firstCat=focusCat||(TYPE_ORDER.find(([c])=>items.some(i=>i.cat===c))||[])[0]||null;
+ queueState={kind,items,picked,openCat:firstCat};
  modal(`<h3>🗂 قائمة انتظار ${REC_TITLE[kind]}</h3>
- <div class="muted">هذه الملفات مفهرسة داخل التطبيق فقط بمصغراتها وتفاصيلها — لم تُرفع ولم تُنزّل ولم يُحفظ أصلها، ولا تشغل مساحة إلا الفهرس والمصغرة بسقف الكاش. افحصها واختر ما تريد تحويله إلى Telegram وحده.</div>
+ <div class="muted">مفهرسة داخل التطبيق فقط — لم تُرفع ولم تُنزّل ولم يُحفظ أصلها ولا تأخذ مساحة دائمة. افتح قسم النوع واختر منه ما تريد تحويله إلى Telegram وحده.</div>
  <div class="row" style="margin-top:10px;flex-wrap:wrap">
  <button class="btn sm" onclick="pickFiles('sync-${kind}')">＋ اختيار ملفات</button>
  <button class="btn sm ghost" onclick="pickFolder('sync-${kind}')">＋ اختيار مجلد كامل</button>
  <button class="btn sm ghost" onclick="chooseWatchFolder('${kind}')">📁 مجلد يُفهرس دائمًا تلقائيًا</button>
  <button class="btn sm ghost" onclick="scanWatchFolders('${kind}').then(()=>openSendQueue('${kind}'))">⟳ فحص الجديد الآن</button></div>
- ${items.length?`<div class="row" style="margin-top:10px;flex-wrap:wrap">
- <button class="btn sm ghost" onclick="document.querySelectorAll('.queuePick').forEach(c=>{c.checked=true});updateQueueTotal()">تحديد الكل</button>
- <button class="btn sm ghost" onclick="document.querySelectorAll('.queuePick').forEach(c=>{c.checked=false});updateQueueTotal()">إلغاء الكل</button></div>
- <div id="queueList" style="margin-top:8px">${items.map(it=>`<label class="file" style="cursor:pointer">
-  <input type="checkbox" class="queuePick" value="${it.id}" data-size="${it.size||0}" ${(!focusId||focusId===it.id)?"checked":""} onchange="updateQueueTotal()" style="width:22px;height:22px;flex:none">
-  <div class="fic" style="background:${CAT[it.cat][2]}">${CAT[it.cat][0]}</div>
-  <div class="sp"><b>${esc(it.name)}</b>${shortCap(it)?`<span>${shortCap(it)}</span>`:""}<span>${fmt(it.size)} · ${CAT[it.cat][1]} · ${new Date(it.date).toLocaleDateString("ar-EG")}${it.watchPath?" · "+esc(it.watchPath):""} · في قائمة الانتظار، لم يُرفع</span></div></label>`).join("")}</div>
+ ${items.length?`<div id="queueCats" class="qcats"></div>
+ <div class="row" style="margin-top:10px;flex-wrap:wrap">
+ <button class="btn sm ghost" onclick="queuePickAll(true)">تحديد الكل</button>
+ <button class="btn sm ghost" onclick="queuePickAll(false)">إلغاء الكل</button>
+ <button class="btn sm ghost" id="queueCatPick" onclick="queuePickCat()"></button></div>
+ <div id="queueCatHead" style="margin-top:12px"></div>
+ <div id="queueList" style="margin-top:4px"></div>
  <div class="muted" id="queueTotal" style="margin-top:10px"></div>
  <div class="row" style="margin-top:12px;flex-wrap:wrap">
  <button class="btn" style="flex:1;padding:14px" onclick="confirmSendQueue('${kind}')">☁ تحويل المختار إلى Telegram</button>
  <button class="btn sm ghost" onclick="closeModal()">إغلاق — يبقى في قائمة الانتظار</button></div>`
- :`<div class="muted" style="margin-top:12px">قائمة الانتظار فارغة — اختر ملفات أو مجلدًا فيُفهرس داخل التطبيق فورًا دون رفع، أو اختر مجلدًا يُفهرس دائمًا تلقائيًا فتظهر إضافاته وتحديثاته هنا فورًا.</div>
+ :`<div class="muted" style="margin-top:12px">قائمة الانتظار فارغة — اختر ملفات أو مجلدًا فيُفهرس داخل التطبيق فورًا دون رفع، أو اختر مجلدًا يُفهرس دائمًا تلقائيًا فتظهر إضافاته وتحديثاته هنا فورًا مقسمة حسب النوع.</div>
  <div class="row" style="margin-top:12px"><button class="btn sm ghost" onclick="closeModal()">إغلاق</button></div>`}`);
- updateQueueTotal()}
+ renderQueueCats();renderQueueCat();updateQueueTotal()}
+function renderQueueCats(){const el=$("queueCats");if(!el||!queueState)return;
+ el.innerHTML=TYPE_ORDER.filter(([c])=>queueState.items.some(i=>i.cat===c)).map(([c,label])=>{
+  const list=queueState.items.filter(i=>i.cat===c);
+  const sel=list.filter(i=>queueState.picked.has(i.id)).length;
+  const size=list.reduce((a,i)=>a+(i.size||0),0);
+  return `<button class="qcat ${queueState.openCat===c?"on":""}" data-qcat="${c}" onclick="openQueueCat('${c}')">
+   <span class="ic">${CAT[c][0]}</span><b>${label.replace(/^[^ ]+ /,"")}</b>
+   <span>${list.length} عنصر · ${fmt(size)}</span><span>مختار ${sel}/${list.length}</span></button>`}).join("")}
+function openQueueCat(cat){if(!queueState)return;queueState.openCat=cat;
+ renderQueueCats();renderQueueCat()}
+function queueCell(it){const sel=queueState.picked.has(it.id);const _capTxt=shortCap(it);
+ const cap=(it.cat==="image"||it.cat==="video")
+  ?`<span class="cellcap">${_capTxt?_capTxt+" · ":""}${it.size?fmt(it.size):""}${it.w?" · "+it.w+"×"+it.h:""}</span>`
+  :`<span class="cellcap"><b>${esc(it.name)}</b>${_capTxt?_capTxt+" · ":""}${it.size?fmt(it.size)+" · ":""}${new Date(it.date).toLocaleDateString("ar-EG")}</span>`;
+ const media=(it.cat==="image"||it.cat==="video")
+  ?`<div class="phic">${CAT[it.cat][0]}</div><img data-tid="${it.id}" ${thumbMem.has(it.id)?`src="${thumbMem.get(it.id)}"`:""} alt="${esc(it.name)}" decoding="async" style="position:relative">`
+  :(it.hasThumb?`<img data-tid="${it.id}" alt="${esc(it.name)}" loading="lazy" decoding="async">`:`<div class="phic" style="background:${CAT[it.cat][2]}">${CAT[it.cat][0]}</div>`);
+ return `<label class="ph qcell ${sel?"sel":""}" title="${esc(it.name)}">
+  <input type="checkbox" class="queuePick" value="${it.id}" data-size="${it.size||0}" ${sel?"checked":""} onchange="queueToggle('${it.id}',this.checked)">
+  ${media}<span class="cl">☁</span>${cap}</label>`}
+function renderQueueCat(){const el=$("queueList"),head=$("queueCatHead");
+ if(!el||!queueState)return;
+ const cat=queueState.openCat;
+ const list=queueState.items.filter(i=>i.cat===cat);
+ const label=(TYPE_ORDER.find(([c])=>c===cat)||[])[1]||cat;
+ const sel=list.filter(i=>queueState.picked.has(i.id)).length;
+ if(head)head.innerHTML=`<b>${label}</b> <span class="muted">${list.length} عنصر · مختار ${sel} — اضغط أي عنصر لاختياره أو إلغائه، بنفس عرض الألبومات الفهرسي دون حفظ أو تحميل أو مساحة</span>`;
+ const cp=$("queueCatPick");
+ if(cp)cp.textContent=sel===list.length?"إلغاء تحديد هذا القسم":"تحديد هذا القسم كاملًا";
+ /* شبكة الألبومات الفهرسية نفسها بخلايا اختيار */
+ const rows=gridRows(el,list);el._vl=null;
+ vlist(el,rows,row=>row.label!=null?gridRowHtml(row)
+  :`<div class="grid3 vrow" style="height:${row.h}px;padding-bottom:7px">${row.items.map(queueCell).join("")}</div>`);
+ const sheet=$("sheet");if(sheet&&!sheet._qScroll){sheet._qScroll=true;
+  sheet.addEventListener("scroll",()=>{const q=$("queueList");
+   if(q&&q._vl)vpaint(q)},{passive:true})}}
+function queueToggle(id,on){if(!queueState)return;
+ if(on)queueState.picked.add(id);else queueState.picked.delete(id);
+ const cell=document.querySelector(`.qcell input[value="${id}"]`);
+ if(cell)cell.closest(".qcell").classList.toggle("sel",on);
+ renderQueueCats();updateQueueTotal();
+ const cp=$("queueCatPick");const list=queueState.items.filter(i=>i.cat===queueState.openCat);
+ if(cp)cp.textContent=list.every(i=>queueState.picked.has(i.id))?"إلغاء تحديد هذا القسم":"تحديد هذا القسم كاملًا"}
+function queuePickAll(on){if(!queueState)return;
+ queueState.picked=on?new Set(queueState.items.map(i=>i.id)):new Set();
+ renderQueueCats();renderQueueCat();updateQueueTotal()}
+function queuePickCat(){if(!queueState)return;
+ const list=queueState.items.filter(i=>i.cat===queueState.openCat);
+ const all=list.every(i=>queueState.picked.has(i.id));
+ for(const i of list){if(all)queueState.picked.delete(i.id);else queueState.picked.add(i.id)}
+ renderQueueCats();renderQueueCat();updateQueueTotal()}
 function updateQueueTotal(){
- const el=$("queueTotal");if(!el)return;
- const picked=[...document.querySelectorAll(".queuePick:checked")];
- const total=picked.reduce((a,c)=>a+(+c.dataset.size||0),0);
+ const el=$("queueTotal");if(!el||!queueState)return;
+ const picked=queueState.items.filter(i=>queueState.picked.has(i.id));
+ const total=picked.reduce((a,i)=>a+(i.size||0),0);
  el.innerHTML="المختار: <b>"+picked.length+" عنصرًا</b> · الحجم الكلي: <b>"+fmt(total)+"</b> · استهلاك الرفع عند التحويل: <b>نحو "+fmt(total)+"</b> من إنترنتك (بقدر حجم المختار فقط) — غير المختار لا يُرفع ولا يستهلك شيئًا."}
 async function confirmSendQueue(kind){
- const ids=[...document.querySelectorAll(".queuePick:checked")].map(c=>c.value);
+ const ids=queueState?[...queueState.picked]:[];
  if(!ids.length)return toast("لم تختر شيئًا — لن يُحوَّل أي شيء إلى Telegram");
  const items=(await allItems()).filter(i=>ids.includes(i.id));
  const total=items.reduce((a,i)=>a+(i.size||0),0);
@@ -2461,7 +2528,7 @@ async function mtStartQr(){
   await encLocal("sahabati-mt-creds",{apiId,apiHash});
   const saved=await decLocal("sahabati-mt-session");
   mtClient=new TelegramClient(new StringSession(saved&&saved.session?saved.session:""),apiId,apiHash,{connectionRetries:5,
-   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.9",langCode:"ar"});
+   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"5.0",langCode:"ar"});
   await mtClient.connect();await saveMtSession();
   if(await mtTimeout(mtClient.isUserAuthorized(),12000,"فحص الجلسة السابقة").catch(()=>false)){
    mtDiagSet({stage:"الجلسة السابقة مؤكدة",authorized:true,hasCreds:true,hasSession:true});
@@ -2666,7 +2733,7 @@ async function mtRestore(force){
     if(mtClient){try{await mtTimeout(mtClient.disconnect(),3000,"إغلاق الاتصال القديم")}catch(e){}}
     const {TelegramClient,StringSession}=await loadMtproto();
     mtClient=new TelegramClient(new StringSession(sess.session),creds.apiId,creds.apiHash,
-     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.9",langCode:"ar"});
+     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"5.0",langCode:"ar"});
     mtLoginDone=false}
    try{
     await mtTimeout(mtClient.connect(),15000,"الاتصال بـ Telegram");
@@ -3357,6 +3424,6 @@ setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(()=>mtRestore(
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))
  navigator.serviceWorker.register("/sw.js").catch(()=>{});
 </script><script>fetch("https://sahabati.mdeko.workers.dev/api/health").then(r=>r.json()).then(j=>{
- if(j.version&&j.version!=="4.9"){const e=document.getElementById("updBox");
+ if(j.version&&j.version!=="5.0"){const e=document.getElementById("updBox");
   if(e)e.innerHTML='· <a href="https://sahabati.mdeko.workers.dev/download/sahabati.apk" style="color:#0f5fc4;font-weight:700">تحديث '+j.version+' متاح — ثبّته فوق الحالي دون حذف بياناتك</a>'}}).catch(()=>{})</script>
 </body></html>
