@@ -3,7 +3,7 @@
 <title>سحابتي — صورك وملفاتك في سحابة Telegram</title>
 <meta name="theme-color" content="#07142e"><link rel="manifest" href="/manifest.json">
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;padding:0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body,.wrap,.vwin{overflow-anchor:none}html,body{margin:0;padding:0}
 body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:#050f24;color:#eef4ff;min-height:100vh}
 button{font-family:inherit;cursor:pointer;white-space:nowrap}input,select,textarea{font-family:inherit}
 .wrap{max-width:560px;margin:0 auto;padding:14px 14px 110px;min-height:100vh;position:relative}
@@ -353,7 +353,7 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
  <div class="setrow"><div class="ic">👤</div><div class="sp"><b>اسمك في التطبيق</b><span>يظهر في الترحيب فقط</span></div>
  <input class="inp" id="userName" style="width:130px" placeholder="اسمك" onchange="saveSet();renderAll()"></div></div>
  <button class="btn" style="width:100%;padding:15px;font-size:16px" onclick="syncAll()">☁️ بدء النسخ الاحتياطي الآن</button>
- <div class="muted" style="text-align:center;margin-top:12px"><b>نسختك: سحابتي 4.8</b> <span id="updBox"></span> · سحابتي 4.8 · بلا حد مساحة أو عدد أو حجم من التطبيق · الحد الوحيد سياسة Telegram وسرعة إنترنتك</div>
+ <div class="muted" style="text-align:center;margin-top:12px"><b>نسختك: سحابتي 4.9</b> <span id="updBox"></span> · سحابتي 4.9 · بلا حد مساحة أو عدد أو حجم من التطبيق · الحد الوحيد سياسة Telegram وسرعة إنترنتك</div>
 </div></section>
 </div>
 
@@ -556,6 +556,10 @@ function scheduleThumbMigration(){if(thumbMigBusy||!thumbPending.size)return;thu
   if(thumbPending.size)setTimeout(step,60);else thumbMigBusy=false};
  setTimeout(step,400)}
 const thumbMem=new Map();
+/* 4.9: ذاكرة مصغرات جلسة فقط بسقف واسع (روابط كائنات خفيفة لا base64 ولا حفظ دائم ولا مساحة) */
+function thumbMemSet(id,t){if(!t)return t;if(thumbMem.has(id))thumbMem.delete(id);thumbMem.set(id,t);
+ while(thumbMem.size>1200){const k=thumbMem.keys().next().value,v=thumbMem.get(k);thumbMem.delete(k);
+  if(typeof v==="string"&&v.startsWith("blob:"))try{URL.revokeObjectURL(v)}catch(e){}}return t}
 async function getThumb(id){
  if(thumbMem.has(id))return thumbMem.get(id);
  return null;
@@ -818,8 +822,8 @@ function vlist(el,rows,rowHtml){if(!el)return;
 function vpaint(el,force){const st=el._vl;if(!st||!st.rows)return;
  if(!force&&!el.offsetParent&&el.getClientRects().length===0)return;
  const rect=el.getBoundingClientRect(),vh=window.innerHeight||800;
- if(!force&&(rect.bottom<-400||rect.top>vh+400))return;
- const top=Math.max(0,-rect.top-200),bot=Math.max(top+vh+400,-rect.top+vh+200);
+ if(!force&&(rect.bottom<-900||rect.top>vh+900))return;
+ const top=Math.max(0,-rect.top-700),bot=Math.max(top+vh+1400,-rect.top+vh+700);
  let lo=0,hi=st.rows.length;
  while(lo<hi){const mid=(lo+hi)>>1;if(st.prefix[mid+1]<=top)lo=mid+1;else hi=mid}
  const start=lo;lo=start;hi=st.rows.length;
@@ -830,24 +834,60 @@ function vpaint(el,force){const st=el._vl;if(!st||!st.rows)return;
  el.children[0].style.height=st.prefix[start]+"px";
  el.children[2].style.height=Math.max(0,st.total-st.prefix[end])+"px";
  el.children[1].innerHTML=st.rows.slice(start,end).map(st.rowHtml).join("");
- lazyThumbs(el.children[1])}
-const thumbQ=[];let thumbActive=0;
+ lazyThumbs(el.children[1]);prefetchThumbs(el,st)}
+/* 4.9 عرض فوري عند النزول: الظاهر على الشاشة أولًا دائمًا، ما في الذاكرة
+   يُرسم فورًا دون طابور، توازٍ أعلى، وجلب مسبق للشاشات التالية في ذاكرة
+   الجلسة فقط (لا حفظ دائم ولا مساحة) فيظهر النزول فورًا بكل الأقسام
+   والمصادر الثلاثة: Telegram وRecovery Phone وRecovery PC بالمثل. */
+const thumbQ=[];let thumbActive=0;const thumbInflight=new Map();
+function fetchThumbFor(it){
+ if(!it||!(it.cat==="image"||it.cat==="video"))return Promise.resolve(null);
+ if(thumbMem.has(it.id))return Promise.resolve(thumbMem.get(it.id));
+ if(thumbInflight.has(it.id))return thumbInflight.get(it.id);
+ const pr=(async()=>{let t=null;
+  try{t=it.tgMedia?await fetchTgThumb(it):await makeLocalThumb(it)}catch(e){}
+  if(!t)t=await getThumb(it.id).catch(()=>null);
+  if(t)thumbMemSet(it.id,t);return t})();
+ thumbInflight.set(it.id,pr);pr.finally(()=>thumbInflight.delete(it.id));return pr}
 function lazyThumbs(root){if(!root)return;
+ const vh=window.innerHeight||800;let added=false;
  root.querySelectorAll("img[data-tid]").forEach(img=>{
-  if(img.dataset.done)return;img.dataset.done="1";thumbQ.push(img)});
+  if(img.dataset.done)return;img.dataset.done="1";
+  const hit=thumbMem.get(img.dataset.tid);
+  if(hit){img.src=hit;return}
+  const r=img.getBoundingClientRect();
+  const prio=(r.bottom<0||r.top>vh)?Math.min(Math.abs(r.top-vh),Math.abs(r.bottom))+10000:Math.abs(r.top);
+  thumbQ.push({img,prio});added=true});
+ if(added){for(let i=thumbQ.length-1;i>=0;i--)if(!thumbQ[i].img.isConnected)thumbQ.splice(i,1);
+  thumbQ.sort((a,b)=>a.prio-b.prio)}
  pumpThumbs()}
-function pumpThumbs(){while(thumbActive<6&&thumbQ.length){
- const img=thumbQ.shift();if(!img.isConnected)continue;
+function pumpThumbs(){while(thumbActive<32&&thumbQ.length){
+ const {img}=thumbQ.shift();if(!img.isConnected)continue;
  if(thumbMem.has(img.dataset.tid)){img.src=thumbMem.get(img.dataset.tid);continue}
  thumbActive++;
- (async()=>{try{const id=img.dataset.tid;
-   const it=itemById(id);
-   let t=null;
-   if(it&&(it.cat==="image"||it.cat==="video"))
-     t=it.tgMedia?await fetchTgThumb(it):(!it.thumbV2?await makeLocalThumb(it):null);
-   if(!t)t=await getThumb(id);
+ (async()=>{try{const id=img.dataset.tid;const it=itemById(id);
+   const t=it?await fetchThumbFor(it):await getThumb(id).catch(()=>null);
    if(t&&img.isConnected&&img.dataset.tid===id)img.src=t}catch(e){}
   finally{thumbActive--;pumpThumbs()}})()}}
+/* جلب مسبق: الصفوف التالية بعد نافذة الرسم (نحو شاشتين) وأعلاها قليلًا،
+   في وقت خامل وبأولوية أدنى من الظاهر، ذاكرة جلسة فقط */
+let prefetchActive=0;
+function prefetchThumbs(el,st){
+ const token=(st._pf=(st._pf||0)+1);
+ const run=()=>{if(st._pf!==token||!el.isConnected)return;
+  const rows=[];
+  for(let i=st.end;i<Math.min(st.rows.length,st.end+28);i++)rows.push(st.rows[i]);
+  for(let i=Math.max(0,st.start-8);i<st.start;i++)rows.push(st.rows[i]);
+  const items=[];
+  for(const r of rows)for(const it of (r.items||[]))
+   if((it.cat==="image"||it.cat==="video")&&!thumbMem.has(it.id)&&!thumbInflight.has(it.id))items.push(it);
+  let idx=0;
+  const worker=async()=>{while(idx<items.length&&st._pf===token){
+   if(thumbQ.length>6){await new Promise(r=>setTimeout(r,120));continue}
+   const it=items[idx++];prefetchActive++;
+   try{await fetchThumbFor(it)}catch(e){}finally{prefetchActive--}}};
+  for(let k=0;k<Math.min(10,items.length);k++)worker()};
+ if(window.requestIdleCallback)requestIdleCallback(run,{timeout:600});else setTimeout(run,60)}
 function cellW(el){const w=(el&&el.clientWidth)||Math.min(window.innerWidth||390,560)-28;
  return Math.max(72,Math.floor((w-14)/3))}
 const shortCap=it=>{const t=((it&&it.caption)||"").replace(/\s+/g," ").trim();return t?esc(t.length>42?t.slice(0,42)+"…":t):""};
@@ -856,7 +896,7 @@ function phCell(it,extra){const _capTxt=shortCap(it);
  ?`<span class="cellcap">${_capTxt?_capTxt+" · ":""}${it.size?fmt(it.size):""}${it.w?" · "+it.w+"×"+it.h:""}</span>`
  :`<span class="cellcap"><b>${esc(it.name)}</b>${_capTxt?_capTxt+" · ":""}${it.size?fmt(it.size)+" · ":""}${new Date(it.date).toLocaleDateString("ar-EG")}</span>`;
  const media=(it.cat==="image"||it.cat==="video")
-  ?`<div class="phic">${CAT[it.cat][0]}</div><img data-tid="${it.id}" alt="${esc(it.name)}" loading="lazy" decoding="async" style="position:relative">`
+  ?`<div class="phic">${CAT[it.cat][0]}</div><img data-tid="${it.id}" ${thumbMem.has(it.id)?`src="${thumbMem.get(it.id)}"`:""} alt="${esc(it.name)}" decoding="async" style="position:relative">`
   :(it.hasThumb?`<img data-tid="${it.id}" alt="${esc(it.name)}" loading="lazy" decoding="async">`:`<div class="phic">${CAT[it.cat][0]}</div>`);
  return `<button class="ph" onclick="viewItem('${it.id}')" title="${esc(it.name)}">${media}`+
  `<span class="cl">${it.synced?"☁✓":"☁"}</span>${cap}${extra||""}</button>`}
@@ -1015,25 +1055,34 @@ async function thumbOf(file){const type=file.type||"";
     v.currentTime=Math.min(1,(v.duration||2)/4);
     await new Promise(res=>{v.onseeked=res;setTimeout(res,2500)});
     const w=v.videoWidth,h=v.videoHeight;if(!w)return null;
-    const sc=Math.min(1,480/w);const c=document.createElement("canvas");
+    const sc=Math.min(1,360/w);const c=document.createElement("canvas");
     c.width=Math.max(1,Math.round(w*sc));c.height=Math.max(1,Math.round(h*sc));
     c.getContext("2d").drawImage(v,0,0,c.width,c.height);
     return c.toDataURL("image/jpeg",.78)}finally{URL.revokeObjectURL(url)}}
   if(!type.startsWith("image/"))return null;
-  let bmp;try{bmp=await createImageBitmap(file)}catch(e){
+  let bmp;try{bmp=await createImageBitmap(file,{resizeWidth:360,resizeQuality:"medium"})}catch(e){
+   try{bmp=await createImageBitmap(file)}catch(e2){
    const url=URL.createObjectURL(file);bmp=await new Promise((res,rej)=>{const im=new Image();
-    im.onload=()=>res(im);im.onerror=rej;im.src=url});}
+    im.onload=()=>res(im);im.onerror=rej;im.src=url});}}
   const w=bmp.width||bmp.naturalWidth,h=bmp.height||bmp.naturalHeight;
-  const sc=Math.min(1,480/w);const c=document.createElement("canvas");
+  const sc=Math.min(1,360/w);const c=document.createElement("canvas");
   c.width=Math.max(1,Math.round(w*sc));c.height=Math.max(1,Math.round(h*sc));
   c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.78)}catch(e){return null}}
 /* مصغرة محلية لملفات الهاتف/PC القديمة: من أجزائها المحلية فقط، للظاهر فقط */
+/* مصغرة محلية بالمثل في Recovery Phone وRecovery PC: من ملف الجلسة أو
+   مكانه الأصلي بصلاحية المجلد أو أجزائه المحلية — ذاكرة جلسة فقط،
+   لا حفظ دائم ولا مساحة ولا رفع. الفيديو الكبير جدًا يُترك لأيقونته. */
 async function makeLocalThumb(it){
- if(!it||it.tgMedia||!(it.chunks&&it.chunks.length)||it.size>40*1024*1024)return null;
- try{const blob=await assemble(it);const f=new File([blob],it.name,{type:it.type||blob.type});
+ if(!it||it.tgMedia)return null;
+ try{let f=localFileMem.get(it.id)||null;
+  if(!f&&it.nativeUri&&window.SahabatiNative&&SahabatiNative.readChunk&&
+     ((it.cat==="image"&&it.size<=20*1024*1024)||(it.cat==="video"&&it.size<=80*1024*1024)))
+   f=await nativeReadFile(it.nativeUri,it.name,it.mime||it.type,it.size).catch(()=>null);
+  if(!f&&it.chunks&&it.chunks.length&&it.size<=40*1024*1024){
+   const blob=await assemble(it);f=new File([blob],it.name,{type:it.type||blob.type})}
+  if(!f)return null;
   const t=await thumbOf(f);if(!t)return null;
-  it.hasThumb=true;it.thumbV2=true;thumbMem.set(it.id,t);
-  if(thumbMem.size>300)thumbMem.delete(thumbMem.keys().next().value);
+  it.hasThumb=true;it.thumbV2=true;thumbMemSet(it.id,t);
   return t}catch(e){return null}}
 const pool=async(n,fn)=>{let i=0;await Promise.all(Array.from({length:Math.min(4,n)},async()=>{
  while(i<n){const k=i++;await fn(k)}}))};
@@ -2412,7 +2461,7 @@ async function mtStartQr(){
   await encLocal("sahabati-mt-creds",{apiId,apiHash});
   const saved=await decLocal("sahabati-mt-session");
   mtClient=new TelegramClient(new StringSession(saved&&saved.session?saved.session:""),apiId,apiHash,{connectionRetries:5,
-   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.8",langCode:"ar"});
+   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.9",langCode:"ar"});
   await mtClient.connect();await saveMtSession();
   if(await mtTimeout(mtClient.isUserAuthorized(),12000,"فحص الجلسة السابقة").catch(()=>false)){
    mtDiagSet({stage:"الجلسة السابقة مؤكدة",authorized:true,hasCreds:true,hasSession:true});
@@ -2617,7 +2666,7 @@ async function mtRestore(force){
     if(mtClient){try{await mtTimeout(mtClient.disconnect(),3000,"إغلاق الاتصال القديم")}catch(e){}}
     const {TelegramClient,StringSession}=await loadMtproto();
     mtClient=new TelegramClient(new StringSession(sess.session),creds.apiId,creds.apiHash,
-     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.8",langCode:"ar"});
+     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.9",langCode:"ar"});
     mtLoginDone=false}
    try{
     await mtTimeout(mtClient.connect(),15000,"الاتصال بـ Telegram");
@@ -2783,10 +2832,12 @@ function fetchTgThumb(it){
   const k=String(it.tgMedia.dialogId);
   if(!thumbBatch.has(k))thumbBatch.set(k,[]);
   thumbBatch.get(k).push({it,res});
-  clearTimeout(thumbBatchTimer);thumbBatchTimer=setTimeout(flushThumbBatch,120)})}
+  let pending=0;for(const v of thumbBatch.values())pending+=v.length;
+  if(pending>=60){clearTimeout(thumbBatchTimer);thumbBatchTimer=null;flushThumbBatch()}
+  else if(!thumbBatchTimer)thumbBatchTimer=setTimeout(()=>{thumbBatchTimer=null;flushThumbBatch()},50)})}
 async function flushThumbBatch(){
  const groups=[...thumbBatch.entries()];thumbBatch.clear();
- for(const [dialogId,reqs] of groups){
+ await Promise.all(groups.map(async([dialogId,reqs])=>{
   try{
    let entity=dlgEntityById.get(dialogId);
    if(!entity){entity=await mtClient.getEntity(dialogId.startsWith("-")?dialogId:Number(dialogId))
@@ -2796,8 +2847,8 @@ async function flushThumbBatch(){
    let idx=0;
    const worker=async()=>{while(idx<reqs.length){const {it,res}=reqs[idx++];
      res(await tgThumbOne(it,byId.get(it.tgMedia.msgId)).catch(()=>null))}};
-   await Promise.all(Array.from({length:Math.min(6,reqs.length)},worker));
-  }catch(e){for(const r of reqs){r.it.thumbFailAt=Date.now();r.res(null)}}}}
+   await Promise.all(Array.from({length:Math.min(16,reqs.length)},worker));
+  }catch(e){for(const r of reqs){r.it.thumbFailAt=Date.now();r.res(null)}}}))}
 async function tgThumbOne(it,m){
  if(!m){it.thumbFailAt=Date.now();return null}
  const meta=mediaMeta(m,it.cat);
@@ -2807,12 +2858,12 @@ async function tgThumbOne(it,m){
  if(m.date)it.date=m.date*1000;
  let tb=null;
  for(const th of ["m","x",1]){try{tb=await mtClient.downloadMedia(m,{thumb:th});
-   if(tb&&tb.length>1500)break;tb=null}catch(e){}}
+   if(tb&&tb.length>400)break;tb=null}catch(e){}}
  if(!tb){const doc=m.media&&m.media.document;
   for(const th of (doc&&doc.thumbs)||[]){if(th.bytes&&th.bytes.length>200){tb=th.bytes;break}}}
- if(tb&&tb.length<900000){const t="data:image/jpeg;base64,"+b64e(tb);
+ if(tb&&tb.length<900000){const t=URL.createObjectURL(new Blob([tb],{type:"image/jpeg"}));
   it.hasThumb=true;it.thumbV2=true;it.thumbFailAt=0;
-  thumbMem.set(it.id,t);if(thumbMem.size>300)thumbMem.delete(thumbMem.keys().next().value);
+  thumbMemSet(it.id,t);
   return t}
  it.thumbFailAt=Date.now();return null}
 async function indexMtMedia(dialogs){
@@ -3306,6 +3357,6 @@ setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(()=>mtRestore(
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))
  navigator.serviceWorker.register("/sw.js").catch(()=>{});
 </script><script>fetch("https://sahabati.mdeko.workers.dev/api/health").then(r=>r.json()).then(j=>{
- if(j.version&&j.version!=="4.8"){const e=document.getElementById("updBox");
+ if(j.version&&j.version!=="4.9"){const e=document.getElementById("updBox");
   if(e)e.innerHTML='· <a href="https://sahabati.mdeko.workers.dev/download/sahabati.apk" style="color:#0f5fc4;font-weight:700">تحديث '+j.version+' متاح — ثبّته فوق الحالي دون حذف بياناتك</a>'}}).catch(()=>{})</script>
 </body></html>
