@@ -352,7 +352,7 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
  <div class="setrow"><div class="ic">👤</div><div class="sp"><b>اسمك في التطبيق</b><span>يظهر في الترحيب فقط</span></div>
  <input class="inp" id="userName" style="width:130px" placeholder="اسمك" onchange="saveSet();renderAll()"></div></div>
  <button class="btn" style="width:100%;padding:15px;font-size:16px" onclick="syncAll()">☁️ بدء النسخ الاحتياطي الآن</button>
- <div class="muted" style="text-align:center;margin-top:12px"><b>نسختك: سحابتي 4.0</b> <span id="updBox"></span> · سحابتي 4.0 · بلا حد مساحة أو عدد أو حجم من التطبيق · الحد الوحيد سياسة Telegram وسرعة إنترنتك</div>
+ <div class="muted" style="text-align:center;margin-top:12px"><b>نسختك: سحابتي 4.1</b> <span id="updBox"></span> · سحابتي 4.1 · بلا حد مساحة أو عدد أو حجم من التطبيق · الحد الوحيد سياسة Telegram وسرعة إنترنتك</div>
 </div></section>
 </div>
 
@@ -421,7 +421,7 @@ let db;const dbP=new Promise((res,rej)=>{const r=indexedDB.open("sahabati",3);
 const tx=(s,m)=>db.transaction(s,m).objectStore(s);
 const reqP=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 let itemsCache=null,itemsCacheP=null;const thumbPending=new Map();
-function indexItem(it){it._q=((it.name||"")+" "+(it.album||"")).toLowerCase();
+function indexItem(it){it._q=((it.name||"")+" "+(it.album||"")+" "+(it.caption||"")+" "+((it.tgMedia&&it.tgMedia.dialogTitle)||"")).toLowerCase();
  if(!it.print)it.print=(it.name||"")+"|"+(it.size||0)+"|"+(it.date||0);return it}
 const allItems=async()=>{
  if(itemsCache)return itemsCache;
@@ -1007,7 +1007,8 @@ async function cleanupPreview(){dlCancel=true;previewActive=false;
 async function previewItem(id){const it=(await allItems()).find(x=>x.id===id);if(!it)return;
  if(it.tgMedia&&!confirm("⚠ هذا المحتوى في Telegram: معاينته ستستهلك بيانات إنترنت بقدر ما تشاهده (حتى "+fmt(it.size)+")، دون مساحة دائمة داخل التطبيق. أكمل المعاينة؟"))return;
  dlCancel=false;previewActive=true;
- modal(`<h3>👁 معاينة ${esc(it.name)}</h3>
+ await backfillCaption(it);
+ modal(`<h3>👁 معاينة ${esc(it.name)}</h3>${captionCard(it)}
  <div class="muted">${fmt(it.size)} · معاينة كاملة دون تنزيل ودون مساحة دائمة داخل التطبيق. ${it.tgMedia?"محتوى Telegram يستهلك بيانات بقدر ما تشاهده حتمًا.":it.localOnly?"محتوى هاتفك/PC المحلي يُفتح من مكانه الأصلي بلا إنترنت.":"يُفتح من أجزائك المشفرة بلا إنترنت."} ذاكرة مؤقتة أثناء التشغيل فقط وتُنظف عند الإغلاق.</div>
  <div class="bar"><i id="pvBar" style="width:0%"></i></div>
  <div class="progress" id="pvProg">جارٍ بدء البث…</div>
@@ -1272,11 +1273,45 @@ async function openTgPost(id){const it=(await allItems()).find(x=>x.id===id);
  else if(dialogId.startsWith("-"))url="tg://openmessage?chat_id="+dialogId.slice(1)+"&message_id="+msgId;
  else url="tg://openmessage?user_id="+dialogId+"&message_id="+msgId;
  window.location.href=url}
+/* 4.1: شرح/كابشن رسالة Telegram الأصلي كاملًا مع أي صورة/فيديو/ملف.
+   يُحفظ في الفهرس عند الفهرسة، والعناصر القديمة بلا شرح يُستكمل شرحها
+   عند أول فتح بجلب بيانات الرسالة الوصفية فقط — لا تنزيل أصل ولا مساحة دائمة.
+   ألبوم مجمع: الشرح قد يكون على رسالة أخرى من المجموعة نفسها فيُبحث فيها. */
+const captionOf=m=>String((m&&m.message)||"");
+function captionCard(it){
+ const cap=it.caption;
+ if(cap)return `<div class="card" style="margin-top:10px;text-align:start">
+  <b>📝 شرح الرسالة كما في Telegram</b>
+  ${it.tgMedia&&it.tgMedia.dialogTitle?`<div class="muted">${esc(it.tgMedia.dialogTitle)} · ${new Date(it.date).toLocaleString("ar-EG")}</div>`:""}
+  <div style="white-space:pre-wrap;line-height:1.8;overflow-wrap:anywhere;margin-top:6px">${linkify(cap)}</div></div>`;
+ if(it.tgMedia&&cap==="")return `<div class="muted" style="margin-top:10px">لا شرح مكتوبًا مع هذا الملف في رسالته الأصلية في Telegram.</div>`;
+ if(it.tgMedia)return `<div class="muted" style="margin-top:10px">شرح الرسالة يُستكمل من Telegram عند الربط — بيانات وصفية فقط دون تنزيل الأصل.</div>`;
+ return ""}
+async function backfillCaption(it){
+ if(!mtClient||!it.tgMedia||it.caption!==undefined||it._capTried)return;
+ it._capTried=true;
+ try{
+  const dialogId=String(it.tgMedia.dialogId),msgId=it.tgMedia.msgId;
+  let entity=dlgEntityById.get(dialogId);
+  if(!entity){entity=await mtClient.getEntity(dialogId.startsWith("-")?dialogId:Number(dialogId))
+    .catch(()=>mtClient.getEntity(dialogId));dlgEntityById.set(dialogId,entity)}
+  const ids=[];for(let d=-10;d<=10;d++){if(msgId+d>0)ids.push(msgId+d)}
+  const msgs=(await mtClient.getMessages(entity,{ids})||[]).filter(Boolean);
+  const self=msgs.find(m=>m.id===msgId);if(!self)return;
+  let cap=captionOf(self);
+  if(!cap&&self.groupedId){const sib=msgs.find(m=>m.id!==msgId&&String(m.groupedId||"")===String(self.groupedId)&&captionOf(m));
+   if(sib)cap=captionOf(sib)}
+  it.caption=cap;
+  const lm=linkMetaOf(self);if(lm&&!it.linkMeta)it.linkMeta=lm;
+  if(self.date)it.date=self.date*1000;
+  await putItem(it);
+ }catch(e){}}
 async function viewItem(id,backfilled){const it=(await allItems()).find(x=>x.id===id);if(!it)return;
+ await backfillCaption(it);
  let thumb=it.hasThumb?await getThumb(it.id):null;
  if(!backfilled&&(it.cat==="image"||it.cat==="video")&&!it.thumbV2){
   const t=it.tgMedia?await fetchTgThumb(it).catch(()=>null):await makeLocalThumb(it).catch(()=>null);
-  if(t||it.size)return viewItem(id,true)}
+  if(t||it.size)return await viewItem(id,true)}
  let media=thumb?`<img class="view" src="${thumb}" alt="${esc(it.name)}">`:`<div style="font-size:64px;text-align:center;padding:26px">${CAT[it.cat][0]}</div>`;
  const chunkTxt=it.tgMedia?"محفوظ أصلًا في Telegram — يُنزّل الأصل عند الطلب فقط"
   :(it.chunks&&it.chunks.length?it.chunks.length+" جزء مشفر":"—");
@@ -1286,7 +1321,7 @@ async function viewItem(id,backfilled){const it=(await allItems()).find(x=>x.id=
   ${lm.desc?`<div class="muted">${esc(lm.desc)}</div>`:""}
   <div class="muted" style="overflow-wrap:anywhere" dir="ltr">${esc(lm.url)}</div>
   <div class="muted">معاينة مصغرة من بيانات Telegram المخزنة في الفهرس — دون إنترنت أو تنزيل أو مساحة. فتح الرابط نفسه يستهلك إنترنت الموقع وبعد تأكيدك فقط.</div></div>`:"";
- modal(`${media}${linkCard}<h3 style="margin-top:12px;overflow-wrap:anywhere">${esc(it.name)}</h3>
+ modal(`${media}${captionCard(it)}${linkCard}<h3 style="margin-top:12px;overflow-wrap:anywhere">${esc(it.name)}</h3>
  <div class="muted">${it.size?fmt(it.size):"الحجم يُجلب من Telegram"} · ${new Date(it.date).toLocaleString("ar-EG")} · ${chunkTxt}<br>
  النوع: ${CAT[it.cat][1]}${it.mime?" · "+esc(it.mime):""}${it.w?" · "+it.w+"×"+it.h:""}${it.dur?" · "+Math.round(it.dur)+" ثانية":""}<br>
  المصدر: ${esc(sourceOf(it))} · القسم: ${sectionOf(it)}${syncPrefOf(it)?" · "+(syncPrefOf(it)==="paused"?"⏸ مزامنته موقوفة مؤقتًا":"🚫 مستبعد من المزامنة نهائيًا"):""}<br>${it.synced?"☁✓ محفوظ في سحابة Telegram حسابك":it.localOnly?"🗂 مفهرس داخل التطبيق في قائمة الانتظار — لم يُرفع ولم يُحفظ أصله، حوّله متى اخترت":"☁ محفوظ محليًا — زامنه ليرفع إلى سحابتك"}${it.album?" · ألبوم: "+esc(it.album):""}</div>
@@ -1951,7 +1986,7 @@ async function mtStartQr(){
   await encLocal("sahabati-mt-creds",{apiId,apiHash});
   const saved=await decLocal("sahabati-mt-session");
   mtClient=new TelegramClient(new StringSession(saved&&saved.session?saved.session:""),apiId,apiHash,{connectionRetries:5,
-   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.0",langCode:"ar"});
+   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.1",langCode:"ar"});
   await mtClient.connect();await saveMtSession();
   if(await mtTimeout(mtClient.isUserAuthorized(),12000,"فحص الجلسة السابقة").catch(()=>false)){
    mtDiagSet({stage:"الجلسة السابقة مؤكدة",authorized:true,hasCreds:true,hasSession:true});
@@ -2156,7 +2191,7 @@ async function mtRestore(force){
     if(mtClient){try{await mtTimeout(mtClient.disconnect(),3000,"إغلاق الاتصال القديم")}catch(e){}}
     const {TelegramClient,StringSession}=await loadMtproto();
     mtClient=new TelegramClient(new StringSession(sess.session),creds.apiId,creds.apiHash,
-     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.0",langCode:"ar"});
+     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.1",langCode:"ar"});
     mtLoginDone=false}
    try{
     await mtTimeout(mtClient.connect(),15000,"الاتصال بـ Telegram");
@@ -2217,7 +2252,7 @@ function dialogTitle(d){const e=d.entity||{};
 let userPriority=0,indexBusy=false,lastDlgRefresh=0;
 const dlgMsgMem=new Map();const dlgRawById=new Map();
 const normMsg=m=>{const kind=mediaKind(m);return{id:m.id,date:m.date||0,out:!!m.out,
- text:String(m.message||"").slice(0,4000),kind,meta:kind?mediaMeta(m,kind):null,link:linkMetaOf(m)}};
+ text:String(m.message||""),kind,meta:kind?mediaMeta(m,kind):null,link:linkMetaOf(m)}};
 async function dlgCacheGet(id){id=String(id);
  if(dlgMsgMem.has(id))return dlgMsgMem.get(id);
  try{await dbP;const v=await reqP(tx("kv","readonly").get("dlgmsgs:"+id));
@@ -2327,6 +2362,7 @@ async function flushThumbBatch(){
 async function tgThumbOne(it,m){
  if(!m){it.thumbFailAt=Date.now();await putItem(it);return null}
  const meta=mediaMeta(m,it.cat);
+ if(it.caption===undefined)it.caption=captionOf(m);
  if(meta.size)it.size=meta.size;if(meta.name)it.name=meta.name;
  it.mime=meta.mime||it.mime;it.w=meta.w||it.w;it.h=meta.h||it.h;it.dur=meta.dur||it.dur;
  if(m.date)it.date=m.date*1000;
@@ -2375,7 +2411,7 @@ async function indexMtMediaRun(dialogs){
      const size=meta.size,name=meta.name;
      const print=name+"|"+size+"|"+(m.date||0);
      if(size&&prints.has(print))continue;
-     pendingBatch.push({id,name,size,cat:kind,print,mime:meta.mime,w:meta.w,h:meta.h,dur:meta.dur,
+     pendingBatch.push({id,name,size,cat:kind,print,caption:captionOf(m),mime:meta.mime,w:meta.w,h:meta.h,dur:meta.dur,
       album:classifyDialog(d,mtMe.id)==="saved"?"رسائلي المحفوظة":"من Telegram",
       date:m.date?m.date*1000:Date.now(),added:Date.now(),chunks:[],synced:true,source:"telegram-account",
       tgMedia:{dialogId:String(d.id),msgId:m.id,dialogTitle:dialogTitle(d),
@@ -2408,7 +2444,7 @@ async function onMtNewMessage(ev){
   const id="tg-"+String(chat.id)+"-"+m.id;
   if(!(await getItemById(id))&&!excludedIds().some(x=>x.id===id)){const doc=m.media&&m.media.document;
    const meta=mediaMeta(m,kind);
-   await putItem({id,name:meta.name,size:meta.size,cat:kind,mime:meta.mime,w:meta.w,h:meta.h,dur:meta.dur,
+   await putItem({id,name:meta.name,size:meta.size,cat:kind,caption:captionOf(m),linkMeta:linkMetaOf(m),mime:meta.mime,w:meta.w,h:meta.h,dur:meta.dur,
     album:"من Telegram",date:m.date?m.date*1000:Date.now(),chunks:[],synced:true,
     source:"telegram-account",tgMedia:{dialogId:String(chat.id),msgId:m.id,
     dialogTitle:chat.title||chat.firstName||"Telegram"},thumb:null,thumbV2:false,fav:false});
@@ -2483,11 +2519,13 @@ async function dlgRaw(i){const m=(window._dlgMsgs||[])[i];if(!m||!curDlg)return 
  raw=msgs&&msgs[0];if(raw)dlgRawById.set(String(curDlg.id)+":"+m.id,raw);return raw||null}
 async function openDlgMedia(i){const m=(window._dlgMsgs||[])[i];if(!m)return;await indexDlgMedia(i,true);
  const it=await getItemById("tg-"+String(curDlg.id)+"-"+m.id);
- if(it)openItem(it.id);else toast("تعذرت فهرسة المرفق — حاول ثانية")}
+ if(it)await viewItem(it.id);else toast("تعذرت فهرسة المرفق — حاول ثانية")}
 async function indexDlgMedia(i,silent){const m=(window._dlgMsgs||[])[i];if(!m||!curDlg)return;
  const kind=m.kind;if(!kind||kind==="link")return;const meta=m.meta||{};
  const id="tg-"+String(curDlg.id)+"-"+m.id;
- if(!(await getItemById(id))){await putItem({id,name:meta.name||("مرفق-"+m.id),size:meta.size||0,cat:kind,mime:meta.mime||"",w:meta.w||0,h:meta.h||0,dur:meta.dur||0,
+ const exist=await getItemById(id);
+ if(exist&&exist.caption===undefined&&m.text){exist.caption=m.text;if(m.link&&!exist.linkMeta)exist.linkMeta=m.link;await putItem(exist)}
+ if(!exist){await putItem({id,name:meta.name||("مرفق-"+m.id),size:meta.size||0,cat:kind,caption:m.text||"",mime:meta.mime||"",w:meta.w||0,h:meta.h||0,dur:meta.dur||0,
   album:"من Telegram",date:m.date?m.date*1000:Date.now(),added:Date.now(),chunks:[],synced:true,source:"telegram-account",
   tgMedia:{dialogId:String(curDlg.id),msgId:m.id,dialogTitle:curDlg.title||"Telegram",username:curDlg.username||""},
   linkMeta:m.link,thumb:null,thumbV2:false,fav:false});renderAll()}
@@ -2514,7 +2552,7 @@ async function openDialog(id,titleHint){
  let cached=dlgMsgMem.get(id)||null;
  if(!cached){cached=await dlgCacheGet(id)}
  if(!cached&&itemsCache){const mine=itemsCache.filter(x=>x.tgMedia&&String(x.tgMedia.dialogId)===id).slice(0,60);
-  if(mine.length)cached=mine.map(x=>({id:x.tgMedia.msgId,date:Math.floor((x.date||0)/1000),out:false,text:"",
+  if(mine.length)cached=mine.map(x=>({id:x.tgMedia.msgId,date:Math.floor((x.date||0)/1000),out:false,text:x.caption||"",
    kind:x.cat,meta:{name:x.name,size:x.size,mime:x.mime,w:x.w,h:x.h,dur:x.dur},link:x.linkMeta||null}))}
  window._dlgMsgs=cached||[];
  dlgOldestId=window._dlgMsgs.length?window._dlgMsgs[window._dlgMsgs.length-1].id:null;
@@ -2827,6 +2865,6 @@ setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(()=>mtRestore(
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))
  navigator.serviceWorker.register("/sw.js").catch(()=>{});
 </script><script>fetch("https://sahabati.mdeko.workers.dev/api/health").then(r=>r.json()).then(j=>{
- if(j.version&&j.version!=="4.0"){const e=document.getElementById("updBox");
+ if(j.version&&j.version!=="4.1"){const e=document.getElementById("updBox");
   if(e)e.innerHTML='· <a href="https://sahabati.mdeko.workers.dev/download/sahabati.apk" style="color:#0f5fc4;font-weight:700">تحديث '+j.version+' متاح — ثبّته فوق الحالي دون حذف بياناتك</a>'}}).catch(()=>{})</script>
 </body></html>
