@@ -1,10 +1,10 @@
 {
- "version": "13.40",
- "build": 1798257379,
- "apk_size": 29869995,
- "apk_sha256": "e9c3cf8e2e4b43576414aea0ee3599a83619def6bf23b5552139366bd70d1705",
- "win_size": 46069255,
- "win_sha256": "1f74c90920309b9f41a619d31f757d460e07b915ce1b8ba68e4425286a9f401f",
+ "version": "13.41",
+ "build": 1798258617,
+ "apk_size": 29874091,
+ "apk_sha256": "33b72f3dab062789eb8a5b4dd8bbed39bbd287b35e373da6d001b5ca6fe8db24",
+ "win_size": 46083114,
+ "win_sha256": "66e6ad7605c4cb705342176cca67e67ed803f437e045d188696d0485b46bb1c6",
  "apk_parts": 12,
  "win_parts": 14
 }
