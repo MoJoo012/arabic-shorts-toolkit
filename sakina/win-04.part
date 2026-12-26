@@ -15375,6 +15375,286 @@ window.__SAKINA_V73=()=>({
  hadithItems:hadithItemsCache?hadithItemsCache.length:null});
 })();
 
+/* ===== سَكينة 13.44: الموسع هو العادي نفسه — عقدة واحدة =====
+   ديكو على 13.43: «بعد التوسيع الخط مازال لا يعرض شهرزاد مازال
+   يعرض خط اخر والتخصيصات داخل العرض الموسع عند تغيرها أو
+   تعديلها لا تطبق بمثالية وهناك أخطاء كثيرة بالعرض الموسع فقط
+   لا العادي».
+
+   السبب البنيوي: الموسع كان مسارًا منفصلًا كاملًا (app19:
+   drawPage/fit19/لوحة تخصيصات أخرى) فوقه طبقات إصلاح متتابعة
+   (app59/61/66/67/68/69/70) ودرع نسخة مجمدة (app72) يغطي
+   الإطار الحي، فاختلف الخط والتخصيصات عن العادي الذي يعمل
+   بمثالية، وتكررت المشكلة كل مرة لأن الإصلاح كان فوق المسار
+   المنفصل لا إلغاءً له.
+
+   الحل الجذري: إلغاء مسار الموسع المنفصل بنيويًا. عند التوسيع
+   تُنقل عقدة قراءة العادي نفسها ([data-reader17] بإطارها
+   وأدوات تخصيصاتها وأزرارها) كما هي إلى إطار ملء الشاشة،
+   فالخط والتجويد وكل تخصيص هو نفسه حرفيًا لأنه نفس العنصر
+   ونفس أدوات التحكم ونفس المعالجات. لا رسم ثانٍ ولا لوحة
+   ثانية ولا درع مجمد. تقليب الصفحات يعيد رسم العادي في #page
+   خلف الموسع، فيُنقل العنصر الجديد فورًا في نفس المهمة الدقيقة
+   قبل أي رسم. الإغلاق يعيد رسم العادي على الصفحة الحالية
+   بكل ما عُدّل داخل الموسع. */
+(function(){
+"use strict";
+let open=false,toolsOpen=false,mode="page604";
+
+const style=document.createElement("style");
+style.textContent=`
+/* درع النسخة المجمدة (app72) كان يغطي الصفحة الحية فيخفي تظليل
+   الآية الجارية وتعديلات التخصيصات خلفه في العادي والموسع؛
+   الصفحة الحية نفسها هي المعروضة دائمًا الآن */
+.sakina-page-shield{display:none!important}
+#fsReader.sakina-unified{position:fixed!important;inset:0!important;
+ width:100dvw!important;height:100dvh!important;z-index:400!important;
+ display:block!important;background:#0a0805!important}
+#fsReader.sakina-unified .sakina-uni-host{position:absolute;inset:0}
+#fsReader.sakina-unified [data-reader17]{height:100%!important;
+ display:flex!important;flex-direction:column!important;gap:0!important}
+#fsReader.sakina-unified .r17-head,
+#fsReader.sakina-unified .r17-surahnav{display:none!important}
+#fsReader.sakina-unified .r17-frame{flex:1 1 auto!important;
+ height:auto!important;min-height:0!important;width:100%!important;
+ border-radius:0!important;padding-top:3.4rem!important}
+#fsReader.sakina-unified .r17-nav{flex:none!important;
+ padding:.45rem .6rem calc(.45rem + env(safe-area-inset-bottom,0px))!important;
+ background:#0a0805!important}
+#fsReader.sakina-unified .r17-tools{display:none!important}
+#fsReader.sakina-unified.tools-open .r17-tools{display:flex!important;
+ position:absolute!important;top:4.2rem!important;right:.6rem!important;
+ left:.6rem!important;z-index:430!important;max-height:66dvh!important;
+ overflow:auto!important;box-shadow:0 18px 50px rgba(0,0,0,.55)!important}
+#fsReader.sakina-unified .r17-taf{position:absolute!important;
+ top:4.2rem!important;right:.6rem!important;left:.6rem!important;
+ bottom:.6rem!important;z-index:435!important;max-height:none!important;
+ overflow:auto!important}
+#fsReader.sakina-unified .sakina-uni-close,
+#fsReader.sakina-unified .sakina-uni-gear{position:absolute!important;
+ top:.6rem!important;z-index:440!important;min-height:48px!important;
+ border-radius:14px!important;border:1.5px solid #c9a227!important;
+ background:rgba(10,8,5,.88)!important;color:#f2cf6b!important;
+ font-weight:900!important;padding:.55rem .9rem!important;cursor:pointer}
+#fsReader.sakina-unified .sakina-uni-close{left:.6rem!important}
+#fsReader.sakina-unified .sakina-uni-gear{right:.6rem!important}
+/* العرض بالعرض: نفس عقدة العادي مدوّرة متمركزة تملأ الشاشة */
+#fsReader.sakina-unified.sakina-landscape .r17-frame{
+ position:absolute!important;left:50%!important;top:50%!important;
+ right:auto!important;bottom:auto!important;margin:0!important;
+ width:100dvh!important;height:100dvw!important;flex:none!important;
+ max-width:none!important;max-height:none!important;
+ transform:translate(-50%,-50%) rotate(90deg)!important;
+ transform-origin:center center!important}
+#fsReader.sakina-unified.sakina-landscape .r17-nav{display:none!important}
+#fsReader.sakina-unified.sakina-landscape .sakina-uni-close{
+ left:auto!important;right:.6rem!important}
+#fsReader.sakina-unified.sakina-landscape .sakina-uni-gear{
+ right:auto!important;left:.6rem!important}
+@media (orientation:landscape){
+ #fsReader.sakina-unified.sakina-landscape .r17-frame{
+  left:0!important;top:0!important;width:100dvw!important;
+  height:100dvh!important;transform:none!important}}
+`;
+document.head.appendChild(style);
+
+function host(){return document.querySelector("#fsReader.sakina-unified .sakina-uni-host")}
+function wrapInHost(){
+ const h=host();return h?h.querySelector("[data-reader17]"):null;
+}
+/* ملاءمة نفس إطار العادي على ارتفاع الشاشة الكامل: نفس خوارزمية
+   fit17 لكن بالارتفاع الحقيقي، فلا خط آخر ولا حجم من مسار آخر */
+function fitUnified(){
+ if(!open)return;
+ const w=wrapInHost();if(!w)return;
+ const frame=w.querySelector("[data-r17-frame]"),
+       inner=w.querySelector("[data-r17-inner]"),
+       text=w.querySelector("[data-r17-text]");
+ if(!frame||!inner||!text)return;
+ frame.style.setProperty("--r17-line",S.fs.line);
+ const strip=frame.querySelector(".r17-strip"),
+       foot=frame.querySelector(".r17-foot");
+ const avail=frame.clientHeight-(strip?strip.offsetHeight:0)-
+  (foot?foot.offsetHeight:0)-34;
+ if(avail<80)return;
+ const ratio=Math.max(.72,Math.min(1.7,(S.fs.font/2.5)*(S.fs.line/2.35)));
+ inner.style.height="auto";
+ let lo=12,hi=92*Math.max(1,ratio),best=12;
+ for(let k=0;k<16;k++){
+  const mid=(lo+hi)/2;
+  frame.style.setProperty("--r17-font",mid+"px");
+  if(inner.scrollHeight<=avail){best=mid;lo=mid}else hi=mid;
+ }
+ frame.style.setProperty("--r17-font",(best*.995)+"px");
+ inner.style.height="";
+ window.__uniFit={fontPx:best,avail,innerH:inner.scrollHeight,
+  frameW:frame.clientWidth,frameH:frame.clientHeight};
+}
+let fitT=null;
+function scheduleFit(){
+ clearTimeout(fitT);
+ fitT=setTimeout(()=>{fitUnified();setTimeout(fitUnified,180)},60);
+}
+addEventListener("resize",()=>{if(open)scheduleFit()});
+
+/* أي إعادة رسم للعادي أثناء التوسيع (تقليب/تخصيص يعيد الرسم):
+   العنصر الجديد يُنقل فورًا قبل أي إطار مرئي، فلا صفحة وسيطة */
+function adopt(){
+ if(!open)return;
+ const h=host();if(!h)return;
+ const fresh=document.querySelector("#page [data-reader17]");
+ if(!fresh)return;
+ const old=wrapInHost();
+ if(old===fresh)return;
+ if(old)old.remove();
+ fresh.querySelectorAll(".sakina-page-shield").forEach(n=>n.remove());
+ h.appendChild(fresh);
+ if(window.__playingAyah){
+  const el=document.getElementById("ay-"+__playingAyah[0]+"-"+__playingAyah[1]);
+  if(el)el.classList.add("playing");
+ }
+ mode=fresh.dataset.reader17||mode;
+ scheduleFit();
+ if(window.__sakinaApplyMushaf69)__sakinaApplyMushaf69(false);
+}
+new MutationObserver(()=>{if(open)adopt()})
+ .observe(document.body,{childList:true,subtree:true});
+
+function setTools(on){
+ toolsOpen=!!on;
+ const ov=document.querySelector("#fsReader.sakina-unified");
+ if(ov)ov.classList.toggle("tools-open",toolsOpen);
+ const g=ov&&ov.querySelector(".sakina-uni-gear");
+ if(g){g.setAttribute("aria-expanded",toolsOpen?"true":"false");
+  g.textContent=toolsOpen?"✕ إخفاء التخصيصات":"⚙️ التخصيصات"}
+}
+function closeUnified(){
+ if(!open)return;
+ open=false;toolsOpen=false;
+ const ov=document.querySelector("#fsReader");
+ if(ov){ov.classList.remove("open","sakina-unified","tools-open",
+   "sakina-landscape");ov.style.display="none";ov.innerHTML=""}
+ try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
+ try{if(screen.orientation&&screen.orientation.unlock)
+  screen.orientation.unlock()}catch(e){}
+ /* العادي يُعاد رسمه على الصفحة الحالية بكل تعديلات الموسع */
+ if(window.__r17Render&&(curPage==="surah"||curPage==="page604"))
+  __r17Render(curPage);
+ if(window.__sakinaApplyMushaf69)__sakinaApplyMushaf69(false);
+ if(window.injectReciter)injectReciter();
+ if(window.injectLex)injectLex();
+}
+const oldOpen=window.openFullReader;
+window.openFullReader=function(pg){
+ if(open){setTools(!toolsOpen);return}
+ const wrap=document.querySelector("#page [data-reader17]");
+ if(!wrap){if(oldOpen)oldOpen(pg);return}
+ mode=wrap.dataset.reader17||(curPage==="surah"?"surah":"page604");
+ if(pg&&pg!==curMushafPage){
+  curMushafPage=Math.max(1,Math.min(604,pg));
+  if(window.__r17Render)__r17Render(mode);
+ }
+ let ov=document.querySelector("#fsReader");
+ if(!ov){ov=document.createElement("div");ov.id="fsReader";
+  document.body.appendChild(ov)}
+ ov.className="fs19 open sakina-unified";
+ ov.style.cssText="";
+ ov.innerHTML='<div class="sakina-uni-host"></div>'+
+  '<button type="button" class="sakina-uni-close fs19-close" '+
+  'aria-label="إغلاق التوسيع" title="إغلاق التوسيع">✕</button>'+
+  '<button type="button" class="sakina-uni-gear fs19-gear" '+
+  'aria-expanded="false" aria-label="التخصيصات والإعدادات">'+
+  '⚙️ التخصيصات</button>';
+ const modalEl=document.querySelector("#modal"),
+       toastEl=document.querySelector("#toast");
+ if(modalEl)ov.appendChild(modalEl);
+ if(toastEl)ov.appendChild(toastEl);
+ open=true;toolsOpen=false;
+ /* نقل عقدة العادي نفسها كما هي — نفس الخط من أول إطار */
+ const live=document.querySelector("#page [data-reader17]")||wrap;
+ live.querySelectorAll(".sakina-page-shield").forEach(n=>n.remove());
+ ov.querySelector(".sakina-uni-host").appendChild(live);
+ if(window.__playingAyah){
+  const el=document.getElementById("ay-"+__playingAyah[0]+"-"+__playingAyah[1]);
+  if(el)el.classList.add("playing");
+ }
+ ov.querySelector(".sakina-uni-close").onclick=e=>{
+  e.preventDefault();e.stopPropagation();
+  if(ov.classList.contains("sakina-landscape")){
+   ov.classList.remove("sakina-landscape");
+   const b=ov.querySelector("#sakinaLandscapeBtn");
+   if(b)b.textContent="↔️";
+   try{if(screen.orientation&&screen.orientation.unlock)
+    screen.orientation.unlock()}catch(err){}
+   scheduleFit();return;
+  }
+  closeUnified();
+ };
+ ov.querySelector(".sakina-uni-gear").onclick=e=>{
+  e.preventDefault();e.stopPropagation();setTools(!toolsOpen)};
+ if(window.__sakinaApplyMushaf69)__sakinaApplyMushaf69(false);
+ scheduleFit();
+ try{history.pushState({sakinaUnified:1},"")}catch(e){}
+ try{if(ov.requestFullscreen)ov.requestFullscreen().catch(()=>{})}catch(e){}
+};
+window.__fsClose=closeUnified;
+window.__fsRedraw=function(){
+ if(!open)return;
+ if(window.__r17Render)__r17Render(mode);
+ adopt();scheduleFit();
+};
+window.__fs19State=function(){
+ return{open,page:curMushafPage,mode,surah:curSurah,
+  panel:toolsOpen,taf:false,sel:null,scale:1,unified:true};
+};
+/* رجوع الهاتف: يغلق التخصيصات أولًا ثم التوسيع، ولا يقفل التطبيق */
+addEventListener("popstate",()=>{
+ if(!open)return;
+ if(document.querySelector("#fsReader.sakina-landscape"))return;
+ if(toolsOpen){setTools(false);
+  try{history.pushState({sakinaUnified:1},"")}catch(e){}return}
+ closeUnified();
+},true);
+document.addEventListener("keydown",e=>{
+ if(!open)return;
+ if(e.key==="Escape"){
+  if(toolsOpen)setTools(false);else closeUnified();
+  return;
+ }
+ const t=e.target;
+ if(t&&/INPUT|SELECT|TEXTAREA/.test(t.tagName))return;
+ if(toolsOpen)return;
+ const w=wrapInHost();if(!w)return;
+ if(e.key==="ArrowLeft"){
+  const b=w.querySelector("[data-r17-next]");if(b)b.click();
+ }else if(e.key==="ArrowRight"){
+  const b=w.querySelector("[data-r17-prev]");if(b)b.click();
+ }
+},true);
+/* تظليل الآية الجارية وقلب الصفحة مع القارئ في الموسع الموحد:
+   نفس عقدة العادي، فالتظليل (app21) يقع على العنصر الحي الظاهر */
+const oldSync74=window.syncPage;
+window.syncPage=function(sn,an){
+ if(open){
+  const s=Q.surahs[sn-1];if(!s)return;
+  const pg=s[6][an-1];
+  if(pg!==curMushafPage||(mode==="surah"&&sn!==curSurah)){
+   curMushafPage=pg;curSurah=sn;curAyah=an;
+   if(mode==="surah")curSurahPage=pg;
+   if(window.__r17Render)__r17Render(mode);
+   adopt();
+   if(typeof toast==="function")
+    toast("📄 قلبنا الصفحة تلقائيًا إلى "+pg+" مع التلاوة");
+  }
+  return;
+ }
+ if(oldSync74)oldSync74(sn,an);
+};
+window.__SAKINA_V74=()=>({open,toolsOpen,mode,page:curMushafPage,
+ unified:!!document.querySelector("#fsReader.sakina-unified [data-reader17]"),
+ shield:!!document.querySelector("#fsReader .sakina-page-shield")});
+})();
+
 </script>
 <script type="text/plain" data-sakina-chunk="content-fiqh-life.js">const EXP_FIQH_LIFE=[
 ["الطهارة · وجوب إزالة النجاسة عن البدن والثوب للصلاة", "الأصل في الأشياء الطهارة حتى تثبت نجاستها بدليل، والطهارة شرط لصحة الصلاة تزال فيه النجاسة بالماء وما يقوم مقامه عند جمهور الفقهاء. وفي مسألة «وجوب إزالة النجاسة عن البدن والثوب للصلاة» يضبط الحكم بتحقق الصورة الواقعية كما هي، لأن إصدار الحكم قبل تصور المسألة تصورا صحيحا من أسباب الخطأ في الفتوى. وفي هذه المسألة تفاصيل وخلاف معتبر بين المذاهب في بعض صورها، فلا يقدم القول المختلف فيه على أنه يقين، وإنما يرجح بالدليل ويراعى حال السائل. ومن كانت له واقعة خاصة أو التبس عليه الحكم فليعرض تفاصيلها على أهل العلم الموثوقين قبل العمل، فالفتوى الخاصة تتغير بتغير الحال والزمان والمكان.", "المائدة 6؛ حديث «الطهور شطر الإيمان» رواه مسلم"],
@@ -16440,11 +16720,4 @@ window.__SAKINA_V73=()=>({
 ["بر الوالدين · قلب فرح الكبير", "عندما أشرقت الشمس استيقظ فرح مبكرًا وتوجه إلى مسجد الحي القريب وقلبه مليء بالحماس والفرح. تعلّم فرح من أسرته ومعلمه معنى بر الوالدين وطاعتهما، وكان ينتظر فرصة ليطبقه في حياته اليومية. اقترب منه ابن عمه وليد وهمس في أذنه: «أنا واثق أنك ستفعل الصواب كعادتك دائمًا.» تذكّر فرح كلام والديه ومعلمه عن بر الوالدين وطاعتهما، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. أجاب فرح وهو يبتسم: «بسم الله نبدأ، فمن توكل على الله كفاه وأعانه.» بدأ فرح بخطوة صغيرة واثقة، ثم ساعد والديه بحب وقبّل أيديهما وشكرهما على تعبهما وهو يبتسم ويدعو الله أن يتقبل منه. شعر في البداية بقليل من التردد، ثم تذكر أن الله مع الصابرين فاطمأن قلبه تمامًا. شاركه ابن عمه وليد الفرحة والعمل، فصار اليوم أجمل بصحبة صديق وفيّ مخلص. بعد قليل ظهر أثر الخير واضحًا للجميع، ورضي عنه والداه ودعوا له دعاءً جميلًا من القلب، فعمّت الفرحة المكان كله. صفق له الحاضرون بفرح وقالوا: «أحسنت يا فرح، أنت مثال جميل لأطفال حينا.» نام فرح تلك الليلة نومًا هادئًا جميلًا، وهو يحلم بأن يفعل خيرًا جديدًا غدًا. العبرة: بر الوالدين باب واسع إلى الجنة ورضا الله، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
 ["بر الوالدين · تالا والخطوة الشجاعة", "عند غروب الشمس الذهبي كان تالا يلعب قرب شاطئ البحر الهادئ ومعه مصحفه الصغير حين بدأت حكايتنا الجميلة. كان قلب تالا معلقًا بـبر الوالدين وطاعتهما، فإذا به أمام موقف حقيقي يثبت فيه صدق ما تعلمه. ابتسم له ابنة خالته منى وقال: «تذكّر ما تعلمناه معًا، فالخير دائمًا أقرب مما نظن.» تذكّر تالا كلام والديه ومعلمه عن بر الوالدين وطاعتهما، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال تالا وعيناه تلمعان: «سأحاول من كل قلبي، والله يحب من يعمل بإخلاص.» بدأ تالا بخطوة صغيرة واثقة، ثم ساعد والديه بحب وقبّل أيديهما وشكرهما على تعبهما وهو يبتسم ويدعو الله أن يتقبل منه. واجهته صعوبة صغيرة في الطريق، فتنفس بعمق ودعا الله أن يعينه ويوفقه للصواب. ساعده ابنة خالته منى بلطف ومحبة، فصار العمل أجمل وأسهل حين تعاون الأصدقاء معًا. بعد قليل ظهر أثر الخير واضحًا للجميع، ورضي عنه والداه ودعوا له دعاءً جميلًا من القلب، فعمّت الفرحة المكان كله. قال له معلمه بفخر: «بارك الله فيك يا تالا، هكذا يكون المؤمن الصغير الكبير بأخلاقه.» شكر تالا الله على هذا اليوم الجميل، ووعد نفسه أن يكرر هذا الخير كل يوم. العبرة: بر الوالدين باب واسع إلى الجنة ورضا الله، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
 ["بر الوالدين · هدية مريم الجميلة", "في صباح يوم مشمس جميل خرج مريم من بيته متجهًا إلى مزرعة عمه الخضراء وهو يردد أذكار الصباح بهدوء. كان مريم يحب بر الوالدين وطاعتهما حبًا كبيرًا، لكنه واجه في ذلك اليوم موقفًا صغيرًا يحتاج إلى تفكير هادئ وحكمة. سأله زميله في الفصل فادي بفضول: «ماذا ستفعل الآن يا بطل؟» ففكر مريم قليلًا قبل أن يجيب. تذكّر مريم كلام والديه ومعلمه عن بر الوالدين وطاعتهما، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. ردّ مريم بأدب: «شكرًا لك، سأفعل ما يرضي الله ويسعد من حولي.» بدأ مريم بخطوة صغيرة واثقة، ثم ساعد والديه بحب وقبّل أيديهما وشكرهما على تعبهما وهو يبتسم ويدعو الله أن يتقبل منه. كاد أن يتوقف في منتصف الطريق، لكنه تذكر هدفه الجميل فأكمل بثبات وابتسامة. وقف زميله في الفصل فادي بجانبه يشجعه بكلمات طيبة، فازدادت همته وقويت عزيمته كثيرًا. بعد قليل ظهر أثر الخير واضحًا للجميع، ورضي عنه والداه ودعوا له دعاءً جميلًا من القلب، فعمّت الفرحة المكان كله. احتضنته أمه وقالت بحنان: «أنا فخورة بك يا مريم، جعلك الله من الصالحين.» عاد مريم إلى بيته سعيدًا، وحكى لأسرته ما حدث قبل أن ينام وقلبه مطمئن راضٍ. العبرة: بر الوالدين باب واسع إلى الجنة ورضا الله، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["بر الوالدين · فاطمة وصديق العمر", "ذات يوم من أيام الربيع ذهب فاطمة إلى ضفة النهر الجميلة وهو يحمل كرته الصغيرة ويبتسم بسعادة ونشاط. عرف فاطمة منذ صغره قيمة بر الوالدين وطاعتهما، وجاء اليوم الذي سيختبر فيه هذا الدرس الجميل بنفسه. نظر إليه زميلتها في الفصل رنا وقال له بلطف: «ما رأيك أن نفكر معًا بهدوء قبل أن نتصرف؟» تذكّر فاطمة كلام والديه ومعلمه عن بر الوالدين وطاعتهما، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال فاطمة بثقة وهدوء: «سأفعل الصواب بإذن الله، حتى لو احتاج الأمر إلى قليل من الصبر.» بدأ فاطمة بخطوة صغيرة واثقة، ثم ساعد والديه بحب وقبّل أيديهما وشكرهما على تعبهما وهو يبتسم ويدعو الله أن يتقبل منه. لم تكن الخطوة الأولى سهلة، لكنه لم يستسلم ولم يغضب ولم يتراجع عن الخير أبدًا. مدّ زميلتها في الفصل رنا يده إليه بابتسامة، فتعلم فاطمة أن التعاون يصنع المعجزات الصغيرة. بعد قليل ظهر أثر الخير واضحًا للجميع، ورضي عنه والداه ودعوا له دعاءً جميلًا من القلب، فعمّت الفرحة المكان كله. ابتسم الجميع حوله وقالوا: «شكرًا يا فاطمة، لقد علمتنا اليوم درسًا جميلًا لا يُنسى.» في نهاية اليوم جلس فاطمة مع أسرته وحكى لهم الحكاية كلها ففرحوا به كثيرًا. العبرة: بر الوالدين باب واسع إلى الجنة ورضا الله، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["بر الوالدين · مغامرة نور الصغيرة", "في يوم جمعة مبارك استيقظ نور مبكرًا وتوجه إلى مسجد الحي القريب وقلبه مليء بالحماس والفرح. تعلّم نور من أسرته ومعلمه معنى بر الوالدين وطاعتهما، وكان ينتظر فرصة ليطبقه في حياته اليومية. اقترب منه جاره الطيب محمود وهمس في أذنه: «أنا واثق أنك ستفعل الصواب كعادتك دائمًا.» تذكّر نور كلام والديه ومعلمه عن بر الوالدين وطاعتهما، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. أجاب نور وهو يبتسم: «بسم الله نبدأ، فمن توكل على الله كفاه وأعانه.» بدأ نور بخطوة صغيرة واثقة، ثم ساعد والديه بحب وقبّل أيديهما وشكرهما على تعبهما وهو يبتسم ويدعو الله أن يتقبل منه. شعر في البداية بقليل من التردد، ثم تذكر أن الله مع الصابرين فاطمأن قلبه تمامًا. شاركه جاره الطيب محمود الفرحة والعمل، فصار اليوم أجمل بصحبة صديق وفيّ مخلص. بعد قليل ظهر أثر الخير واضحًا للجميع، ورضي عنه والداه ودعوا له دعاءً جميلًا من القلب، فعمّت الفرحة المكان كله. صفق له الحاضرون بفرح وقالوا: «أحسنت يا نور، أنت مثال جميل لأطفال حينا.» نام نور تلك الليلة نومًا هادئًا جميلًا، وهو يحلم بأن يفعل خيرًا جديدًا غدًا. العبرة: بر الوالدين باب واسع إلى الجنة ورضا الله، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["بر الوالدين · ليلى ونور الإيمان", "في عطلة نهاية الأسبوع كان ليلى يلعب قرب شاطئ البحر الهادئ ومعه كتابه المفضل حين بدأت حكايتنا الجميلة. كان قلب ليلى معلقًا بـبر الوالدين وطاعتهما، فإذا به أمام موقف حقيقي يثبت فيه صدق ما تعلمه. ابتسم له جارته الطيبة هالة وقال: «تذكّر ما تعلمناه معًا، فالخير دائمًا أقرب مما نظن.» تذكّر ليلى كلام والديه ومعلمه عن بر الوالدين وطاعتهما، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال ليلى وعيناه تلمعان: «سأحاول من كل قلبي، والله يحب من يعمل بإخلاص.» بدأ ليلى بخطوة صغيرة واثقة، ثم ساعد والديه بحب وقبّل أيديهما وشكرهما على تعبهما وهو يبتسم ويدعو الله أن يتقبل منه. واجهته صعوبة صغيرة في الطريق، فتنفس بعمق ودعا الله أن يعينه ويوفقه للصواب. ساعده جارته الطيبة هالة بلطف ومحبة، فصار العمل أجمل وأسهل حين تعاون الأصدقاء معًا. بعد قليل ظهر أثر الخير واضحًا للجميع، ورضي عنه والداه ودعوا له دعاءً جميلًا من القلب، فعمّت الفرحة المكان كله. قال له معلمه بفخر: «بارك الله فيك يا ليلى، هكذا يكون المؤمن الصغير الكبير بأخلاقه.» شكر ليلى الله على هذا اليوم الجميل، ووعد نفسه أن يكرر هذا الخير كل يوم. العبرة: بر الوالدين باب واسع إلى الجنة ورضا الله، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["بر الوالدين · فرحة هنا الكبيرة", "في أول يوم من الإجازة خرج هنا من بيته متجهًا إلى مزرعة عمه الخضراء وهو يردد أذكار الصباح بهدوء. كان هنا يحب بر الوالدين وطاعتهما حبًا كبيرًا، لكنه واجه في ذلك اليوم موقفًا صغيرًا يحتاج إلى تفكير هادئ وحكمة. سأله صديقه المقرب هشام بفضول: «ماذا ستفعل الآن يا بطل؟» ففكر هنا قليلًا قبل أن يجيب. تذكّر هنا كلام والديه ومعلمه عن بر الوالدين وطاعتهما، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. ردّ هنا بأدب: «شكرًا لك، سأفعل ما يرضي الله ويسعد من حولي.» بدأ هنا بخطوة صغيرة واثقة، ثم ساعد والديه بحب وقبّل أيديهما وشكرهما على تعبهما وهو يبتسم ويدعو الله أن يتقبل منه. كاد أن يتوقف في منتصف الطريق، لكنه تذكر هدفه الجميل فأكمل بثبات وابتسامة. وقف صديقه المقرب هشام بجانبه يشجعه بكلمات طيبة، فازدادت همته وقويت عزيمته كثيرًا. بعد قليل ظهر أثر الخير واضحًا للجميع، ورضي عنه والداه ودعوا له دعاءً جميلًا من القلب، فعمّت الفرحة المكان كله. احتضنته أمه وقالت بحنان: «أنا فخورة بك يا هنا، جعلك الله من الصالحين.» عاد هنا إلى بيته سعيدًا، وحكى لأسرته ما حدث قبل أن ينام وقلبه مطمئن راضٍ. العبرة: بر الوالدين باب واسع إلى الجنة ورضا الله، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["مساعدة الآخرين · آدم ودفتره الملون", "في يوم جمعة مبارك ذهب آدم إلى مسجد الحي القريب وهو يحمل دفتره الملون ويبتسم بسعادة ونشاط. عرف آدم منذ صغره قيمة مساعدة الآخرين وحب الخير، وجاء اليوم الذي سيختبر فيه هذا الدرس الجميل بنفسه. نظر إليه أخوه الصغير علي وقال له بلطف: «ما رأيك أن نفكر معًا بهدوء قبل أن نتصرف؟» تذكّر آدم كلام والديه ومعلمه عن مساعدة الآخرين وحب الخير، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال آدم بثقة وهدوء: «سأفعل الصواب بإذن الله، حتى لو احتاج الأمر إلى قليل من الصبر.» بدأ آدم بخطوة صغيرة واثقة، ثم مدّ يده بالمساعدة فورًا ولم ينتظر أن يُطلب منه وهو يبتسم ويدعو الله أن يتقبل منه. لم تكن الخطوة الأولى سهلة، لكنه لم يستسلم ولم يغضب ولم يتراجع عن الخير أبدًا. مدّ أخوه الصغير علي يده إليه بابتسامة، فتعلم آدم أن التعاون يصنع المعجزات الصغيرة. بعد قليل ظهر أثر الخير واضحًا للجميع، وعاد الفرح إلى قلب من ساعده وانتشر الخير حوله، فعمّت الفرحة المكان كله. ابتسم الجميع حوله وقالوا: «شكرًا يا آدم، لقد علمتنا اليوم درسًا جميلًا لا يُنسى.» في نهاية اليوم جلس آدم مع أسرته وحكى لهم الحكاية كلها ففرحوا به كثيرًا. العبرة: من يساعد الناس يساعده الله ويحبّه الجميع، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["مساعدة الآخرين · يوم جميل في حياة حسن", "في عطلة نهاية الأسبوع استيقظ حسن مبكرًا وتوجه إلى شاطئ البحر الهادئ وقلبه مليء بالحماس والفرح. تعلّم حسن من أسرته ومعلمه معنى مساعدة الآخرين وحب الخير، وكان ينتظر فرصة ليطبقه في حياته اليومية. اقترب منه أخته الكبيرة خديجة وهمس في أذنه: «أنا واثق أنك ستفعل الصواب كعادتك دائمًا.» تذكّر حسن كلام والديه ومعلمه عن مساعدة الآخرين وحب الخير، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. أجاب حسن وهو يبتسم: «بسم الله نبدأ، فمن توكل على الله كفاه وأعانه.» بدأ حسن بخطوة صغيرة واثقة، ثم مدّ يده بالمساعدة فورًا ولم ينتظر أن يُطلب منه وهو يبتسم ويدعو الله أن يتقبل منه. شعر في البداية بقليل من التردد، ثم تذكر أن الله مع الصابرين فاطمأن قلبه تمامًا. شاركه أخته الكبيرة خديجة الفرحة والعمل، فصار اليوم أجمل بصحبة صديق وفيّ مخلص. بعد قليل ظهر أثر الخير واضحًا للجميع، وعاد الفرح إلى قلب من ساعده وانتشر الخير حوله، فعمّت الفرحة المكان كله. صفق له الحاضرون بفرح وقالوا: «أحسنت يا حسن، أنت مثال جميل لأطفال حينا.» نام حسن تلك الليلة نومًا هادئًا جميلًا، وهو يحلم بأن يفعل خيرًا جديدًا غدًا. العبرة: من يساعد الناس يساعده الله ويحبّه الجميع، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["مساعدة الآخرين · زياد والدرس الذي لا يُنسى", "في أول يوم من الإجازة كان زياد يلعب قرب مزرعة عمه الخضراء ومعه حقيبته الزرقاء حين بدأت حكايتنا الجميلة. كان قلب زياد معلقًا بـمساعدة الآخرين وحب الخير، فإذا به أمام موقف حقيقي يثبت فيه صدق ما تعلمه. ابتسم له ابن عمه وليد وقال: «تذكّر ما تعلمناه معًا، فالخير دائمًا أقرب مما نظن.» تذكّر زياد كلام والديه ومعلمه عن مساعدة الآخرين وحب الخير، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال زياد وعيناه تلمعان: «سأحاول من كل قلبي، والله يحب من يعمل بإخلاص.» بدأ زياد بخطوة صغيرة واثقة، ثم مدّ يده بالمساعدة فورًا ولم ينتظر أن يُطلب منه وهو يبتسم ويدعو الله أن يتقبل منه. واجهته صعوبة صغيرة في الطريق، فتنفس بعمق ودعا الله أن يعينه ويوفقه للصواب. ساعده ابن عمه وليد بلطف ومحبة، فصار العمل أجمل وأسهل حين تعاون الأصدقاء معًا. بعد قليل ظهر أثر الخير واضحًا للجميع، وعاد الفرح إلى قلب من ساعده وانتشر الخير حوله، فعمّت الفرحة المكان كله. قال له معلمه بفخر: «بارك الله فيك يا زياد، هكذا يكون المؤمن الصغير الكبير بأخلاقه.» شكر زياد الله على هذا اليوم الجميل، ووعد نفسه أن يكرر هذا الخير كل يوم. العبرة: من يساعد الناس يساعده الله ويحبّه الجميع، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["مساعدة ال
+["بر الوالدين · فاطمة وصديق العمر", "ذات يوم من أيام الربيع ذهب فاطمة إلى ضفة النهر الجميلة وهو يحمل كرته الصغيرة ويبتسم بسعادة ونشاط. عرف فاطمة منذ صغره قيمة بر الوالدين وطاعتهما، وجاء اليوم الذي سيختبر فيه هذا الدرس الجميل بنفسه. نظر إليه زميلتها في الفصل رنا وقال له بلطف: «ما رأيك أن نفكر معًا بهدوء قبل أن نتصرف؟» تذكّر فاطمة كلام والديه ومعلمه عن بر الوالدين وطاعتهما، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال فاطمة بثقة وهدوء: «سأفعل الصواب بإذن الله، حتى لو احتاج الأمر إلى قليل من الصبر.» بدأ فاطمة بخطوة صغيرة واثقة، ثم ساعد والديه بحب وقبّل أيديهما وشكرهما على تعبهما وهو يبتسم ويدعو الله أن يتقبل منه. لم تكن الخطوة الأولى سهلة، لكنه لم يستسلم ولم يغضب ولم يتراجع عن الخير أبدًا. مدّ زميلتها في الفصل رنا يده إليه بابتسامة، فتعلم فاطمة أن التعاون يصنع المعجزات الصغيرة. بعد قليل ظهر أثر الخير واضحًا للجميع، ورضي عنه والدا
