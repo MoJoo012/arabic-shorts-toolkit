@@ -352,7 +352,7 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
  <div class="setrow"><div class="ic">👤</div><div class="sp"><b>اسمك في التطبيق</b><span>يظهر في الترحيب فقط</span></div>
  <input class="inp" id="userName" style="width:130px" placeholder="اسمك" onchange="saveSet();renderAll()"></div></div>
  <button class="btn" style="width:100%;padding:15px;font-size:16px" onclick="syncAll()">☁️ بدء النسخ الاحتياطي الآن</button>
- <div class="muted" style="text-align:center;margin-top:12px"><b>نسختك: سحابتي 4.1</b> <span id="updBox"></span> · سحابتي 4.1 · بلا حد مساحة أو عدد أو حجم من التطبيق · الحد الوحيد سياسة Telegram وسرعة إنترنتك</div>
+ <div class="muted" style="text-align:center;margin-top:12px"><b>نسختك: سحابتي 4.2</b> <span id="updBox"></span> · سحابتي 4.2 · بلا حد مساحة أو عدد أو حجم من التطبيق · الحد الوحيد سياسة Telegram وسرعة إنترنتك</div>
 </div></section>
 </div>
 
@@ -819,7 +819,12 @@ $("fileInp").onchange=async e=>{const files=[...e.target.files];if(!files.length
   toast("فُهرس "+files.length+" ملف داخل التطبيق في قائمة الانتظار — دون رفع ودون تنزيل ودون حفظ أصل");renderAll();openSendQueue(syncKind);return}
  for(const f of files){await importFile(f,kind==="pc"?"Recovery PC":"Recovery Phone",kind==="pc"?"pc":undefined)}
  toast("أُضيف "+files.length+" ملف ونُظم تلقائيًا في قسمه ومصدره");renderAll()};
-let folderMode='phone';function pickFolder(mode){folderMode=mode||'phone';$("folderInp").value="";$("folderInp").click()}
+let folderMode='phone';function pickFolder(mode){folderMode=mode||'phone';
+ /* داخل APK منتقي مجلد الويب (webkitdirectory) لا يعمل في WebView أندرويد:
+    نستخدم منتقي مجلد أندرويد الأصلي بصلاحية دائمة بدل ضغطة صامتة */
+ if(window.SahabatiNative&&SahabatiNative.pickFolder&&(folderMode==="sync-phone"||folderMode==="sync-pc"))
+  return chooseWatchFolder(folderMode==="sync-pc"?"pc":"phone");
+ $("folderInp").value="";$("folderInp").click()}
 $("folderInp").onchange=async e=>{const files=[...e.target.files];if(!files.length)return;
  const root=(files[0].webkitRelativePath||files[0].name).split("/")[0];
  const folders=JSON.parse(localStorage.getItem("sahabati-folders")||"[]");
@@ -1636,8 +1641,79 @@ const watchMeta=()=>JSON.parse(localStorage.getItem("sahabati-watch-meta")||"[]"
 const saveWatchMeta=m=>localStorage.setItem("sahabati-watch-meta",JSON.stringify(m));
 const localFileMem=new Map(); /* ملفات مختارة يدويًا: في الذاكرة لهذه الجلسة فقط، لا تُحفظ على القرص */
 let watchBusy=false;
+/* 4.2: منتقي المجلد يعمل فعلًا في كل مكان:
+   APK أندرويد: منتقي مجلد النظام الأصلي (ACTION_OPEN_DOCUMENT_TREE)
+   بصلاحية دائمة — WebView لا يدعم showDirectoryPicker ولا webkitdirectory
+   فكانت الضغطة صامتة. الويب: showDirectoryPicker إن وجد، وإلا بديل واضح
+   ظاهر (مجلد كامل/ملفات) لا ضغطة بلا نتيجة أبدًا. */
+function watchFallback(kind,why){
+ modal(`<h3>📁 اختيار مجلد ${kind==="pc"?"الكمبيوتر":"الهاتف"} يُفهرس دائمًا</h3>
+ <div class="muted">${esc(why||"هذا المتصفح/النظام لا يتيح صلاحية مجلد دائمة هنا.")}<br>
+ البديل الواضح: اختر المجلد كاملًا أو ملفاته الآن فيُفهرس داخل التطبيق فورًا في قائمة الانتظار
+ دون رفع ودون تنزيل ودون حفظ أصل، وأعد اختياره عند إضافة جديد حتى يتيح نظامك الصلاحية الدائمة.
+ داخل تطبيق سحابتي على أندرويد يعمل منتقي مجلد النظام بصلاحية دائمة مباشرة.</div>
+ <div class="row" style="margin-top:14px;flex-wrap:wrap">
+ <button class="btn sm" onclick="pickFolder('sync-${kind}')">📁 اختيار مجلد كامل الآن</button>
+ <button class="btn sm gold" onclick="pickFiles('sync-${kind}')">＋ اختيار ملفات</button>
+ <button class="btn sm ghost" onclick="closeModal()">إلغاء</button></div>`)}
+async function nativeReadFile(uri,name,mime,size){
+ const parts=[];const step=1024*1024;
+ for(let off=0;off<Math.max(size,1);off+=step){
+  const b64=SahabatiNative.readChunk(uri,off,Math.min(step,size-off));
+  if(!b64)break;parts.push(b64d(b64));
+  if(size-off<=step)break}
+ if(!parts.length&&size)throw new Error("تعذر قراءة «"+name+"» من مكانه الأصلي — أعد اختيار مجلده");
+ return new File(parts,name,{type:mime||"application/octet-stream",lastModified:Date.now()})}
+let nativeThumbBudget=60;
+async function indexNativeFile(meta,kind,album,folderId){
+ const path=meta.path||meta.name;
+ const watchKey=kind+"|"+path+"|"+meta.size+"|"+(meta.modified||0);
+ const items=await allItems();
+ const exact=items.find(i=>i.watchKey===watchKey);
+ if(exact&&exact.synced)return"known";
+ if(exact&&exact.queued){exact.nativeUri=meta.uri;await putItem(exact);return"known"}
+ let thumb=null;
+ const cat=catOf(meta.name,meta.mime||"");
+ if(cat==="image"&&meta.size<=15*1024*1024&&nativeThumbBudget>0){nativeThumbBudget--;
+  try{thumb=await thumbOf(await nativeReadFile(meta.uri,meta.name,meta.mime,meta.size))}catch(e){}}
+ const prev=items.find(i=>i.localOnly&&sourceKind(i)===kind&&i.watchPath===path);
+ if(prev){prev.name=meta.name;prev.size=meta.size;prev.date=meta.modified||Date.now();
+  prev.cat=cat;prev.mime=meta.mime||"";prev.watchKey=watchKey;prev.nativeUri=meta.uri;
+  prev.folderId=folderId||prev.folderId||null;prev.album=album||prev.album;
+  prev.queued=true;prev.synced=false;prev.chunks=[];if(thumb){prev.thumb=thumb;prev.thumbV2=true}
+  await putItem(prev);return"updated"}
+ const id="f"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+ const item={id,name:meta.name,type:meta.mime||"",size:meta.size,date:meta.modified||Date.now(),
+  added:Date.now(),cat,album:album||"",fav:false,thumb,chunks:[],synced:false,queued:true,
+  localOnly:true,watchPath:path,folderId:folderId||null,nativeUri:meta.uri,
+  source:kind==="pc"?"pc":"device",mime:meta.mime||"",watchKey,syncApproved:false};
+ item.thumbV2=!!thumb;await putItem(item);return"indexed"}
+window.__nativeFolder=async(kind,treeUri,json,err)=>{
+ if(err==="cancelled"){toast("أُلغي اختيار المجلد — لم يُضف شيء");return}
+ if(err||!treeUri){watchFallback(kind,err||"تعذر فتح منتقي مجلدات أندرويد.");return}
+ let files=[];try{files=JSON.parse(json||"[]")}catch(e){}
+ const name=decodeURIComponent(treeUri.split("/").pop()||"مجلد").split(":").pop()||"مجلد";
+ const meta=watchMeta();
+ let rec=meta.find(m=>m.native&&m.treeUri===treeUri&&m.kind===kind);
+ if(!rec){rec={id:"w"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+   kind,name,treeUri,native:true,at:Date.now(),lastScan:0,lastNew:0};meta.push(rec)}
+ saveWatchMeta(meta);
+ const all=sectionSyncState();all[kind]={mode:"on"};
+ localStorage.setItem("sahabati-section-sync",JSON.stringify(all));renderSectionSync();
+ toast("📁 يُفهرس مجلد «"+name+"» ("+files.length+" ملف) داخل التطبيق — دون رفع ودون حفظ أصل…");
+ nativeThumbBudget=60;let n=0;
+ for(const f of files){const r=await indexNativeFile(f,kind,name,rec.id).catch(()=>"known");
+  if(r==="indexed"||r==="updated")n++}
+ rec.lastScan=Date.now();rec.lastNew=n;saveWatchMeta(watchMeta().map(x=>x.id===rec.id?rec:x));
+ renderAll();renderSectionSync();
+ toast("✓ فُهرس مجلد «"+name+"»: "+files.length+" ملفًا ("+n+" جديدًا) في قائمة الانتظار بصلاحية دائمة — إضافاته وتحديثاته تُفهرس تلقائيًا، دون رفع ودون حفظ أصل");
+ openSendQueue(kind)};
 async function chooseWatchFolder(kind){
- if(!window.showDirectoryPicker){toast("هذا المتصفح/النظام لا يتيح صلاحية مجلد دائمة — اختر المجلد من شاشة المزامنة فيُفهرس داخل التطبيق، وأعد اختياره عند إضافة جديد حتى يتيح نظامك الصلاحية الدائمة");return openSendQueue(kind)}
+ if(window.SahabatiNative&&SahabatiNative.pickFolder){
+  toast("📁 يفتح منتقي مجلدات أندرويد — اختر المجلد واضغط «استخدام هذا المجلد» واسمح بالوصول");
+  try{SahabatiNative.pickFolder(kind)}catch(e){watchFallback(kind,"تعذر فتح منتقي مجلدات أندرويد: "+e.message)}
+  return}
+ if(!window.showDirectoryPicker)return watchFallback(kind);
  try{const handle=await window.showDirectoryPicker({mode:"read"});
   if(handle.requestPermission)await handle.requestPermission({mode:"read"});
   const id="w"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -1647,7 +1723,9 @@ async function chooseWatchFolder(kind){
   const all=sectionSyncState();all[kind]={mode:"on"};
   localStorage.setItem("sahabati-section-sync",JSON.stringify(all));renderSectionSync();
   toast("✓ صلاحية دائمة لمجلد «"+handle.name+"» — ما بداخله يُفهرس داخل التطبيق تلقائيًا دون رفع ودون حفظ أصل، وأنت تختار لاحقًا ما يُحوَّل إلى Telegram");
-  await scanWatchFolders(kind)}catch(e){if(e&&e.name!=="AbortError")toast("تعذر اختيار المجلد: "+e.message)}}
+  await scanWatchFolders(kind)}catch(e){
+  if(e&&e.name==="AbortError")toast("أُلغي اختيار المجلد — لم يُضف شيء");
+  else watchFallback(kind,"تعذر اختيار المجلد بصلاحية دائمة: "+(e&&e.message||e))}}
 async function walkWatchDir(handle,prefix,out){
  for await(const entry of handle.values()){
   const path=prefix?prefix+"/"+entry.name:entry.name;
@@ -1681,6 +1759,12 @@ async function scanWatchFolders(kindOnly){
  if(!meta.length)return;watchBusy=true;let totalNew=0;
  try{for(const m of meta){
   if(!sectionSyncOn(m.kind))continue;
+  if(m.native&&m.treeUri&&window.SahabatiNative&&SahabatiNative.listFolder){
+   let files=[];try{files=JSON.parse(SahabatiNative.listFolder(m.treeUri)||"[]")}catch(e){}
+   nativeThumbBudget=60;let nn=0;
+   for(const f of files){const r=await indexNativeFile(f,m.kind,m.name,m.id).catch(()=>"known");
+    if(r==="indexed"||r==="updated")nn++}
+   m.lastScan=Date.now();m.lastNew=nn;totalNew+=nn;continue}
   const handle=await kvGet("watch-handle-"+m.id).catch(()=>null);
   if(!handle)continue;
   try{if(handle.queryPermission&&await handle.queryPermission({mode:"read"})!=="granted"){
@@ -1702,6 +1786,9 @@ window.addEventListener("online",()=>scanWatchFolders().catch(()=>{}));
 /* استرجاع ملف قائمة الانتظار من مكانه الأصلي دون نسخة محفوظة */
 async function resolveQueuedFile(it){
  if(localFileMem.has(it.id))return localFileMem.get(it.id);
+ if(it.nativeUri&&window.SahabatiNative&&SahabatiNative.readChunk){
+  try{const f=await nativeReadFile(it.nativeUri,it.name,it.mime||it.type,it.size);
+   localFileMem.set(it.id,f);return f}catch(e){}}
  if(it.folderId&&it.watchPath){
   const handle=await kvGet("watch-handle-"+it.folderId).catch(()=>null);
   if(handle){try{
@@ -1986,7 +2073,7 @@ async function mtStartQr(){
   await encLocal("sahabati-mt-creds",{apiId,apiHash});
   const saved=await decLocal("sahabati-mt-session");
   mtClient=new TelegramClient(new StringSession(saved&&saved.session?saved.session:""),apiId,apiHash,{connectionRetries:5,
-   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.1",langCode:"ar"});
+   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.2",langCode:"ar"});
   await mtClient.connect();await saveMtSession();
   if(await mtTimeout(mtClient.isUserAuthorized(),12000,"فحص الجلسة السابقة").catch(()=>false)){
    mtDiagSet({stage:"الجلسة السابقة مؤكدة",authorized:true,hasCreds:true,hasSession:true});
@@ -2191,7 +2278,7 @@ async function mtRestore(force){
     if(mtClient){try{await mtTimeout(mtClient.disconnect(),3000,"إغلاق الاتصال القديم")}catch(e){}}
     const {TelegramClient,StringSession}=await loadMtproto();
     mtClient=new TelegramClient(new StringSession(sess.session),creds.apiId,creds.apiHash,
-     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.1",langCode:"ar"});
+     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.2",langCode:"ar"});
     mtLoginDone=false}
    try{
     await mtTimeout(mtClient.connect(),15000,"الاتصال بـ Telegram");
@@ -2865,6 +2952,6 @@ setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(()=>mtRestore(
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))
  navigator.serviceWorker.register("/sw.js").catch(()=>{});
 </script><script>fetch("https://sahabati.mdeko.workers.dev/api/health").then(r=>r.json()).then(j=>{
- if(j.version&&j.version!=="4.1"){const e=document.getElementById("updBox");
+ if(j.version&&j.version!=="4.2"){const e=document.getElementById("updBox");
   if(e)e.innerHTML='· <a href="https://sahabati.mdeko.workers.dev/download/sahabati.apk" style="color:#0f5fc4;font-weight:700">تحديث '+j.version+' متاح — ثبّته فوق الحالي دون حذف بياناتك</a>'}}).catch(()=>{})</script>
 </body></html>
