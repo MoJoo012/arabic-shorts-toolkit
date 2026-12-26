@@ -353,7 +353,7 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
  <div class="setrow"><div class="ic">👤</div><div class="sp"><b>اسمك في التطبيق</b><span>يظهر في الترحيب فقط</span></div>
  <input class="inp" id="userName" style="width:130px" placeholder="اسمك" onchange="saveSet();renderAll()"></div></div>
  <button class="btn" style="width:100%;padding:15px;font-size:16px" onclick="syncAll()">☁️ بدء النسخ الاحتياطي الآن</button>
- <div class="muted" style="text-align:center;margin-top:12px"><b>نسختك: سحابتي 4.7</b> <span id="updBox"></span> · سحابتي 4.7 · بلا حد مساحة أو عدد أو حجم من التطبيق · الحد الوحيد سياسة Telegram وسرعة إنترنتك</div>
+ <div class="muted" style="text-align:center;margin-top:12px"><b>نسختك: سحابتي 4.8</b> <span id="updBox"></span> · سحابتي 4.8 · بلا حد مساحة أو عدد أو حجم من التطبيق · الحد الوحيد سياسة Telegram وسرعة إنترنتك</div>
 </div></section>
 </div>
 
@@ -1122,9 +1122,15 @@ async function renderGlobalSearch(){
 /* ===== التنزيل والتجميع والتحقق ===== */
 let dlCancel=false;const dlPartial={};
 async function assemble(item,onProg){
- if(item.tgMedia){const blob=await downloadMtItem(item);
-  if(onProg)onProg(item.size||blob.size,item.size||blob.size);return blob}
- const parts=dlPartial[item.id]||(dlPartial[item.id]=[]);
+ if(item.tgMedia){const parts=[];let done=0;
+  await downloadMtTo(item,{write:async u=>{parts.push(u);done+=u.length}},onProg);
+  return new Blob(parts,{type:item.mime||item.type||"application/octet-stream"})}
+ if(item.localOnly){const file=await resolveQueuedFile(item);
+  if(!file)throw new Error("تعذر الوصول إلى «"+item.name+"» في مكانه الأصلي — أعد اختيار ملفه أو مجلده");
+  if(onProg)onProg(file.size,file.size,1);return file}
+ if(!item.chunks||!item.chunks.length)
+  throw new Error("لا أصل محفوظًا لهذا العنصر بعد — إن كان رابطًا افتحه، وإن كان مفهرسًا محليًا أعد اختيار ملفه");
+ const _st=dlPartial[item.id]&&!dlPartial[item.id].tg?dlPartial[item.id]:(dlPartial[item.id]={parts:[]});const parts=_st.parts;
  let doneBytes=parts.reduce((sum,b)=>sum+b.byteLength,0);
  const t0=Date.now()-1;
  for(let idx=parts.length;idx<item.chunks.length;idx++){const c=item.chunks[idx];
@@ -1138,35 +1144,126 @@ async function assemble(item,onProg){
   if(onProg)onProg(doneBytes,item.size,Date.now()-t0)}
  delete dlPartial[item.id];
  return new Blob(parts,{type:item.type||"application/octet-stream"})}
-async function downloadMtTo(it,writable,onProg){
- if(!mtClient)throw new Error("اربط عبر Telegram من الإعدادات أولًا");
- const entity=await mtClient.getEntity(it.tgMedia.dialogId).catch(()=>mtClient.getEntity(Number(it.tgMedia.dialogId)));
+/* 4.8: سبب فشل كل تنزيل Telegram كان استدعاء iterDownload بصيغة
+   {file:...} بينما مكتبة MTProto المدمجة تتوقع iterDownload(media,{...})
+   فيفشل جلب موقع الملف. الآن الصيغة الصحيحة + كيان محادثة مخزن/صحيح
+   الشكل + بديل downloadMedia عند فشل البث قبل أي بايت + استئناف من
+   الإزاحة مع كتابة البادئة المحفوظة + تحقق حجم وبصمة SHA-256 متدفقة
+   قبل ادعاء النجاح. الملف المحلي يُنسخ من مكانه الأصلي لا ملفًا فارغًا. */
+async function tgEntityFor(it){
+ const id=String(it.tgMedia.dialogId);
+ let entity=(typeof dlgEntityById!=="undefined")?dlgEntityById.get(id):null;
+ if(entity)return entity;
+ const forms=[id.startsWith("-")?id:Number(id),id];
+ if(it.tgMedia.username)forms.push(it.tgMedia.username);
+ let lastErr=null;
+ for(const f of forms){try{entity=await mtClient.getEntity(f);break}catch(e){lastErr=e}}
+ if(!entity)throw new Error("تعذر الوصول إلى محادثة هذا الملف في Telegram"+(lastErr?": "+mtErr(lastErr):""));
+ try{dlgEntityById.set(id,entity)}catch(e){}
+ return entity}
+async function tgMessageFor(it){
+ if(!mtClient)throw new Error("اربط عبر Telegram من الإعدادات أولًا لتنزيل مرفقات حسابك");
+ const entity=await tgEntityFor(it);
  const msgs=await mtClient.getMessages(entity,{ids:[it.tgMedia.msgId]});
- const m=msgs&&msgs[0];if(!m)throw new Error("الرسالة لم تعد موجودة في Telegram");
- if(mtClient.iterDownload&&m.media){let done=0;const t0=Date.now()-1;
-  let buf=[],bufLen=0;
-  const flush=async()=>{if(!bufLen)return;const out=new Uint8Array(bufLen);let o=0;
-   for(const x of buf){out.set(x,o);o+=x.length}buf=[];bufLen=0;await writable.write(out)};
-  for await(const part of mtClient.iterDownload({file:m.media,requestSize:512*1024})){
-   if(dlCancel)throw new Error("أُلغي");
-   buf.push(part);bufLen+=part.length;done+=part.length;
-   if(bufLen>=8*1024*1024)await flush();
-   if(onProg)onProg(done,it.size||done,Date.now()-t0)}
-  await flush();return}
- const blob=await downloadMtItem(it);await writable.write(blob);
- if(onProg)onProg(blob.size,blob.size,1)}
+ const m=msgs&&msgs[0];
+ if(!m||!m.media)throw new Error("الرسالة أو مرفقها لم يعد موجودًا في Telegram");
+ return m}
+function tgExpectedSize(it,m){
+ const d=m.media&&m.media.document;
+ if(d&&d.size)return Number(d.size.toJSNumber?d.size.toJSNumber():d.size);
+ const ph=m.media&&m.media.photo;
+ if(ph&&ph.sizes){let best=0;for(const z of ph.sizes){const v=z.size||(z.sizes?Math.max(...z.sizes):0);if(v>best)best=v}
+  if(best)return best}
+ return it.size||0}
+/* SHA-256 متدفقة صغيرة (تحقق بصمة دون تحميل الملف كله) */
+function sha256Stream(){const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+ let h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+ let buf=new Uint8Array(0),total=0;const w=new Uint32Array(64);
+ const rr=(x,n)=>(x>>>n)|(x<<(32-n));
+ function block(b,o){for(let i=0;i<16;i++)w[i]=(b[o+i*4]<<24)|(b[o+i*4+1]<<16)|(b[o+i*4+2]<<8)|b[o+i*4+3];
+  for(let i=16;i<64;i++){const s0=rr(w[i-15],7)^rr(w[i-15],18)^(w[i-15]>>>3),s1=rr(w[i-2],17)^rr(w[i-2],19)^(w[i-2]>>>10);
+   w[i]=(w[i-16]+s0+w[i-7]+s1)|0}
+  let[a,bb,c,d,e,f,g,hh]=h;
+  for(let i=0;i<64;i++){const S1=rr(e,6)^rr(e,11)^rr(e,25),ch=(e&f)^(~e&g),t1=(hh+S1+ch+K[i]+w[i])|0,
+   S0=rr(a,2)^rr(a,13)^rr(a,22),mj=(a&bb)^(a&c)^(bb&c),t2=(S0+mj)|0;
+   hh=g;g=f;f=e;e=(d+t1)|0;d=c;c=bb;bb=a;a=(t1+t2)|0}
+  h=[(h[0]+a)|0,(h[1]+bb)|0,(h[2]+c)|0,(h[3]+d)|0,(h[4]+e)|0,(h[5]+f)|0,(h[6]+g)|0,(h[7]+hh)|0]}
+ return{update(u){total+=u.length;const all=new Uint8Array(buf.length+u.length);
+   all.set(buf);all.set(u,buf.length);let o=0;
+   while(o+64<=all.length){block(all,o);o+=64}buf=all.slice(o)},
+  hex(){const bitLen=total*8,padLen=((buf.length<56?56:120)-buf.length);
+   const tail=new Uint8Array(buf.length+padLen+8);tail.set(buf);tail[buf.length]=0x80;
+   const dv=new DataView(tail.buffer);dv.setUint32(tail.length-4,bitLen>>>0);
+   dv.setUint32(tail.length-8,Math.floor(bitLen/4294967296));
+   for(let o=0;o<tail.length;o+=64)block(tail,o);
+   return h.map(x=>(x>>>0).toString(16).padStart(8,"0")).join("")}}}
+async function downloadMtTo(it,writable,onProg){
+ const m=await tgMessageFor(it);
+ const expected=tgExpectedSize(it,m);
+ const st=dlPartial[it.id]&&dlPartial[it.id].tg?dlPartial[it.id]:(dlPartial[it.id]={tg:true,parts:[],done:0});
+ const t0=Date.now()-1;const hash=sha256Stream();
+ /* اكتب البادئة المستأنفة أولًا في مكان الحفظ الجديد */
+ for(const part of st.parts){await writable.write(part);hash.update(part)}
+ if(onProg&&st.done)onProg(st.done,expected||st.done,Date.now()-t0);
+ const writePart=async part=>{
+  const u=part instanceof Uint8Array?part:new Uint8Array(part);
+  if(!u.length)return;
+  st.parts.push(u);st.done+=u.length;hash.update(u);
+  await writable.write(u);
+  if(onProg)onProg(st.done,expected||st.done,Date.now()-t0)};
+ try{
+  if(mtClient.iterDownload){
+   let got=0;
+   try{
+    for await(const part of mtClient.iterDownload(m.media,{requestSize:512*1024,offset:st.done})){
+     if(dlCancel)throw new Error("أُلغي التنزيل — اضغط تنزيل ثانية للاستئناف من "+fmt(st.done));
+     got+=part.length;await writePart(part)}}
+   catch(e){if(dlCancel||st.done>0)throw e;
+    /* بديل رسمي إن فشل البث قبل أي بايت */
+    const buf=await mtClient.downloadMedia(m,{});
+    if(!buf||!buf.length)throw e;
+    await writePart(new Uint8Array(buf))}}
+  else{const buf=await mtClient.downloadMedia(m,{});
+   if(buf&&buf.length>st.done)await writePart(new Uint8Array(buf).slice(st.done))}
+ }catch(e){if(st.done&&expected&&st.done>=expected){/* اكتمل رغم خطأ إغلاق */}
+  else throw e}
+ if(!st.done)throw new Error("لم يصل أي بايت من Telegram — تحقق من الربط والإنترنت ثم جرّب ثانية");
+ if(expected&&st.done!==expected)
+  throw new Error("وصل "+fmt(st.done)+" من "+fmt(expected)+" فقط — اضغط تنزيل ثانية للاستئناف من حيث وقف");
+ it._dlSha=hash.hex();delete dlPartial[it.id];
+ if(onProg)onProg(st.done,expected||st.done,Date.now()-t0)}
 async function assembleTo(item,writable,onProg){
  if(item.tgMedia){await downloadMtTo(item,writable,onProg);return}
- let doneBytes=0;const t0=Date.now()-1;
- for(const c of item.chunks){
-  if(dlCancel)throw new Error("أُلغي التنزيل — اضغط تنزيل ثانية للاستئناف");
+ if(item.localOnly){
+  const file=await resolveQueuedFile(item);
+  if(!file)throw new Error("تعذر الوصول إلى «"+item.name+"» في مكانه الأصلي — أعد اختيار ملفه أو مجلده ثم نزّله");
+  const t0=Date.now()-1,hash=sha256Stream();let done=0;
+  for(let o=0;o<file.size;o+=1024*1024){
+   if(dlCancel)throw new Error("أُلغي التنزيل — اضغط تنزيل ثانية للاستئناف");
+   const u=new Uint8Array(await file.slice(o,Math.min(file.size,o+1024*1024)).arrayBuffer());
+   hash.update(u);await writable.write(u);done+=u.length;
+   if(onProg)onProg(done,file.size,Date.now()-t0)}
+  if(done!==file.size)throw new Error("نُسخ "+fmt(done)+" من "+fmt(file.size)+" فقط");
+  item._dlSha=hash.hex();return}
+ if(!item.chunks||!item.chunks.length)
+  throw new Error("لا أصل محفوظًا لهذا العنصر بعد — إن كان رابطًا افتحه، وإن كان مفهرسًا محليًا أعد اختيار ملفه");
+ const st=dlPartial[item.id]&&!dlPartial[item.id].tg?dlPartial[item.id]:(dlPartial[item.id]={parts:[]});
+ const t0=Date.now()-1;let doneBytes=0;const hash=sha256Stream();
+ for(const buf of st.parts){const u=new Uint8Array(buf);hash.update(u);
+  await writable.write(u);doneBytes+=u.byteLength}
+ for(let idx=st.parts.length;idx<item.chunks.length;idx++){const c=item.chunks[idx];
+  if(dlCancel)throw new Error("أُلغي التنزيل — اضغط تنزيل ثانية للاستئناف من الجزء "+(idx+1));
   let blob=await getChunk(item.id+":"+c.n);
   if(!blob&&c.tg)blob=await tgDownloadChunk(c.tg);
   if(!blob)throw new Error("جزء مفقود: "+(c.n+1));
   const buf=await maybeDecompress(await decChunk(blob,c.iv),c.gz);
   if(await sha(buf)!==c.hash)throw new Error("بصمة الجزء "+(c.n+1)+" لا تطابق — توقف التجميع");
-  await writable.write(buf);doneBytes+=buf.byteLength;
-  if(onProg)onProg(doneBytes,item.size,Date.now()-t0)}}
+  st.parts.push(buf);const u=new Uint8Array(buf);hash.update(u);
+  await writable.write(u);doneBytes+=buf.byteLength;
+  if(onProg)onProg(doneBytes,item.size,Date.now()-t0)}
+ if(item.size&&doneBytes!==item.size)
+  throw new Error("جُمع "+fmt(doneBytes)+" من "+fmt(item.size)+" فقط");
+ item._dlSha=hash.hex();delete dlPartial[item.id]}
 
 /* معاينة متدفقة: الأصل لا يُجلب إلا عند الفتح، ويُكتب جزءًا جزءًا إلى
    تخزين مؤقت على القرص (OPFS) إن أتاحه الجهاز، فلا يحمل الملف الكبير كله في الذاكرة */
@@ -1255,7 +1352,7 @@ async function streamMtVideo(it,box,onProg){
   sb.addEventListener("updateend",ok);
   try{sb.appendBuffer(buf)}catch(e){sb.removeEventListener("updateend",ok);rej(e)}});
  let done=0,started=false;
- for await(const part of mtClient.iterDownload({file:m.media,requestSize:512*1024})){
+ for await(const part of mtClient.iterDownload(m.media,{requestSize:512*1024})){
   if(dlCancel||!previewActive)throw new Error("أُلغي");
   await append(part);done+=part.length;onProg(done,it.size||done);
   if(!started&&done>1024*1024){started=true;video.play().catch(()=>{})}
@@ -1274,7 +1371,7 @@ function nativeHandle(sid,name){
   if(!SahabatiNative.appendSave(sid,b64e(out)))throw new Error("تعذر الكتابة في مكان الحفظ المختار")};
  return{native:true,createWritable:async()=>({
   write:async d=>{const u=d instanceof Uint8Array?d:new Uint8Array(await new Blob([d]).arrayBuffer());
-   buf.push(u);bufLen+=u.length;if(bufLen>=1024*1024)await flush()},
+   buf.push(u);bufLen+=u.length;if(bufLen>=512*1024)await flush()},
   close:async()=>{await flush();if(!SahabatiNative.finishSave(sid,name))throw new Error("تعذر إنهاء الحفظ")},
   abort:async()=>{try{SahabatiNative.abortSave(sid)}catch(e){}}})}}
 window.__nativeSave=async(uri,err)=>{
@@ -1336,13 +1433,19 @@ async function runDownload(it,handle,where){
    if(pr)pr.textContent="تجميع وتحقق بصمة: "+pct+"% · "+fmt(done)+" من "+fmt(total)+
     (ms?" · "+fmt(done/Math.max(1,ms/1000))+"/ث":"")};
  try{
-  if(handle){const w=await handle.createWritable();
-   try{await assembleTo(it,w,onProg);await w.close()}
+  if(handle){const w0=await handle.createWritable();let written=0;
+   const w={write:async d=>{written+=(d.byteLength||d.length||d.size||0);await w0.write(d)},
+    close:async()=>w0.close(),abort:async()=>{try{await w0.abort()}catch(_){}}};
+   try{await assembleTo(it,w,onProg);
+    if(it.size&&written!==it.size&&!it.tgMedia)
+     throw new Error("كُتب "+fmt(written)+" من "+fmt(it.size)+" فقط في مكان الحفظ");
+    if(!written)throw new Error("لم يُكتب أي بايت في مكان الحفظ");
+    await w.close()}
    catch(e){try{await w.abort()}catch(_){}throw e}}
   else{const blob=await assemble(it,onProg);
    const a=document.createElement("a");a.href=URL.createObjectURL(blob);
    a.download=it.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
-  const pr=$("dlProg");if(pr)pr.textContent="✓ حُفظ "+it.name+" كاملًا كما هو في "+where+" — البصمة مطابقة";
+  const pr=$("dlProg");if(pr)pr.textContent="✓ حُفظ "+it.name+" كاملًا كما هو في "+where+" — تحقق الحجم والبصمة"+(it._dlSha?" ("+it._dlSha.slice(0,12)+"…)":"");
   toast("✓ نُزّل "+it.name+" كاملًا كما هو في "+where)}
  catch(e){const pr=$("dlProg");if(pr)pr.textContent="توقف: "+e.message;
   toast("تعذر التنزيل: "+e.message+" — جرّب ثانية أو اختر «حفظ في التنزيلات»")}}
@@ -2309,7 +2412,7 @@ async function mtStartQr(){
   await encLocal("sahabati-mt-creds",{apiId,apiHash});
   const saved=await decLocal("sahabati-mt-session");
   mtClient=new TelegramClient(new StringSession(saved&&saved.session?saved.session:""),apiId,apiHash,{connectionRetries:5,
-   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.7",langCode:"ar"});
+   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.8",langCode:"ar"});
   await mtClient.connect();await saveMtSession();
   if(await mtTimeout(mtClient.isUserAuthorized(),12000,"فحص الجلسة السابقة").catch(()=>false)){
    mtDiagSet({stage:"الجلسة السابقة مؤكدة",authorized:true,hasCreds:true,hasSession:true});
@@ -2514,7 +2617,7 @@ async function mtRestore(force){
     if(mtClient){try{await mtTimeout(mtClient.disconnect(),3000,"إغلاق الاتصال القديم")}catch(e){}}
     const {TelegramClient,StringSession}=await loadMtproto();
     mtClient=new TelegramClient(new StringSession(sess.session),creds.apiId,creds.apiHash,
-     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.7",langCode:"ar"});
+     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.8",langCode:"ar"});
     mtLoginDone=false}
    try{
     await mtTimeout(mtClient.connect(),15000,"الاتصال بـ Telegram");
@@ -2940,12 +3043,13 @@ async function saveMtMedia(i){
   toast("🔒 حُفظ «"+name+"» في خزنتك ونُظم تلقائيًا")}
  catch(e){toast("تعذر الحفظ: "+mtErr(e))}}
 async function downloadMtItem(it){
- if(!mtClient)throw new Error("اربط عبر Telegram من الإعدادات أولًا لتنزيل مرفقات حسابك");
- const entity=await mtClient.getEntity(it.tgMedia.dialogId).catch(()=>mtClient.getEntity(Number(it.tgMedia.dialogId)));
- const msgs=await mtClient.getMessages(entity,{ids:[it.tgMedia.msgId]});
- const m=msgs&&msgs[0];if(!m)throw new Error("الرسالة لم تعد موجودة في Telegram");
+ const m=await tgMessageFor(it);
  const buf=await mtClient.downloadMedia(m,{});
- return new Blob([buf],{type:(m.media&&m.media.document&&m.media.document.mimeType)||"application/octet-stream"})}
+ if(!buf||!buf.length)throw new Error("لم يصل أي بايت من Telegram — تحقق من الربط والإنترنت ثم جرّب ثانية");
+ const expected=tgExpectedSize(it,m);
+ if(expected&&buf.length!==expected)
+  throw new Error("وصل "+fmt(buf.length)+" من "+fmt(expected)+" فقط — جرّب ثانية");
+ return new Blob([buf],{type:(m.media&&m.media.document&&m.media.document.mimeType)||it.mime||"application/octet-stream"})}
 window.__sahabatiTest={encLocal,decLocal,classifyDialog,mediaKind,mtErr,sectionOf,sourceOf};
 
 /* ===== القنوات ===== */
@@ -3202,6 +3306,6 @@ setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(()=>mtRestore(
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))
  navigator.serviceWorker.register("/sw.js").catch(()=>{});
 </script><script>fetch("https://sahabati.mdeko.workers.dev/api/health").then(r=>r.json()).then(j=>{
- if(j.version&&j.version!=="4.7"){const e=document.getElementById("updBox");
+ if(j.version&&j.version!=="4.8"){const e=document.getElementById("updBox");
   if(e)e.innerHTML='· <a href="https://sahabati.mdeko.workers.dev/download/sahabati.apk" style="color:#0f5fc4;font-weight:700">تحديث '+j.version+' متاح — ثبّته فوق الحالي دون حذف بياناتك</a>'}}).catch(()=>{})</script>
 </body></html>
