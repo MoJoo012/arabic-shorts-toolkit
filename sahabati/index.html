@@ -10,7 +10,7 @@ button{font-family:inherit;cursor:pointer;white-space:nowrap}input,select,textar
 @media(min-width:900px){.wrap{max-width:980px}}
 .sec{display:none}.sec.on{display:block}@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
 /* ===== الرئيسية الداكنة الكحلية (صورة 1) ===== */
-#sec-photos{background:radial-gradient(600px 340px at 85% -60px,#173a7d 0,transparent 60%),radial-gradient(500px 300px at 0 30%,#0d2450 0,transparent 55%),#050f24;margin:-14px -14px -110px;padding:14px 14px 110px;min-height:100vh}
+#sec-photos{background:#050f24;margin:-14px -14px -110px;padding:14px 14px 110px;min-height:100vh}
 .top{display:flex;align-items:center;gap:10px}.logo{width:50px;height:50px;border-radius:50%;background:linear-gradient(145deg,#37b6ff,#1273de);display:grid;place-items:center;font-size:27px;box-shadow:0 6px 22px #1273de66;position:relative}
 
 h1{margin:0;font-size:24px;white-space:nowrap}.top>div{min-width:0}.logo,.avatar,.iconbtn{flex:none}.sub{color:#7fb2f5;font-size:12.5px;margin-top:2px}
@@ -30,7 +30,7 @@ h1{margin:0;font-size:24px;white-space:nowrap}.top>div{min-width:0}.logo,.avatar
 .row{display:flex;align-items:center;gap:10px}.sp{flex:1;min-width:0}.light{overflow-x:hidden}.light h1{white-space:normal}select.inp{max-width:46%}.setrow .sp{min-width:0}
 h2.sec-t{font-size:20px;margin:22px 2px 4px}.link{color:#4db2ff;background:none;border:0;font-size:13.5px;font-weight:700}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
-.ph{aspect-ratio:1;border-radius:14px;overflow:hidden;position:relative;background:#10254d;border:0;padding:0}
+.ph{aspect-ratio:1;border-radius:14px;overflow:hidden;position:relative;background:#10254d;border:0;padding:0;contain:content}
 .ph img,.ph video{width:100%;height:100%;object-fit:cover;display:block}
 .ph .cl{position:absolute;bottom:6px;inset-inline-start:6px;background:#0009;color:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-size:11px}
 .ph .fv{position:absolute;top:5px;inset-inline-end:5px;color:#ffd34d;font-size:16px;text-shadow:0 1px 4px #000}
@@ -353,7 +353,7 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
  <div class="setrow"><div class="ic">👤</div><div class="sp"><b>اسمك في التطبيق</b><span>يظهر في الترحيب فقط</span></div>
  <input class="inp" id="userName" style="width:130px" placeholder="اسمك" onchange="saveSet();renderAll()"></div></div>
  <button class="btn" style="width:100%;padding:15px;font-size:16px" onclick="syncAll()">☁️ بدء النسخ الاحتياطي الآن</button>
- <div class="muted" style="text-align:center;margin-top:12px"><b>نسختك: سحابتي 4.5</b> <span id="updBox"></span> · سحابتي 4.5 · بلا حد مساحة أو عدد أو حجم من التطبيق · الحد الوحيد سياسة Telegram وسرعة إنترنتك</div>
+ <div class="muted" style="text-align:center;margin-top:12px"><b>نسختك: سحابتي 4.6</b> <span id="updBox"></span> · سحابتي 4.6 · بلا حد مساحة أو عدد أو حجم من التطبيق · الحد الوحيد سياسة Telegram وسرعة إنترنتك</div>
 </div></section>
 </div>
 
@@ -388,7 +388,8 @@ function go(s,fromBack){if(s!=="vault"&&typeof vaultUnlocked!=="undefined")vault
  curSec=s;
  document.querySelectorAll(".sec").forEach(e=>e.classList.toggle("on",e.id==="sec-"+s));
  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===s||(s==="transfer"&&b.dataset.go==="vault")));
- window.scrollTo(0,0);renderSection(s)}
+ window.scrollTo(0,0);
+ requestAnimationFrame(()=>{if(curSec===s)renderSection(s)})}
 function modal(h){if(!$("modal").classList.contains("on"))pushBack();$("sheet").innerHTML=h;$("modal").classList.add("on")}
 function closeModal(){$("modal").classList.remove("on");if(typeof previewActive!=="undefined"&&previewActive)cleanupPreview()}
 $("modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
@@ -421,8 +422,9 @@ let db;const dbP=new Promise((res,rej)=>{const r=indexedDB.open("sahabati",3);
  r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)});
 const tx=(s,m)=>db.transaction(s,m).objectStore(s);
 const reqP=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
-let itemsCache=null,itemsCacheP=null;const thumbPending=new Map();
-function indexItem(it){it._q=((it.name||"")+" "+(it.album||"")+" "+(it.caption||"")+" "+((it.tgMedia&&it.tgMedia.dialogTitle)||"")).toLowerCase();
+let itemsCache=null,itemsCacheP=null,itemsVer=0;const thumbPending=new Map();
+const yieldUI=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
+function indexItem(it){it._q=((it.name||"")+" "+(it.album||"")+" "+((it.tgMedia&&it.tgMedia.dialogTitle)||"")).toLowerCase();
  if(!it.print)it.print=(it.name||"")+"|"+(it.size||0)+"|"+(it.date||0);return it}
 /* 4.3: تقليص مساحة التطبيق — سبب الـ50MB مع حساب كبير هو سجل فهرس كامل
    الحقول مكررًا لكل عنصر (82 ألف عنصر × حقول مكررة كاسم المحادثة والألبوم
@@ -458,6 +460,11 @@ function encodeItem(it){
  const x={};for(const k of Object.keys(it))if(!ITEM_KNOWN.has(k)&&it[k]!==undefined)x[k]=it[k];
  if(Object.keys(x).length)o.x=x;
  return o}
+let _dlgMap=null;
+function dlgMap(){if(_dlgMap)return _dlgMap;_dlgMap=new Map();
+ try{for(const d of JSON.parse(localStorage.getItem("sahabati-dialogs")||"[]"))
+  _dlgMap.set(String(d.id),d)}catch(e){}
+ return _dlgMap}
 function decodeItem(o){
  if(!o||o.n===undefined)return o; /* سجل قديم كامل الحقول كما هو */
  const f=o.f||0;
@@ -472,8 +479,8 @@ function decodeItem(o){
  if(o.fi)it.folderId=o.fi;if(o.wk)it.watchKey=o.wk;
  if(o.mf)it.manifest=o.mf;if(o.ty)it.type=o.ty;if(o.tf)it.thumbFailAt=o.tf;
  if(o.tg){let title="Telegram",username="";
-  try{const d=(typeof mtDialogs==="function"?mtDialogs():[]).find(x=>String(x.id)===String(o.tg[0]));
-   if(d){title=d.title||title;username=d.username||""}}catch(e){}
+  const d=dlgMap().get(String(o.tg[0]));
+  if(d){title=d.title||title;username=d.username||""}
   it.tgMedia={dialogId:String(o.tg[0]),msgId:o.tg[1],dialogTitle:title,username}}
  if(o.x)Object.assign(it,o.x);
  return it}
@@ -499,13 +506,35 @@ const allItems=async()=>{
  if(itemsCacheP)return itemsCacheP;
  itemsCacheP=(async()=>{await dbP;
   const raw=await reqP(tx("items","readonly").getAll());
-  const rows=raw.map(decodeItem);
-  for(const it of rows){if(it.thumb){it.hasThumb=true;thumbPending.set(it.id,it.thumb);delete it.thumb}indexItem(it)}
-  if(raw.some(r=>r&&r.n===undefined&&r.name!==undefined))
-   setTimeout(()=>compactIndexNow().then(()=>renderStorage&&renderStorage()).catch(()=>{}),2500);
+  const rows=new Array(raw.length);let hasOld=false;
+  for(let i=0;i<raw.length;i+=6000){
+   const end=Math.min(raw.length,i+6000);
+   for(let j=i;j<end;j++){const r0=raw[j];
+    if(r0&&r0.n===undefined&&r0.name!==undefined)hasOld=true;
+    const it=decodeItem(r0);rows[j]=it;
+    if(it.thumb){it.hasThumb=true;thumbPending.set(it.id,it.thumb);delete it.thumb}
+    indexItem(it)}
+   if(end<raw.length)await yieldUI()}
+  if(hasOld)
+   setTimeout(()=>compactIndexNow().then(()=>renderStorage&&renderStorage()).catch(()=>{}),4000);
   rows.sort((a,b)=>(b.date||0)-(a.date||0));
-  itemsCache=rows;scheduleThumbMigration();return rows})();
+  itemsCache=rows;itemsVer++;scheduleThumbMigration();
+  saveHomeSnapshot();return rows})();
  try{return await itemsCacheP}finally{itemsCacheP=null}};
+/* لقطة عدّادات خفيفة للفتح الفوري قبل اكتمال تحميل الفهرس */
+function saveHomeSnapshot(){try{
+ const counts={phone:0,telegram:0,pc:0};
+ for(const i of itemsCache||[])counts[sourceKind(i)]++;
+ localStorage.setItem("sahabati-home-snap",JSON.stringify({counts,total:(itemsCache||[]).length,at:Date.now()}))}catch(e){}}
+function renderCachedHome(){try{
+ const snap=JSON.parse(localStorage.getItem("sahabati-home-snap")||"null");
+ if(!snap)return;
+ const tabs=`<div class="srctabs">${["phone","telegram","pc"].map(v=>`<button class="${sourceView===v?"on":""}" onclick="setSourceView('${v}')">${SOURCE_LABEL[v]} (${snap.counts[v]||0})</button>`).join("")}</div>
+ <div class="muted">ثلاثة أقسام منفصلة تمامًا لا تختلط، وداخل كل قسم تقسيم فوري تلقائي حسب النوع فور حدوث أي مزامنة.</div>`;
+ ["homeSourceTabs","albumsSourceTabs"].forEach(id=>{const e=$(id);if(e)e.innerHTML=tabs});
+ const tl=$("timeline");
+ if(tl&&!tl.innerHTML)tl.innerHTML='<div class="muted" style="margin:6px 0">جارٍ تحميل فهرسك ('+snap.total+' عنصر) في الخلفية دون تجميد — يمكنك التنقل الآن…</div>';
+ }catch(e){}}
 /* ترحيل المصغرات القديمة من سجل العنصر إلى مخزنها، دفعات في الخلفية دون تجميد */
 let thumbMigBusy=false;
 function scheduleThumbMigration(){if(thumbMigBusy||!thumbPending.size)return;thumbMigBusy=true;
@@ -524,6 +553,7 @@ function scheduleThumbMigration(){if(thumbMigBusy||!thumbPending.size)return;thu
  setTimeout(step,400)}
 const thumbMem=new Map();
 async function getThumb(id){
+ if(thumbMem.has(id))return thumbMem.get(id);
  return null;
  if(thumbMem.has(id)){const v=thumbMem.get(id);thumbMem.delete(id);thumbMem.set(id,v);return v}
  let t=thumbPending.get(id)||null;
@@ -549,12 +579,19 @@ async function putThumb(id,t){return;await dbP;thumbsDirty=true;
  await reqP(tx("thumbs","readwrite").put(rec,id));
  if(++thumbPuts%40===0)pruneThumbs().catch(()=>{})}
 async function storeSizes(){await dbP;const out={thumbs:0,thumbN:0,items:0,itemN:0,chunks:0,chunkN:0,dlg:0,dlgN:0};
- const scan=(store,fn)=>new Promise(res=>{const r=tx(store,"readonly").openCursor();
-  r.onsuccess=()=>{const c=r.result;if(!c)return res();fn(c.value);c.continue()};
-  r.onerror=()=>res()});
- await scan("thumbs",v=>{out.thumbN++;out.thumbs+=typeof v==="string"?v.length:(v&&v.b?v.b.length:((v&&v.d)||"").length)});
- await scan("items",v=>{out.itemN++;try{out.items+=JSON.stringify(v).length}catch(e){}});
- await scan("chunks",v=>{out.chunkN++;out.chunks+=(v&&v.size)||0});
+ /* قياس خفيف لا يجمد: عدّ أصلي + تقدير من عينة، بدل مسح وتحويل كل سجل لنص */
+ try{out.itemN=await reqP(tx("items","readonly").count())}catch(e){}
+ try{out.thumbN=await reqP(tx("thumbs","readonly").count())}catch(e){}
+ try{out.chunkN=await reqP(tx("chunks","readonly").count())}catch(e){}
+ const sample=await new Promise(res=>{const rows=[];const r=tx("items","readonly").openCursor();
+  r.onsuccess=()=>{const c=r.result;if(!c||rows.length>=1500)return res(rows);
+   rows.push(c.value);c.continue()};r.onerror=()=>res(rows)});
+ if(sample.length){let bytes=0;for(const v of sample){try{bytes+=JSON.stringify(v).length}catch(e){}}
+  out.items=Math.round(bytes/sample.length*out.itemN)}
+ if(out.chunkN){const cs=await new Promise(res=>{const rows=[];const r=tx("chunks","readonly").openCursor();
+   r.onsuccess=()=>{const c=r.result;if(!c||rows.length>=200)return res(rows);
+    rows.push((c.value&&c.value.size)||0);c.continue()};r.onerror=()=>res(rows)});
+  if(cs.length)out.chunks=Math.round(cs.reduce((a,b)=>a+b,0)/cs.length*out.chunkN)}
  await new Promise(res=>{const r=tx("kv","readonly").openCursor();
   r.onsuccess=()=>{const c=r.result;if(!c)return res();
    if(String(c.key).startsWith("dlgmsgs:")){out.dlgN++;
@@ -582,7 +619,19 @@ async function purgeSyncedChunks(){const items=await allItems();let n=0,bytes=0;
   for(const c of it.chunks){const b=await getChunk(it.id+":"+c.n);
    if(b){bytes+=b.size||0;await delChunk(it.id+":"+c.n);n++}}}
  return{n,bytes}}
+let _storageCache=null,_storageBusy=false;
 async function renderStorage(){const el=$("localSpace");if(!el)return;
+ if(_storageCache&&Date.now()-_storageCache.at<120000&&_storageCache.ver===itemsVer){
+  el.innerHTML=_storageCache.html;return}
+ if(_storageBusy){if(!_storageCache)el.innerHTML="جارٍ قياس المساحة في الخلفية دون تجميد التطبيق…";return}
+ _storageBusy=true;
+ const paint=async()=>{try{await _renderStorageNow()}finally{_storageBusy=false}};
+ if(_storageCache){el.innerHTML=_storageCache.html;
+  if(window.requestIdleCallback)requestIdleCallback(paint,{timeout:4000});else setTimeout(paint,800);
+  return}
+ el.innerHTML="جارٍ قياس المساحة في الخلفية دون تجميد التطبيق…";
+ if(window.requestIdleCallback)requestIdleCallback(paint,{timeout:3000});else setTimeout(paint,300)}
+async function _renderStorageNow(){const el=$("localSpace");if(!el)return;
  const cap=$("thumbCap");if(cap)cap.value=String(thumbCapMB());
  const keep=$("keepLocal");if(keep)keep.checked=localStorage.getItem("sahabati-keep-local")==="1";
  try{const z=await storeSizes();let est="";
@@ -595,7 +644,8 @@ async function renderStorage(){const el=$("localSpace");if(!el)return;
    "💬 كاش رسائل المحادثات: <b>"+fmt(z.dlg)+"</b> ("+z.dlgN+" محادثة، سقف 120 محادثة و4MB) · "+
    "📦 أصول محلية: <b>"+fmt(z.chunks)+"</b> ("+z.chunkN+" جزء)"+est+
    "<br>الأصول المزامنة تُحذف محليًا تلقائيًا ما لم تفعّل الاحتفاظ بها، وتُجلب من Telegram عند التنزيل. زر التنظيف يمسح الكاش الزائد والأصول المزامنة فقط — لا يمس الفهرس ولا الجلسة ولا المفضلة ولا الخزنة."+
-   "<br>🧹 آخر تنظيف تلقائي بعد الإغلاق: <b>"+(+localStorage.getItem("sahabati-auto-clean-at")?new Date(+localStorage.getItem("sahabati-auto-clean-at")).toLocaleString("ar-EG"):"لم يحدث بعد — سيحدث تلقائيًا عند أول إغلاق أو ذهاب للخلفية")+"</b>"}
+   "<br>🧹 آخر تنظيف تلقائي بعد الإغلاق: <b>"+(+localStorage.getItem("sahabati-auto-clean-at")?new Date(+localStorage.getItem("sahabati-auto-clean-at")).toLocaleString("ar-EG"):"لم يحدث بعد — سيحدث تلقائيًا عند أول إغلاق أو ذهاب للخلفية")+"</b>";
+  _storageCache={at:Date.now(),ver:itemsVer,html:el.innerHTML}}
  catch(e){el.textContent="تعذر قياس الحجم: "+e.message}}
 async function shrinkStorageNow(){
  toast("📉 جارٍ تقليص المساحة: ضغط الفهرس وتنظيف الكاش الزائد — دون مسح فهرس أو جلسة…");
@@ -703,7 +753,7 @@ const putItem=async it=>{await dbP;
   if(i>=0)itemsCache[i]=copy;else{let lo=0,hi=itemsCache.length;
    while(lo<hi){const mid=(lo+hi)>>1;
     if((itemsCache[mid].date||0)>(copy.date||0))lo=mid+1;else hi=mid}
-   itemsCache.splice(lo,0,copy)}}
+   itemsCache.splice(lo,0,copy)}itemsVer++}
  return r};
 /* إدخال دفعات أثناء المزامنة: معاملة واحدة ودمج واحد، دون فرز مع كل عنصر */
 const putItemsBatch=async list=>{if(!list.length)return;await dbP;
@@ -721,12 +771,12 @@ const putItemsBatch=async list=>{if(!list.length)return;await dbP;
  for(const c of copies)thumbPending.delete(c.id);
  if(itemsCache){const byId=new Map(itemsCache.map(x=>[x.id,x]));
   for(const c of copies){indexItem(c);byId.set(c.id,c)}
-  itemsCache=[...byId.values()].sort((a,b)=>(b.date||0)-(a.date||0))}};
+  itemsCache=[...byId.values()].sort((a,b)=>(b.date||0)-(a.date||0));itemsVer++}};
 scheduleThumbMigration();
 const delItemDb=async id=>{await dbP;await reqP(tx("items","readwrite").delete(id));
  try{await reqP(tx("thumbs","readwrite").delete(id))}catch(e){}
  thumbMem.delete(id);thumbPending.delete(id);
- if(itemsCache)itemsCache=itemsCache.filter(x=>x.id!==id)};
+ if(itemsCache){itemsCache=itemsCache.filter(x=>x.id!==id);itemsVer++}};
 const putChunk=async(k,v)=>{await dbP;return reqP(tx("chunks","readwrite").put(v,k))};
 const getChunk=async k=>{await dbP;return reqP(tx("chunks","readonly").get(k))};
 const delChunk=async k=>{await dbP;return reqP(tx("chunks","readwrite").delete(k))};
@@ -762,8 +812,10 @@ function vlist(el,rows,rowHtml){if(!el)return;
  for(const r of rows)st.prefix.push(st.prefix[st.prefix.length-1]+r.h);
  st.total=st.prefix[st.prefix.length-1];st.start=-1;st.end=-1;vpaint(el,true)}
 function vpaint(el,force){const st=el._vl;if(!st||!st.rows)return;
+ if(!force&&!el.offsetParent&&el.getClientRects().length===0)return;
  const rect=el.getBoundingClientRect(),vh=window.innerHeight||800;
- const top=Math.max(0,-rect.top-350),bot=Math.max(top+vh+700,-rect.top+vh+350);
+ if(!force&&(rect.bottom<-400||rect.top>vh+400))return;
+ const top=Math.max(0,-rect.top-200),bot=Math.max(top+vh+400,-rect.top+vh+200);
  let lo=0,hi=st.rows.length;
  while(lo<hi){const mid=(lo+hi)>>1;if(st.prefix[mid+1]<=top)lo=mid+1;else hi=mid}
  const start=lo;lo=start;hi=st.rows.length;
@@ -781,7 +833,9 @@ function lazyThumbs(root){if(!root)return;
   if(img.dataset.done)return;img.dataset.done="1";thumbQ.push(img)});
  pumpThumbs()}
 function pumpThumbs(){while(thumbActive<6&&thumbQ.length){
- const img=thumbQ.shift();if(!img.isConnected)continue;thumbActive++;
+ const img=thumbQ.shift();if(!img.isConnected)continue;
+ if(thumbMem.has(img.dataset.tid)){img.src=thumbMem.get(img.dataset.tid);continue}
+ thumbActive++;
  (async()=>{try{const id=img.dataset.tid;
    const it=itemsCache&&itemsCache.find(x=>x.id===id);
    let t=null;
@@ -896,10 +950,15 @@ async function renderExcluded(items){const el=$("excludedList");if(!el)return;
   ${syncPrefOf(it)==="paused"
    ?`<button class="btn sm" onclick="setSyncPref('${it.id}',null)">▶ استئناف</button>`
    :`<button class="btn sm" onclick="setSyncPref('${it.id}',null)">↩ إلغاء الاستبعاد</button>`}</div></div>`})}
+let _tabsCache={};
 function renderSourceTabs(items){
- const counts={phone:0,telegram:0,pc:0},typeCounts={};
- for(const i of items){const k=sourceKind(i);counts[k]++;
-  if(k===sourceView)typeCounts[i.cat]=(typeCounts[i.cat]||0)+1}
+ const ck=itemsVer+"|"+sourceView+"|"+items.length;
+ let counts,typeCounts;
+ if(_tabsCache.key===ck){counts=_tabsCache.counts;typeCounts=_tabsCache.typeCounts}
+ else{counts={phone:0,telegram:0,pc:0};typeCounts={};
+  for(const i of items){const k=sourceKind(i);counts[k]++;
+   if(k===sourceView)typeCounts[i.cat]=(typeCounts[i.cat]||0)+1}
+  _tabsCache={key:ck,counts,typeCounts}}
  const tabs=`<div class="srctabs">${["phone","telegram","pc"].map(v=>`<button class="${sourceView===v?"on":""}" onclick="setSourceView('${v}')">${SOURCE_LABEL[v]} (${counts[v]})</button>`).join("")}</div>
  <div class="muted">ثلاثة أقسام منفصلة تمامًا لا تختلط، وداخل كل قسم تقسيم فوري تلقائي حسب النوع فور حدوث أي مزامنة.</div>`;
  ["homeSourceTabs","albumsSourceTabs"].forEach(id=>{const e=$(id);if(e)e.innerHTML=tabs});
@@ -941,7 +1000,7 @@ $("folderInp").onchange=async e=>{const files=[...e.target.files];if(!files.leng
   openSendQueue(syncKind);return}
  for(const f of files){await importFile(f,root,kind==="pc"?"pc":undefined);n++;toast("نسخ مجلد "+root+": "+n+"/"+files.length)}
  renderAll();toast("اكتمل نسخ مجلد "+root+" ("+files.length+" ملف) ونُظم تلقائيًا")};
-async function thumbOf(file){return null;const type=file.type||"";
+async function thumbOf(file){const type=file.type||"";
  try{
   if(type.startsWith("video/")||/\.(mp4|mkv|mov|avi|webm|3gp)$/i.test(file.name||"")){
    const url=URL.createObjectURL(file);
@@ -968,8 +1027,8 @@ async function makeLocalThumb(it){
  try{const blob=await assemble(it);const f=new File([blob],it.name,{type:it.type||blob.type});
   const t=await thumbOf(f);if(!t)return null;
   it.hasThumb=true;it.thumbV2=true;thumbMem.set(it.id,t);
-  try{await putThumb(it.id,t)}catch(e){}
-  await putItem(it);return t}catch(e){return null}}
+  if(thumbMem.size>300)thumbMem.delete(thumbMem.keys().next().value);
+  return t}catch(e){return null}}
 const pool=async(n,fn)=>{let i=0;await Promise.all(Array.from({length:Math.min(4,n)},async()=>{
  while(i<n){const k=i++;await fn(k)}}))};
 let curChunkMB=8,curChunkWhy="الافتراضي الطبيعي";
@@ -1318,23 +1377,39 @@ function tlLabelOf(key,g,sample){const d=new Date(sample.date||0);
  if(g==="day")return d.toLocaleDateString("ar-EG",{day:"numeric",month:"long",year:"numeric"});
  return d.toLocaleDateString("ar-EG",{month:"long",year:"numeric"})}
 let tlShown=60;
+let _tlCache={};
 async function renderPhotos(){const all0=await allItems();renderSourceTabs(all0);
  const p=tlPrefs();if($("tlGroup")){$("tlGroup").value=p.group;$("tlSort").value=p.sort}
  const q=($("q").value||"").trim().toLowerCase();
- const list=[];
- for(const i of all0){if(i.cat==="image"&&sourceKind(i)===sourceView&&(!i.secret||vaultUnlocked)
-   &&(!favOnly||i.fav)&&(!q||i._q.includes(q)))list.push(i)}
+ const ck=itemsVer+"|"+sourceView+"|"+q+"|"+(favOnly?1:0)+"|"+(vaultUnlocked?1:0);
+ let list;
+ if(_tlCache.key===ck)list=_tlCache.list;
+ else{list=[];
+  for(const i of all0){if(i.cat==="image"&&sourceKind(i)===sourceView&&(!i.secret||vaultUnlocked)
+    &&(!favOnly||i.fav)&&(!q||i._q.includes(q)||(i.caption&&i.caption.toLowerCase().includes(q))))list.push(i)}
+  _tlCache={key:ck,list,groups:null}}
  window._tlList=list;
  const tl=$("timeline");
  if(!list.length){tl.innerHTML=`<div class="empty">📷<br>لا صور في ${SOURCE_LABEL[sourceView]} بعد — أي صورة تصل بالمزامنة تظهر هنا فورًا في قسمها داخل مصدرها</div>`;
   $("timelineView").innerHTML=""}
+ else if(_tlCache.groups&&_tlCache.gk===p.group+"|"+p.sort){
+  const arr=_tlCache.groups;window._tlGroups=arr;
+  const tl2=$("timeline");
+  tl2.innerHTML=`<div class="muted" style="margin:6px 0">${arr.length} قسمًا صغيرًا · ${list.length} صورة — اضغط أي مربع قسم لعرض محتواه وحده تحتها، دون عرض كل الصور أو تمرير لا نهائي</div>
+   <div class="albums" style="grid-template-columns:repeat(3,1fr)">`+
+   arr.slice(0,tlShown).map((g,i)=>`<button class="alb" onclick="openTimelineSection(${i})">
+    ${g.cover?`<img data-tid="${g.cover}" alt="" loading="lazy" decoding="async">`:""}
+    <b>${esc(g.label)}</b><span>${g.count} صورة</span></button>`).join("")+"</div>"+
+   (arr.length>tlShown?`<button class="btn" style="width:100%;margin-top:10px" onclick="tlShown+=60;renderPhotos()">عرض أقسام أكثر (${arr.length-tlShown} قسمًا متبقيًا)</button>`:"");
+  lazyThumbs(tl2)}
  else{const groups=new Map();
   for(const it of list){const k=tlKeyOf(it,p.group);
    let g=groups.get(k);if(!g){g={key:k,label:tlLabelOf(k,p.group,it),count:0,cover:null,newest:0,oldest:Infinity};groups.set(k,g)}
-   g.count++;if(!g.cover&&it.hasThumb)g.cover=it.id;
+   g.count++;if(!g.cover)g.cover=it.id;
    if(it.date>g.newest)g.newest=it.date;if(it.date<g.oldest)g.oldest=it.date}
   let arr=[...groups.values()];
   arr.sort(p.sort==="old"?(a,b)=>a.oldest-b.oldest:p.sort==="big"?(a,b)=>b.count-a.count:(a,b)=>b.newest-a.newest);
+  _tlCache.groups=arr;_tlCache.gk=p.group+"|"+p.sort;
   window._tlGroups=arr;
   tl.innerHTML=`<div class="muted" style="margin:6px 0">${arr.length} قسمًا صغيرًا · ${list.length} صورة — اضغط أي مربع قسم لعرض محتواه وحده تحتها، دون عرض كل الصور أو تمرير لا نهائي</div>
    <div class="albums" style="grid-template-columns:repeat(3,1fr)">`+
@@ -1353,23 +1428,32 @@ function openTimelineSection(i){const g=(window._tlGroups||[])[i];if(!g)return;
 function albumStats(items){const stats=new Map();
  for(const i of items){if(!i.album)continue;
   let st=stats.get(i.album);if(!st){st={count:0,cover:null};stats.set(i.album,st)}
-  st.count++;if(!st.cover&&i.hasThumb)st.cover=i.id}
+  st.count++;if(!st.cover)st.cover=i.id}
  return stats}
 function albumCard(name,st){st=st||{count:0,cover:null};
  return`<button class="alb" onclick="openAlbum('${esc(name)}')">${st.cover?`<img data-tid="${st.cover}" alt="" loading="lazy" decoding="async">`:""}
  <b>${esc(name)}</b><span>${st.count} عنصر</span></button>`}
-function renderHomeAlbums(items){const inSrc=items.filter(i=>sourceKind(i)===sourceView);
- const stats=albumStats(inSrc);
+let _homeAlbCache={};
+function renderHomeAlbums(items){
+ const ck=itemsVer+"|"+sourceView;let stats;
+ if(_homeAlbCache.key===ck)stats=_homeAlbCache.stats;
+ else{stats=albumStats(items.filter(i=>sourceKind(i)===sourceView));
+  _homeAlbCache={key:ck,stats}}
  $("homeAlbums").innerHTML=albums().slice(0,3).map(a=>albumCard(a,stats.get(a))).join("")+
  `<button class="alb new" onclick="newAlbum()"><span style="position:static;font-size:26px">🗂＋</span><b style="position:static">ألبوم جديد</b><span style="position:static;color:#4db2ff">إنشاء ألبوم</span></button>`;
  lazyThumbs($("homeAlbums"))}
+let _albCache={};
 async function renderAlbums(){const allA=await allItems();renderSourceTabs(allA);
  const q=($("qa").value||"").trim();
- const inSrc=[],autoCounts={fav:0};let statsItems=[];
- for(const i of allA){if(sourceKind(i)!==sourceView||(i.secret&&!vaultUnlocked))continue;
-  inSrc.push(i);statsItems.push(i);if(i.fav)autoCounts.fav++;
-  autoCounts[i.cat]=(autoCounts[i.cat]||0)+1}
- const stats=albumStats(statsItems);
+ const ck=itemsVer+"|"+sourceView+"|"+(vaultUnlocked?1:0);
+ let autoCounts,stats;
+ if(_albCache.key===ck){autoCounts=_albCache.autoCounts;stats=_albCache.stats}
+ else{autoCounts={fav:0};const statsItems=[];
+  for(const i of allA){if(sourceKind(i)!==sourceView||(i.secret&&!vaultUnlocked))continue;
+   statsItems.push(i);if(i.fav)autoCounts.fav++;
+   autoCounts[i.cat]=(autoCounts[i.cat]||0)+1}
+  stats=albumStats(statsItems);
+  _albCache={key:ck,autoCounts,stats}}
  const auto=[["★ المفضلة",autoCounts.fav],["📷 الصور",autoCounts.image||0],
   ["🎬 الفيديوهات",autoCounts.video||0],["🎵 الصوتيات",autoCounts.audio||0],
   ["🔗 الروابط",autoCounts.link||0],["📄 الملفات/المستندات",autoCounts.doc||0],
@@ -1551,7 +1635,7 @@ async function renderVault(){const allV=await allItems();renderVaultLock();
   `<button class="cat" style="${vaultFilter===k?"border-color:#e8b64c;background:"+bg:""}" onclick="vaultFilter='${k}';renderVault()">
   <span class="ic">${ic}</span><b>${nm}</b><span>${catCounts[k]||0} ملف</span></button>`).join("");
  const q=($("qv").value||"").trim().toLowerCase();
- let list=items.filter(i=>(vaultFilter==="all"||i.cat===vaultFilter)&&(!q||i._q.includes(q)));
+ let list=items.filter(i=>(vaultFilter==="all"||i.cat===vaultFilter)&&(!q||i._q.includes(q)||(i.caption&&i.caption.toLowerCase().includes(q))));
  const sort=$("vaultSort").value;
  if(sort==="big")list.sort((a,b)=>b.size-a.size);
  else if(sort==="name")list.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
@@ -1565,7 +1649,11 @@ async function renderVault(){const allV=await allItems();renderVaultLock();
   <button class="btn sm ghost" onclick="toggleFavItem('${it.id}')">${it.fav?"★":"☆"}</button>
   <button class="btn sm gold" onclick="downloadItem('${it.id}')">⬇</button></div></div>`});
  renderSync(allV)}
-function renderSync(items){const total=items.length,synced=items.filter(i=>i.synced).length;
+let _syncCache={};
+function renderSync(items){const total=items.length;
+ const ck=itemsVer+"|"+total;let synced;
+ if(_syncCache.key===ck)synced=_syncCache.synced;
+ else{synced=0;for(const i of items)if(i.synced)synced++;_syncCache={key:ck,synced}}
  $("syncBar").style.width=total?Math.round(synced/total*100)+"%":"0%";
  $("syncCount").textContent=total?("تمت مزامنة "+synced+" من "+total+" ملف"):"لا ملفات بعد";
  const last=localStorage.getItem("sahabati-last-sync");
@@ -2036,7 +2124,7 @@ async function tgDownloadChunk(fileId){
 /* ===== دخول برقم الهاتف MTProto: كل حسابك منظمًا داخل التطبيق ===== */
 let mtClient=null,mtMe=null,mtStep=null,mtResolvers={},dlgKind="all",curDlg=null,mtPoll=null,mtResumeBusy=false,mtQrWaiting=false,mtSaveTimer=null,mtLoginDone=false,mtRestoreGen=0;
 const mtDialogs=()=>JSON.parse(localStorage.getItem("sahabati-dialogs")||"[]");
-const saveMtDialogs=d=>localStorage.setItem("sahabati-dialogs",JSON.stringify(d));
+const saveMtDialogs=d=>{_dlgMap=null;localStorage.setItem("sahabati-dialogs",JSON.stringify(d))};
 async function kvGet(k){await dbP;return reqP(tx("kv","readonly").get(k))}
 async function kvPut(k,v){await dbP;return reqP(tx("kv","readwrite").put(v,k))}
 async function kvDel(k){await dbP;return reqP(tx("kv","readwrite").delete(k))}
@@ -2215,7 +2303,7 @@ async function mtStartQr(){
   await encLocal("sahabati-mt-creds",{apiId,apiHash});
   const saved=await decLocal("sahabati-mt-session");
   mtClient=new TelegramClient(new StringSession(saved&&saved.session?saved.session:""),apiId,apiHash,{connectionRetries:5,
-   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.5",langCode:"ar"});
+   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.6",langCode:"ar"});
   await mtClient.connect();await saveMtSession();
   if(await mtTimeout(mtClient.isUserAuthorized(),12000,"فحص الجلسة السابقة").catch(()=>false)){
    mtDiagSet({stage:"الجلسة السابقة مؤكدة",authorized:true,hasCreds:true,hasSession:true});
@@ -2420,7 +2508,7 @@ async function mtRestore(force){
     if(mtClient){try{await mtTimeout(mtClient.disconnect(),3000,"إغلاق الاتصال القديم")}catch(e){}}
     const {TelegramClient,StringSession}=await loadMtproto();
     mtClient=new TelegramClient(new StringSession(sess.session),creds.apiId,creds.apiHash,
-     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.5",langCode:"ar"});
+     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.6",langCode:"ar"});
     mtLoginDone=false}
    try{
     await mtTimeout(mtClient.connect(),15000,"الاتصال بـ Telegram");
@@ -2577,7 +2665,7 @@ function mediaMeta(m,kind){
    والفشل يُعاد بعد دقائق ولا يُعلَّم نهائيًا أبدًا — للظاهر فقط، دون أصول */
 const thumbBatch=new Map();let thumbBatchTimer=null;
 function fetchTgThumb(it){
- return Promise.resolve(null);
+ if(thumbMem.has(it.id))return Promise.resolve(thumbMem.get(it.id));
  if(!mtClient||!it.tgMedia)return Promise.resolve(null);
  if(it.thumbFailAt&&Date.now()-it.thumbFailAt<600000)return Promise.resolve(null);
  return new Promise(res=>{
@@ -2600,7 +2688,7 @@ async function flushThumbBatch(){
    await Promise.all(Array.from({length:Math.min(6,reqs.length)},worker));
   }catch(e){for(const r of reqs){r.it.thumbFailAt=Date.now();r.res(null)}}}}
 async function tgThumbOne(it,m){
- if(!m){it.thumbFailAt=Date.now();await putItem(it);return null}
+ if(!m){it.thumbFailAt=Date.now();return null}
  const meta=mediaMeta(m,it.cat);
  if(it.caption===undefined)it.caption=captionOf(m);
  if(meta.size)it.size=meta.size;if(meta.name)it.name=meta.name;
@@ -2609,13 +2697,13 @@ async function tgThumbOne(it,m){
  let tb=null;
  const doc=m.media&&m.media.document;
  for(const th of (doc&&doc.thumbs)||[]){if(th.bytes&&th.bytes.length>200){tb=th.bytes;break}}
- if(!tb)for(const th of ["m",1,0,"x"]){try{tb=await mtClient.downloadMedia(m,{thumb:th});
+ if(!tb)for(const th of [0,1,"m"]){try{tb=await mtClient.downloadMedia(m,{thumb:th});
    if(tb&&tb.length>200)break;tb=null}catch(e){}}
  if(tb&&tb.length<900000){const t="data:image/jpeg;base64,"+b64e(tb);
-  it.hasThumb=true;it.thumbV2=true;it.thumbFailAt=0;thumbMem.set(it.id,t);
-  try{await putThumb(it.id,t)}catch(e){}
-  await putItem(it);return t}
- it.thumbFailAt=Date.now();await putItem(it);return null}
+  it.hasThumb=true;it.thumbV2=true;it.thumbFailAt=0;
+  thumbMem.set(it.id,t);if(thumbMem.size>300)thumbMem.delete(thumbMem.keys().next().value);
+  return t}
+ it.thumbFailAt=Date.now();return null}
 async function indexMtMedia(dialogs){
  if(indexBusy)return;indexBusy=true;
  try{await indexMtMediaRun(dialogs)}finally{indexBusy=false}}
@@ -3054,7 +3142,7 @@ async function renderFavorites(){const p=favPrefs();
   all.push(i);typeCounts[i.cat]=(typeCounts[i.cat]||0)+1;
   const sk=sourceKind(i);srcCounts[sk]=(srcCounts[sk]||0)+1}
  const q=(($("qf")&&$("qf").value)||"").trim().toLowerCase();
- let list=all.filter(i=>(favType==="all"||i.cat===favType)&&(favSource==="all"||sourceKind(i)===favSource)&&(!q||i._q.includes(q)));
+ let list=all.filter(i=>(favType==="all"||i.cat===favType)&&(favSource==="all"||sourceKind(i)===favSource)&&(!q||i._q.includes(q)||(i.caption&&i.caption.toLowerCase().includes(q))));
  list.sort((a,b)=>p.sort==="name"?(a.name<b.name?-1:a.name>b.name?1:0):p.sort==="big"?b.size-a.size:
   p.sort==="old"?(a.favAt||a.added)-(b.favAt||b.added):(b.favAt||b.added)-(a.favAt||a.added));
  const fl=$("favList");
@@ -3080,7 +3168,7 @@ async function renderSection(sec){
  $("greet").textContent=g;$("chGreet").textContent=g;
  if(name)$("avatar").textContent=name[0];
  renderTg();
- if(sec==="photos"){const allH=await allItems();renderSourceTabs(allH);renderHomeAlbums(allH);renderSync(allH);await renderPhotos()}
+ if(sec==="photos"){await renderPhotos()}
  else if(sec==="albums"){await renderAlbums();
   const allA2=await allItems();renderExcluded(allA2);renderSync(allA2)}
  else if(sec==="vault"){await renderVault();renderRecovery();renderSectionSync()}
@@ -3096,15 +3184,16 @@ function retryWebRecv(){if(webRecvCode)receiveFrom(webRecvCode)}
 if(location.hash.startsWith("#recv=")){const code=location.hash.slice(6).toUpperCase();webRecvCode=code;
  $("webRecv").classList.add("on");
  setTimeout(()=>receiveFrom(code),80)}
-renderAll();
+renderCachedHome();
+requestAnimationFrame(()=>renderAll());
 /* استكمال تنظيف تلقائي لم يكتمل قبل قتل التطبيق + مؤقتات معاينة يتيمة، في وقت خامل */
 setTimeout(()=>{const run=()=>autoCleanOnClose("startup").catch(()=>{});
- if(window.requestIdleCallback)requestIdleCallback(run,{timeout:3000});else run()},1200);
-setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(()=>mtRestore().catch(()=>{}),{timeout:2500});
- else mtRestore().catch(()=>{})},700);
+ if(window.requestIdleCallback)requestIdleCallback(run,{timeout:8000});else run()},6000);
+setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(()=>mtRestore().catch(()=>{}),{timeout:6000});
+ else mtRestore().catch(()=>{})},2500);
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))
  navigator.serviceWorker.register("/sw.js").catch(()=>{});
 </script><script>fetch("https://sahabati.mdeko.workers.dev/api/health").then(r=>r.json()).then(j=>{
- if(j.version&&j.version!=="4.5"){const e=document.getElementById("updBox");
+ if(j.version&&j.version!=="4.6"){const e=document.getElementById("updBox");
   if(e)e.innerHTML='· <a href="https://sahabati.mdeko.workers.dev/download/sahabati.apk" style="color:#0f5fc4;font-weight:700">تحديث '+j.version+' متاح — ثبّته فوق الحالي دون حذف بياناتك</a>'}}).catch(()=>{})</script>
 </body></html>
