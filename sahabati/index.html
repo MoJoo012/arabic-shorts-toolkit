@@ -164,11 +164,11 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
  <div id="albumsSourceTabs"></div>
  <div id="albumsTypeTop" style="position:sticky;top:0;z-index:30;background:#0a1c3f;border:1px solid #ffffff22;border-radius:16px;padding:8px;margin-top:10px">
   <div class="albums" id="albumsTypeGrid" style="grid-template-columns:repeat(3,1fr);margin:0"></div></div>
+ <div id="albumView"></div>
  <div class="search" style="margin-top:16px"><span>🔍</span><input id="qa" placeholder="ابحث في الألبومات…" oninput="deb('albums')"></div>
  <div class="row"><h2 class="sec-t sp">الخط الزمني <span class="muted" id="timelineSource"></span></h2><button class="link" onclick="toggleFav()">★ المفضلة</button><button class="link" onclick="pickFiles('photo')">＋ إضافة صور</button></div>
  <div id="timeline"></div>
  <div class="albums" id="albumsGrid" style="grid-template-columns:repeat(3,1fr)"></div>
- <div id="albumView"></div>
  <div class="vcard" id="uploadCard" style="display:none"></div>
  <div class="vcard"><b>🚫 المستبعدة من المزامنة</b><div class="muted">عناصر أوقفت مزامنتها أو استبعدتها بتفضيلك في أي من القسمين — لا تُحذف أصولها ولا ما سبق رفعه، ويمكن إلغاء الاستبعاد أو الاستئناف أي وقت.</div><div id="excludedList"></div></div>
  <div class="vcard"><div class="row"><div class="sp"><b>حالة المزامنة</b><div class="muted" id="vaultSync">آخر مزامنة: —</div></div>
@@ -1166,7 +1166,8 @@ function newAlbum(){const n=prompt("اسم الألبوم الجديد:");if(!n)
  if(!a.includes(n)){a.push(n);localStorage.setItem("sahabati-albums",JSON.stringify(a))}renderAll();toast("أُنشئ ألبوم "+n)}
 async function openAlbum(name){go("albums");const items=(await allItems()).filter(i=>i.album===name&&sourceKind(i)===sourceView&&(!i.secret||vaultUnlocked));
  $("albumView").innerHTML=`<h2 class="sec-t">${esc(name)} <span class="vcount">${items.length} عنصر</span></h2><div id="albumGrid"></div>`;
- mountGrid($("albumGrid"),items)}
+ mountGrid($("albumGrid"),items);
+ $("albumView").scrollIntoView({behavior:"smooth",block:"start"})}
 const contactsList=()=>{try{return JSON.parse(localStorage.getItem("sahabati-contacts")||"[]")}catch(e){return[]}};
 const contactsCount=()=>contactsList().length;
 async function openAuto(name){if(name==="👤 جهات الاتصال"){go("channels");dlgKind="contacts";
@@ -1180,7 +1181,8 @@ async function openAuto(name){if(name==="👤 جهات الاتصال"){go("chan
  "😀 الملصقات":i=>i.cat==="sticker","👤 جهات الاتصال":i=>i.cat==="contact"};
  const items=all.filter(i=>sourceKind(i)===sourceView&&(!i.secret||vaultUnlocked)&&(map[name]||(()=>false))(i));
  $("albumView").innerHTML=`<h2 class="sec-t">${name} — ${SOURCE_LABEL[sourceView]} <span class="vcount">${items.length} عنصر</span></h2><div id="albumGrid"></div>`;
- mountGrid($("albumGrid"),items)}
+ mountGrid($("albumGrid"),items);
+ $("albumView").scrollIntoView({behavior:"smooth",block:"start"})}
 async function openLinkItem(id){const it=(await allItems()).find(x=>x.id===id);if(!it)return;
  const url=(it.linkMeta&&it.linkMeta.url)||it.url||it.name;
  if(!/^https?:\/\//.test(url))return toast("لا رابط صالحًا مخزنًا لهذا العنصر");
