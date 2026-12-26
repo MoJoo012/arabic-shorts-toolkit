@@ -12308,12 +12308,49 @@ window.__SAKINA_V65=()=>({
         checkBtn=card.querySelector("#updCheck2"),barWrap=card.querySelector("#updBarWrap"),
         bar=card.querySelector("#updBar");
   let manifest=null,plan=null,busy=false;
+  /* 13.38: ضغطة واحدة تكفي — إعادة محاولة تلقائية عند أي تعثر شبكة
+     أو مصدر، فك ضغط احتياطي، تحقق حجم وبصمة، وسبب خطأ صريح لا عام. */
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  async function fetchRetry(url,tries){
+   let last=null;
+   for(let a=0;a<(tries||6);a++){
+    try{
+     const u=url+(url.includes("?")?"&":"?")+"try="+a+"-"+Date.now();
+     const r=await fetch(u,{cache:"no-store"});
+     if(!r.ok)throw new Error("http-"+r.status);
+     return r;
+    }catch(e){last=e;if(a<5)await sleep(400*(a+1));}
+   }
+   throw last||new Error("network");
+  }
+  async function gunzipBytes(gz){
+   try{
+    if(window.DecompressionStream&&window.Blob&&Blob.prototype.stream){
+     const buf=await new Response(new Blob([gz]).stream()
+       .pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+     return new Uint8Array(buf);
+    }
+    throw new Error("no-decompression-stream");
+   }catch(e){
+    if(!window.pako){
+     const el=document.getElementById("sakina-pako");
+     if(el){const s=document.createElement("script");
+      s.textContent=el.textContent;document.body.appendChild(s);s.remove();}
+    }
+    if(window.pako&&window.pako.ungzip)return window.pako.ungzip(gz);
+    throw e;
+   }
+  }
+  async function sha256Hex(bytes){
+   if(!(window.crypto&&crypto.subtle&&crypto.subtle.digest))return null;
+   const d=await crypto.subtle.digest("SHA-256",bytes);
+   return Array.from(new Uint8Array(d)).map(b=>b.toString(16).padStart(2,"0")).join("");
+  }
   checkBtn.onclick=async()=>{
    if(busy)return;busy=true;checkBtn.disabled=true;nowBtn.style.display="none";
    msg.textContent="جارٍ الفحص…";
    try{
-    const r=await fetch(DL+"/update/manifest.json?ts="+Date.now(),{cache:"no-store"});
-    if(!r.ok)throw new Error("http "+r.status);
+    const r=await fetchRetry(DL+"/update/manifest.json");
     manifest=await r.json();
     if(!cur||manifest.build<=cur.build){
      msg.textContent="✅ نسختك هي الأحدث ("+(cur?cur.version:manifest.version)+")، لا يوجد تحديث جديد الآن.";
@@ -12356,31 +12393,51 @@ window.__SAKINA_V65=()=>({
    try{
     show();
     for(const seg of plan.changed){
-     const r=await fetch(DL+"/update/seg/"+seg.sha,{cache:"no-store"});
-     if(!r.ok)throw new Error("seg "+r.status);
-     const reader=r.body.getReader();const parts=[];let got=0;
-     for(;;){const {done:d,value}=await reader.read();if(d)break;
-      parts.push(value);got+=value.length;done+=value.length;show();}
-     const gz=new Uint8Array(got);let off=0;
-     for(const p of parts){gz.set(p,off);off+=p.length;}
-     const txt=await new Response(new Blob([gz]).stream()
-       .pipeThrough(new DecompressionStream("gzip"))).text();
-     let bin="";const bytes=new TextEncoder().encode(txt);
-     for(let i=0;i<bytes.length;i+=32768)
-      bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768));
+     let raw=null,lastErr=null;
+     for(let attempt=0;attempt<6&&!raw;attempt++){
+      try{
+       const before=done;
+       const r=await fetchRetry(DL+"/update/seg/"+seg.sha,3);
+       let gz;
+       if(r.body&&r.body.getReader){
+        const reader=r.body.getReader();const parts=[];let got=0;
+        for(;;){const {done:d,value}=await reader.read();if(d)break;
+         parts.push(value);got+=value.length;done=before+got;show();}
+        gz=new Uint8Array(got);let off=0;
+        for(const p of parts){gz.set(p,off);off+=p.length;}
+       }else{
+        gz=new Uint8Array(await r.arrayBuffer());
+        done=before+gz.length;show();
+       }
+       if(seg.gz&&gz.length!==seg.gz)throw new Error("seg-size-"+gz.length);
+       const bytes=await gunzipBytes(gz);
+       if(bytes.length!==seg.size)throw new Error("seg-raw-size-"+bytes.length);
+       const hex=await sha256Hex(bytes);
+       if(hex&&hex!==seg.sha)throw new Error("seg-sha");
+       raw=bytes;done=before+(seg.gz||gz.length);show();
+      }catch(e){lastErr=e;done=Math.min(done,total);if(attempt<5)await sleep(500*(attempt+1));}
+     }
+     if(!raw)throw lastErr||new Error("seg-download");
+     let bin="";
+     for(let i=0;i<raw.length;i+=32768)
+      bin+=String.fromCharCode.apply(null,raw.subarray(i,i+32768));
      changedMap[seg.name]=btoa(bin);
     }
     bar.style.width="100%";
     msg.textContent="اكتمل التنزيل، جارٍ تركيب التحديث والتحقق منه داخل التطبيق…";
-    const res=window.SakinaUpdate.apply(JSON.stringify(manifest),
+    let res=window.SakinaUpdate.apply(JSON.stringify(manifest),
       JSON.stringify(cur),JSON.stringify(changedMap));
+    if(res!=="ok"){await sleep(700);
+     res=window.SakinaUpdate.apply(JSON.stringify(manifest),
+      JSON.stringify(cur),JSON.stringify(changedMap));}
     if(res!=="ok")throw new Error(res||"apply");
     msg.innerHTML="✅ تم التحديث إلى نسخة <b>"+esc(manifest.version)+
      "</b> داخل التطبيق، وبياناتك كما هي. سيُعاد فتح سَكينة الآن بالنسخة الجديدة…";
     toast("تم تحديث سكينة ✅");
     setTimeout(()=>{try{window.SakinaUpdate.restart();}catch(e){location.reload();}},900);
    }catch(e){
-    msg.innerHTML="تعذر إكمال التحديث الصغير، ونسختك الحالية تعمل كما هي دون أي تغيير. "+
+    msg.innerHTML="تعذر إكمال التحديث الصغير بعد إعادة المحاولة تلقائيًا (السبب: "+
+     esc(String(e&&e.message||e||"غير معروف"))+")، ونسختك الحالية تعمل كما هي دون أي تغيير. "+
      "تأكد من الإنترنت وحاول ثانية، أو حمّل أحدث نسخة كاملة من "+
      '<a href="'+DL+'/sakina.apk">رابط التحميل الدائم</a> وثبّتها فوق الحالية وبياناتك تبقى.';
     nowBtn.disabled=false;checkBtn.disabled=false;busy=false;
@@ -14931,5 +14988,4 @@ setTimeout(navArrows,600);setTimeout(navArrows,2000);
 ["الشجاعة · فرحة نور الكبيرة", "في صباح يوم مشمس جميل خرج نور من بيته متجهًا إلى سوق الحي القديم وهو يردد أذكار الصباح بهدوء. كان نور يحب الشجاعة وقول الحق بأدب حبًا كبيرًا، لكنه واجه في ذلك اليوم موقفًا صغيرًا يحتاج إلى تفكير هادئ وحكمة. سأله زميله في الفصل فادي بفضول: «ماذا ستفعل الآن يا بطل؟» ففكر نور قليلًا قبل أن يجيب. تذكّر نور كلام والديه ومعلمه عن الشجاعة وقول الحق بأدب، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. ردّ نور بأدب: «شكرًا لك، سأفعل ما يرضي الله ويسعد من حولي.» بدأ نور بخطوة صغيرة واثقة، ثم وقف بثبات وقال الحق بأدب واحترام دون خوف وهو يبتسم ويدعو الله أن يتقبل منه. كاد أن يتوقف في منتصف الطريق، لكنه تذكر هدفه الجميل فأكمل بثبات وابتسامة. وقف زميله في الفصل فادي بجانبه يشجعه بكلمات طيبة، فازدادت همته وقويت عزيمته كثيرًا. بعد قليل ظهر أثر الخير واضحًا للجميع، واحترمه الجميع وصار قدوة لأصدقائه في الشجاعة، فعمّت الفرحة المكان كله. احتضنته أمه وقالت بحنان: «أنا فخورة بك يا نور، جعلك الله من الصالحين.» عاد نور إلى بيته سعيدًا، وحكى لأسرته ما حدث قبل أن ينام وقلبه مطمئن راضٍ. العبرة: الشجاع يقول الحق بأدب ولا يخاف إلا الله، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
 ["النظافة · ليلى وقبّعته الحمراء", "ذات يوم من أيام الربيع ذهب ليلى إلى ملعب الحديقة الواسع وهو يحمل قبّعته الحمراء ويبتسم بسعادة ونشاط. عرف ليلى منذ صغره قيمة النظافة وحب الترتيب، وجاء اليوم الذي سيختبر فيه هذا الدرس الجميل بنفسه. نظر إليه زميلتها في الفصل رنا وقال له بلطف: «ما رأيك أن نفكر معًا بهدوء قبل أن نتصرف؟» تذكّر ليلى كلام والديه ومعلمه عن النظافة وحب الترتيب، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال ليلى بثقة وهدوء: «سأفعل الصواب بإذن الله، حتى لو احتاج الأمر إلى قليل من الصبر.» بدأ ليلى بخطوة صغيرة واثقة، ثم نظّف مكانه ورتّب أغراضه وغسل يديه جيدًا بالماء والصابون وهو يبتسم ويدعو الله أن يتقبل منه. لم تكن الخطوة الأولى سهلة، لكنه لم يستسلم ولم يغضب ولم يتراجع عن الخير أبدًا. مدّ زميلتها في الفصل رنا يده إليه بابتسامة، فتعلم ليلى أن التعاون يصنع المعجزات الصغيرة. بعد قليل ظهر أثر الخير واضحًا للجميع، وصار المكان جميلًا نظيفًا وشعر الجميع بالراحة والنشاط، فعمّت الفرحة المكان كله. ابتسم الجميع حوله وقالوا: «شكرًا يا ليلى، لقد علمتنا اليوم درسًا جميلًا لا يُنسى.» في نهاية اليوم جلس ليلى مع أسرته وحكى لهم الحكاية كلها ففرحوا به كثيرًا. العبرة: النظافة من الإيمان، والمكان النظيف يشرح الصدر، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
 ["النظافة · يوم جميل في حياة هنا", "في يوم جمعة مبارك استيقظ هنا مبكرًا وتوجه إلى نادي الأطفال الرياضي وقلبه مليء بالحماس والفرح. تعلّم هنا من أسرته ومعلمه معنى النظافة وحب الترتيب، وكان ينتظر فرصة ليطبقه في حياته اليومية. اقترب منه جاره الطيب محمود وهمس في أذنه: «أنا واثق أنك ستفعل الصواب كعادتك دائمًا.» تذكّر هنا كلام والديه ومعلمه عن النظافة وحب الترتيب، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. أجاب هنا وهو يبتسم: «بسم الله نبدأ، فمن توكل على الله كفاه وأعانه.» بدأ هنا بخطوة صغيرة واثقة، ثم نظّف مكانه ورتّب أغراضه وغسل يديه جيدًا بالماء والصابون وهو يبتسم ويدعو الله أن يتقبل منه. شعر في البداية بقليل من التردد، ثم تذكر أن الله مع الصابرين فاطمأن قلبه تمامًا. شاركه جاره الطيب محمود الفرحة والعمل، فصار اليوم أجمل بصحبة صديق وفيّ مخلص. بعد قليل ظهر أثر الخير واضحًا للجميع، وصار المكان جميلًا نظيفًا وشعر الجميع بالراحة والنشاط، فعمّت الفرحة المكان كله. صفق له الحاضرون بفرح وقالوا: «أحسنت يا هنا، أنت مثال جميل لأطفال حينا.» نام هنا تلك الليلة نومًا هادئًا جميلًا، وهو يحلم بأن يفعل خيرًا جديدًا غدًا. العبرة: النظافة من الإيمان، والمكان النظيف يشرح الصدر، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["النظافة · ريم والدرس الذي لا يُنسى", "في عطلة نهاية الأسبوع كان ريم يلعب قرب مدرسته الجميلة ومعه مصحفه الصغير حين بدأت حكايتنا الجميلة. كان قلب ريم معلقًا بـالنظافة وحب الترتيب، فإذا به أمام موقف حقيقي يثبت فيه صدق ما تعلمه. ابتسم له جارته الطيبة هالة وقال: «تذكّر ما تعلمناه معًا، فالخير دائمًا أقرب مما نظن.» تذكّر ريم كلام والديه ومعلمه عن النظافة وحب الترتيب، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال ريم وعيناه تلمعان: «سأحاول من كل قلبي، والله يحب من يعمل بإخلاص.» بدأ ريم بخطوة صغيرة واثقة، ثم نظّف مكانه ورتّب أغراضه وغسل يديه جيدًا بالماء والصابون وهو يبتسم ويدعو الله أن يتقبل منه. واجهته صعوبة صغيرة في الطريق، فتنفس بعمق ودعا الله أن يعينه ويوفقه للصواب. ساعده جارته الطيبة هالة بلطف ومحبة، فصار العمل أجمل وأسهل حين تعاون الأصدقاء معًا. بعد قليل ظهر أثر الخير واضحًا للجميع، وصار المكان جميلًا نظيفًا وشعر الجميع بالراحة والنشاط، فعمّت الفرحة المكان كله. قال له معلمه بفخر: «بارك الله فيك يا ريم، هكذا يكون المؤمن الصغير الكبير بأخلاقه.» شكر ريم الله على هذا اليوم الجميل، ووعد نفسه أن يكرر هذا الخير كل يوم. العبرة: النظافة من الإيمان، والمكان النظيف يشرح الصدر، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["النظافة · سر ابتسامة سارة", "في أول يوم من الإجازة خرج سارة من بيته متجهًا إلى سوق الحي القديم وهو يردد أذكار الصباح بهدوء. كان سارة يحب النظافة وحب الترتيب حبًا كبيرًا، لكنه واجه في ذلك اليوم موقفًا صغيرًا يحتاج إلى تفكير هادئ وحكمة. سأله صديقه المقرب هشام بفضول: «ماذا ستفعل الآن يا بطل؟» ففكر سارة قليلًا قبل أن يجيب. تذكّر سارة كلام والديه ومعلمه عن النظافة وحب الترتيب، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. ردّ سارة بأدب
+["النظافة · ريم والدرس الذي لا يُنسى", "في عطلة نهاية الأسبوع كان ريم يلعب قرب مدرسته الجميلة ومعه مصحفه الصغير حين بدأت حكايتنا الجميلة. كان قلب ريم معلقًا بـالنظافة وحب الترتيب، فإذا به أمام موقف حقيقي يثبت فيه صدق ما تعلمه. ابتسم له جارته الطيبة هالة وقال: «تذكّر ما تعلمناه معًا، فالخير دائمًا أقرب مما نظن.» تذكّر ريم كل
