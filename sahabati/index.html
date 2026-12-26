@@ -353,7 +353,7 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
  <div class="setrow"><div class="ic">👤</div><div class="sp"><b>اسمك في التطبيق</b><span>يظهر في الترحيب فقط</span></div>
  <input class="inp" id="userName" style="width:130px" placeholder="اسمك" onchange="saveSet();renderAll()"></div></div>
  <button class="btn" style="width:100%;padding:15px;font-size:16px" onclick="syncAll()">☁️ بدء النسخ الاحتياطي الآن</button>
- <div class="muted" style="text-align:center;margin-top:12px"><b>نسختك: سحابتي 4.6</b> <span id="updBox"></span> · سحابتي 4.6 · بلا حد مساحة أو عدد أو حجم من التطبيق · الحد الوحيد سياسة Telegram وسرعة إنترنتك</div>
+ <div class="muted" style="text-align:center;margin-top:12px"><b>نسختك: سحابتي 4.7</b> <span id="updBox"></span> · سحابتي 4.7 · بلا حد مساحة أو عدد أو حجم من التطبيق · الحد الوحيد سياسة Telegram وسرعة إنترنتك</div>
 </div></section>
 </div>
 
@@ -422,9 +422,13 @@ let db;const dbP=new Promise((res,rej)=>{const r=indexedDB.open("sahabati",3);
  r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)});
 const tx=(s,m)=>db.transaction(s,m).objectStore(s);
 const reqP=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
-let itemsCache=null,itemsCacheP=null,itemsVer=0;const thumbPending=new Map();
+let itemsCache=null,itemsCacheP=null,itemsVer=0;const thumbPending=new Map();let _itemById=null,_itemByIdVer=-1;
+function itemById(id){if(!itemsCache)return null;if(_itemByIdVer!==itemsVer){_itemById=new Map(itemsCache.map(x=>[x.id,x]));_itemByIdVer=itemsVer}return _itemById.get(id)||null}
 const yieldUI=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
-function indexItem(it){it._q=((it.name||"")+" "+(it.album||"")+" "+((it.tgMedia&&it.tgMedia.dialogTitle)||"")).toLowerCase();
+function indexItem(it){const _m=it.mime||it.type||"",_n=it.name||"";
+ if((it.cat==="doc"||it.cat==="other")&&(_m.startsWith("video/")||/\.(mp4|mkv|mov|avi|webm|3gp|m4v)$/i.test(_n)))it.cat="video";
+ else if((it.cat==="doc"||it.cat==="other")&&_m.startsWith("image/"))it.cat="image";
+ it._q=((it.name||"")+" "+(it.album||"")+" "+((it.tgMedia&&it.tgMedia.dialogTitle)||"")).toLowerCase();
  if(!it.print)it.print=(it.name||"")+"|"+(it.size||0)+"|"+(it.date||0);return it}
 /* 4.3: تقليص مساحة التطبيق — سبب الـ50MB مع حساب كبير هو سجل فهرس كامل
    الحقول مكررًا لكل عنصر (82 ألف عنصر × حقول مكررة كاسم المحادثة والألبوم
@@ -544,7 +548,7 @@ function scheduleThumbMigration(){if(thumbMigBusy||!thumbPending.size)return;thu
     const t=db.transaction(["thumbs","items"],"readwrite");
     const ts=t.objectStore("thumbs"),is=t.objectStore("items");
     for(const [id,thumb] of batch){ts.put(thumb,id);
-     const it=itemsCache&&itemsCache.find(x=>x.id===id);
+     const it=itemById(id);
      if(it){const copy={...it};delete copy._q;delete copy.print;delete copy.thumb;is.put(encodeItem(copy))}}
     t.oncomplete=res;t.onerror=()=>rej(t.error)});
    for(const [id] of batch)thumbPending.delete(id);
@@ -837,18 +841,20 @@ function pumpThumbs(){while(thumbActive<6&&thumbQ.length){
  if(thumbMem.has(img.dataset.tid)){img.src=thumbMem.get(img.dataset.tid);continue}
  thumbActive++;
  (async()=>{try{const id=img.dataset.tid;
-   const it=itemsCache&&itemsCache.find(x=>x.id===id);
+   const it=itemById(id);
    let t=null;
-   if(it&&(it.cat==="image"||it.cat==="video")&&!it.thumbV2)
-     t=it.tgMedia?await fetchTgThumb(it):await makeLocalThumb(it);
+   if(it&&(it.cat==="image"||it.cat==="video"))
+     t=it.tgMedia?await fetchTgThumb(it):(!it.thumbV2?await makeLocalThumb(it):null);
    if(!t)t=await getThumb(id);
    if(t&&img.isConnected&&img.dataset.tid===id)img.src=t}catch(e){}
   finally{thumbActive--;pumpThumbs()}})()}}
 function cellW(el){const w=(el&&el.clientWidth)||Math.min(window.innerWidth||390,560)-28;
  return Math.max(72,Math.floor((w-14)/3))}
-function phCell(it,extra){const cap=(it.cat==="image"||it.cat==="video")
- ?(it.size?`<span class="cellcap">${fmt(it.size)}${it.w?" · "+it.w+"×"+it.h:""}</span>`:"")
- :`<span class="cellcap"><b>${esc(it.name)}</b>${it.size?fmt(it.size)+" · ":""}${new Date(it.date).toLocaleDateString("ar-EG")}</span>`;
+const shortCap=it=>{const t=((it&&it.caption)||"").replace(/\s+/g," ").trim();return t?esc(t.length>42?t.slice(0,42)+"…":t):""};
+function phCell(it,extra){const _capTxt=shortCap(it);
+ const cap=(it.cat==="image"||it.cat==="video")
+ ?`<span class="cellcap">${_capTxt?_capTxt+" · ":""}${it.size?fmt(it.size):""}${it.w?" · "+it.w+"×"+it.h:""}</span>`
+ :`<span class="cellcap"><b>${esc(it.name)}</b>${_capTxt?_capTxt+" · ":""}${it.size?fmt(it.size)+" · ":""}${new Date(it.date).toLocaleDateString("ar-EG")}</span>`;
  const media=(it.cat==="image"||it.cat==="video")
   ?`<div class="phic">${CAT[it.cat][0]}</div><img data-tid="${it.id}" alt="${esc(it.name)}" loading="lazy" decoding="async" style="position:relative">`
   :(it.hasThumb?`<img data-tid="${it.id}" alt="${esc(it.name)}" loading="lazy" decoding="async">`:`<div class="phic">${CAT[it.cat][0]}</div>`);
@@ -946,7 +952,7 @@ async function renderExcluded(items){const el=$("excludedList");if(!el)return;
  const list=items.filter(i=>syncPrefOf(i));
  if(!list.length){el._vl=null;el.innerHTML='<div class="muted" style="padding:8px 0">لا عناصر موقوفة أو مستبعدة — من فتح أي ملف أو صورة أو فيديو يمكنك إيقاف مزامنته مؤقتًا أو استبعاده نهائيًا.</div>';return}
  vlist(el,list.map(it=>({h:74,it})),row=>{const it=row.it;return `<div class="vfile" style="height:74px"><div class="file"><div class="fic" style="background:${CAT[it.cat][2]}">${CAT[it.cat][0]}</div>
-  <div class="sp"><b>${esc(it.name)}</b><span>${SOURCE_LABEL[sourceKind(it)]} · القسم: ${sectionOf(it)} · ${syncPrefOf(it)==="paused"?"⏸ موقوفة مؤقتًا":"🚫 مستبعدة نهائيًا"}</span></div>
+  <div class="sp"><b>${esc(it.name)}</b>${shortCap(it)?`<span>${shortCap(it)}</span>`:""}<span>${SOURCE_LABEL[sourceKind(it)]} · القسم: ${sectionOf(it)} · ${syncPrefOf(it)==="paused"?"⏸ موقوفة مؤقتًا":"🚫 مستبعدة نهائيًا"}</span></div>
   ${syncPrefOf(it)==="paused"
    ?`<button class="btn sm" onclick="setSyncPref('${it.id}',null)">▶ استئناف</button>`
    :`<button class="btn sm" onclick="setSyncPref('${it.id}',null)">↩ إلغاء الاستبعاد</button>`}</div></div>`})}
@@ -1539,8 +1545,8 @@ async function backfillCaption(it){
  }catch(e){}}
 async function viewItem(id,backfilled){const it=(await allItems()).find(x=>x.id===id);if(!it)return;
  await backfillCaption(it);
- let thumb=it.hasThumb?await getThumb(it.id):null;
- if(!backfilled&&(it.cat==="image"||it.cat==="video")&&!it.thumbV2){
+ let thumb=thumbMem.get(it.id)||null;
+ if(!backfilled&&(it.cat==="image"||it.cat==="video")){
   const t=it.tgMedia?await fetchTgThumb(it).catch(()=>null):await makeLocalThumb(it).catch(()=>null);
   if(t||it.size)return await viewItem(id,true)}
  let media=thumb?`<img class="view" src="${thumb}" alt="${esc(it.name)}">`:`<div style="font-size:64px;text-align:center;padding:26px">${CAT[it.cat][0]}</div>`;
@@ -1644,7 +1650,7 @@ async function renderVault(){const allV=await allItems();renderVaultLock();
  if(!list.length){vl._vl=null;vl.innerHTML=`<div class="empty">🔒<br>لا ملفات سرية في هذا القسم بعد — افتح أي عنصر واضغط «نقل إلى الخزنة السرية»<br>فيختفي عن البحث والمفضلة والخط الزمني حتى تفتح القفل</div>`}
  else vlist(vl,list.map(it=>({h:74,it})),row=>{const it=row.it;return `<div class="vfile" style="height:74px"><div class="file">
   <div class="fic" style="background:${CAT[it.cat][2]}">${CAT[it.cat][0]}</div>
-  <div class="sp"><b>${esc(it.name)}</b><span>${fmt(it.size)} · ${CAT[it.cat][1]} · ${new Date(it.added).toLocaleDateString("ar-EG")} · ${it.chunks.length} جزء ${it.synced?"· ☁✓ سحابي":"· محلي"} · المصدر: ${esc(sourceOf(it))} · القسم: ${sectionOf(it)}${syncPrefOf(it)?" · "+(syncPrefOf(it)==="paused"?"⏸ موقوفة":"🚫 مستبعدة"):""}</span></div>
+  <div class="sp"><b>${esc(it.name)}</b>${shortCap(it)?`<span>${shortCap(it)}</span>`:""}<span>${fmt(it.size)} · ${CAT[it.cat][1]} · ${new Date(it.added).toLocaleDateString("ar-EG")} · ${it.chunks.length} جزء ${it.synced?"· ☁✓ سحابي":"· محلي"} · المصدر: ${esc(sourceOf(it))} · القسم: ${sectionOf(it)}${syncPrefOf(it)?" · "+(syncPrefOf(it)==="paused"?"⏸ موقوفة":"🚫 مستبعدة"):""}</span></div>
   <button class="btn sm ghost" onclick="viewItem('${it.id}')">فتح</button>
   <button class="btn sm ghost" onclick="toggleFavItem('${it.id}')">${it.fav?"★":"☆"}</button>
   <button class="btn sm gold" onclick="downloadItem('${it.id}')">⬇</button></div></div>`});
@@ -1786,7 +1792,7 @@ async function openSyncSelection(focusKind){if(focusKind==="phone"||focusKind===
  const groups={phone:items.filter(i=>sourceKind(i)==="phone"),pc:items.filter(i=>sourceKind(i)==="pc")};
  const row=it=>`<label class="file" style="cursor:pointer"><input type="checkbox" class="syncPick" value="${it.id}" checked style="width:22px;height:22px;flex:none">
   <div class="fic" style="background:${CAT[it.cat][2]}">${CAT[it.cat][0]}</div>
-  <div class="sp"><b>${esc(it.name)}</b><span>${fmt(it.size)} · ${CAT[it.cat][1]} · القسم: ${sectionOf(it)} · ${new Date(it.date).toLocaleDateString("ar-EG")}</span></div></label>`;
+  <div class="sp"><b>${esc(it.name)}</b>${shortCap(it)?`<span>${shortCap(it)}</span>`:""}<span>${fmt(it.size)} · ${CAT[it.cat][1]} · القسم: ${sectionOf(it)} · ${new Date(it.date).toLocaleDateString("ar-EG")}</span></div></label>`;
  const pickBtns=kind=>`<div class="row" style="margin-top:8px;flex-wrap:wrap">
   <button class="btn sm" onclick="pickFiles('sync-${kind}')">＋ اختيار ملفات ${kind==="phone"?"الهاتف":"الكمبيوتر"}</button>
   <button class="btn sm ghost" onclick="pickFolder('sync-${kind}')">＋ اختيار مجلد ${kind==="phone"?"الهاتف":"الكمبيوتر"}</button></div>`;
@@ -2088,7 +2094,7 @@ async function openSendQueue(kind,focusId){
  <div id="queueList" style="margin-top:8px">${items.map(it=>`<label class="file" style="cursor:pointer">
   <input type="checkbox" class="queuePick" value="${it.id}" data-size="${it.size||0}" ${(!focusId||focusId===it.id)?"checked":""} onchange="updateQueueTotal()" style="width:22px;height:22px;flex:none">
   <div class="fic" style="background:${CAT[it.cat][2]}">${CAT[it.cat][0]}</div>
-  <div class="sp"><b>${esc(it.name)}</b><span>${fmt(it.size)} · ${CAT[it.cat][1]} · ${new Date(it.date).toLocaleDateString("ar-EG")}${it.watchPath?" · "+esc(it.watchPath):""} · في قائمة الانتظار، لم يُرفع</span></div></label>`).join("")}</div>
+  <div class="sp"><b>${esc(it.name)}</b>${shortCap(it)?`<span>${shortCap(it)}</span>`:""}<span>${fmt(it.size)} · ${CAT[it.cat][1]} · ${new Date(it.date).toLocaleDateString("ar-EG")}${it.watchPath?" · "+esc(it.watchPath):""} · في قائمة الانتظار، لم يُرفع</span></div></label>`).join("")}</div>
  <div class="muted" id="queueTotal" style="margin-top:10px"></div>
  <div class="row" style="margin-top:12px;flex-wrap:wrap">
  <button class="btn" style="flex:1;padding:14px" onclick="confirmSendQueue('${kind}')">☁ تحويل المختار إلى Telegram</button>
@@ -2303,7 +2309,7 @@ async function mtStartQr(){
   await encLocal("sahabati-mt-creds",{apiId,apiHash});
   const saved=await decLocal("sahabati-mt-session");
   mtClient=new TelegramClient(new StringSession(saved&&saved.session?saved.session:""),apiId,apiHash,{connectionRetries:5,
-   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.6",langCode:"ar"});
+   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.7",langCode:"ar"});
   await mtClient.connect();await saveMtSession();
   if(await mtTimeout(mtClient.isUserAuthorized(),12000,"فحص الجلسة السابقة").catch(()=>false)){
    mtDiagSet({stage:"الجلسة السابقة مؤكدة",authorized:true,hasCreds:true,hasSession:true});
@@ -2508,7 +2514,7 @@ async function mtRestore(force){
     if(mtClient){try{await mtTimeout(mtClient.disconnect(),3000,"إغلاق الاتصال القديم")}catch(e){}}
     const {TelegramClient,StringSession}=await loadMtproto();
     mtClient=new TelegramClient(new StringSession(sess.session),creds.apiId,creds.apiHash,
-     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.6",langCode:"ar"});
+     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"4.7",langCode:"ar"});
     mtLoginDone=false}
    try{
     await mtTimeout(mtClient.connect(),15000,"الاتصال بـ Telegram");
@@ -2632,8 +2638,10 @@ function mediaKind(m){
  const doc=m.media.document;
  if(doc){const mime=doc.mimeType||"";
   const attrs=doc.attributes||[];
+  const nm0=(attrs.find(a=>a.fileName)||{}).fileName||"";
+  if(mime.startsWith("video/")||attrs.some(a=>/Video|Animated/.test(a.className||""))||/\.(mp4|mkv|mov|avi|webm|3gp|m4v)$/i.test(nm0))return"video";
   if(attrs.some(a=>(a.className||"").includes("Sticker"))||mime==="image/webp"&&attrs.length)return"sticker";
-  if(mime.startsWith("video/"))return"video";
+  if(mime.startsWith("image/"))return"image";
   if(mime.startsWith("audio/")||attrs.some(a=>a.voice))return"audio";
   const nm=(attrs.find(a=>a.fileName)||{}).fileName||"";
   if(/\.(zip|rar|7z|tar|gz|iso)$/i.test(nm))return"archive";
@@ -2695,10 +2703,10 @@ async function tgThumbOne(it,m){
  it.mime=meta.mime||it.mime;it.w=meta.w||it.w;it.h=meta.h||it.h;it.dur=meta.dur||it.dur;
  if(m.date)it.date=m.date*1000;
  let tb=null;
- const doc=m.media&&m.media.document;
- for(const th of (doc&&doc.thumbs)||[]){if(th.bytes&&th.bytes.length>200){tb=th.bytes;break}}
- if(!tb)for(const th of [0,1,"m"]){try{tb=await mtClient.downloadMedia(m,{thumb:th});
-   if(tb&&tb.length>200)break;tb=null}catch(e){}}
+ for(const th of ["m","x",1]){try{tb=await mtClient.downloadMedia(m,{thumb:th});
+   if(tb&&tb.length>1500)break;tb=null}catch(e){}}
+ if(!tb){const doc=m.media&&m.media.document;
+  for(const th of (doc&&doc.thumbs)||[]){if(th.bytes&&th.bytes.length>200){tb=th.bytes;break}}}
  if(tb&&tb.length<900000){const t="data:image/jpeg;base64,"+b64e(tb);
   it.hasThumb=true;it.thumbV2=true;it.thumbFailAt=0;
   thumbMem.set(it.id,t);if(thumbMem.size>300)thumbMem.delete(thumbMem.keys().next().value);
@@ -2861,9 +2869,9 @@ async function indexDlgMedia(i,silent){const m=(window._dlgMsgs||[])[i];if(!m||!
 async function hydrateDlgThumbs(){await Promise.all([...document.querySelectorAll(".dlgThumb:not([data-done])")].map(async el=>{
  el.dataset.done="1";const i=+el.dataset.i;const m=(window._dlgMsgs||[])[i];if(!m||!curDlg)return;
  const id="tg-"+String(curDlg.id)+"-"+m.id;let t=thumbMem.get(id);
- if(!t){try{t=await getThumb(id)}catch(e){}}
+ if(!t&&(m.kind==="image"||m.kind==="video")){try{t=await fetchTgThumb({id,cat:m.kind,caption:m.text||"",tgMedia:{dialogId:String(curDlg.id),msgId:m.id}})}catch(e){}}
  if(t&&el.isConnected)el.innerHTML=`<img src="${t}" alt="" style="width:100%;max-height:320px;object-fit:cover;border-radius:12px;display:block">`;
- else if(el.isConnected)el.innerHTML=(m.kind==="video"?"🎬":"🖼")+" اضغط للفتح — لا جلب تلقائي"}))}
+ else if(el.isConnected)el.innerHTML=(m.kind==="video"?"🎬":"🖼")+" اضغط للفتح"}))}
 function renderDlgMsgs(v,note){const msgs=window._dlgMsgs||[];
  v.innerHTML=`<div class="muted" id="dlgMsgCount">${msgs.length} رسالة معروضة${note?" · "+note:""} — مرّر بحرية وحمّل الأقدم بدفعات</div>
   <div id="dlgMsgs">${msgs.map((m,i)=>dlgMsgHtml(m,i)).join("")||'<div class="empty">لا رسائل بعد</div>'}</div>
@@ -3158,7 +3166,7 @@ async function renderFavorites(){const p=favPrefs();
  vlist(fl,rows,row=>{
   if(row.label!=null)return `<div class="dateh vhead" style="height:42px;margin:0;padding-top:14px">${row.label}</div>`;
   const it=row.it;return `<div class="vfile" style="height:74px"><div class="file"><div class="fic" style="background:${CAT[it.cat][2]}">${CAT[it.cat][0]}</div>
-    <div class="sp"><b>${esc(it.name)}</b><span>${CAT[it.cat][1]} · ${SOURCE_LABEL[sourceKind(it)]} · أُضيف للمفضلة ${new Date(it.favAt||it.added).toLocaleDateString("ar-EG")} · ${fmt(it.size)}</span></div>
+    <div class="sp"><b>${esc(it.name)}</b>${shortCap(it)?`<span>${shortCap(it)}</span>`:""}<span>${CAT[it.cat][1]} · ${SOURCE_LABEL[sourceKind(it)]} · أُضيف للمفضلة ${new Date(it.favAt||it.added).toLocaleDateString("ar-EG")} · ${fmt(it.size)}</span></div>
     <button class="btn sm ghost" onclick="toggleFavItem('${it.id}')">★ إزالة</button>
     <button class="btn sm" onclick="viewItem('${it.id}')">فتح</button></div></div>`})}
 async function renderSection(sec){
@@ -3194,6 +3202,6 @@ setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(()=>mtRestore(
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))
  navigator.serviceWorker.register("/sw.js").catch(()=>{});
 </script><script>fetch("https://sahabati.mdeko.workers.dev/api/health").then(r=>r.json()).then(j=>{
- if(j.version&&j.version!=="4.6"){const e=document.getElementById("updBox");
+ if(j.version&&j.version!=="4.7"){const e=document.getElementById("updBox");
   if(e)e.innerHTML='· <a href="https://sahabati.mdeko.workers.dev/download/sahabati.apk" style="color:#0f5fc4;font-weight:700">تحديث '+j.version+' متاح — ثبّته فوق الحالي دون حذف بياناتك</a>'}}).catch(()=>{})</script>
 </body></html>
