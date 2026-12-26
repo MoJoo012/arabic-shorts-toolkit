@@ -549,6 +549,13 @@ async function cleanPreviewTemps(){let n=0;
   else names.push("sahabati-preview.tmp");
   for(const name of names){try{await root.removeEntry(name);n++}catch(e){}}}}catch(e){}
  return n}
+async function pruneDlgCache(){let removed=0;
+ try{await dbP;let reg=JSON.parse(localStorage.getItem("sahabati-dlgcache-reg")||"[]");
+  while(reg.length>120){const old=reg.shift();removed++;
+   try{dlgMsgMem.delete(old)}catch(e){}
+   try{await reqP(tx("kv","readwrite").delete("dlgmsgs:"+old))}catch(e){}}
+  localStorage.setItem("sahabati-dlgcache-reg",JSON.stringify(reg))}catch(e){}
+ return removed}
 async function autoCleanOnClose(reason){
  if(autoCleanBusy)return{skipped:true,reason};
  const now=Date.now();let last=0,pending=false;
@@ -561,14 +568,15 @@ async function autoCleanOnClose(reason){
   if(reason==="pagehide"&&pvActive){await cleanupPreview();previewTemps=1}
   else if(!pvActive)previewTemps=await cleanPreviewTemps();
   const diagRemoved=trimOldDiag(now);
+  const dlgRemoved=await pruneDlgCache();
   /* فحص المصغرات لا يتكرر بثقل مع كل تبديل تطبيق: فقط إن أُضيفت مصغرات
      جديدة أو بقي تنظيف معلق أو مرت 6 ساعات منذ آخر تنظيف */
   let thumbs={removed:0,total:0,skipped:true};
-  if(thumbsDirty||forced||now-last>6*3600*1000){
+  if(thumbsDirty||forced||reason==="pagehide"||now-last>6*3600*1000){
    thumbs=await pruneThumbs();thumbsDirty=false}
   try{localStorage.setItem("sahabati-auto-clean-at",String(Date.now()));
    localStorage.removeItem("sahabati-auto-clean-pending")}catch(e){}
-  return{reason,previewTemps,diagRemoved,
+  return{reason,previewTemps,diagRemoved,dlgRemoved,
    thumbsRemoved:thumbs.removed||0,thumbsSkipped:!!thumbs.skipped}}
  catch(e){return{reason,error:String(e&&e.message||e)}}
  finally{autoCleanBusy=false}}
