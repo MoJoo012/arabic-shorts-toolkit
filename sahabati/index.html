@@ -338,7 +338,7 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
  <div class="setrow"><div class="ic">👤</div><div class="sp"><b>اسمك في التطبيق</b><span>يظهر في الترحيب فقط</span></div>
  <input class="inp" id="userName" style="width:130px" placeholder="اسمك" onchange="saveSet();renderAll()"></div></div>
  <button class="btn" style="width:100%;padding:15px;font-size:16px" onclick="syncAll()">☁️ بدء النسخ الاحتياطي الآن</button>
- <div class="muted" style="text-align:center;margin-top:12px">سحابتي 3.5 · بلا حد مساحة أو عدد أو حجم من التطبيق · الحد الوحيد سياسة Telegram وسرعة إنترنتك</div>
+ <div class="muted" style="text-align:center;margin-top:12px"><b>نسختك: سحابتي 3.6</b> <span id="updBox"></span> · سحابتي 3.6 · بلا حد مساحة أو عدد أو حجم من التطبيق · الحد الوحيد سياسة Telegram وسرعة إنترنتك</div>
 </div></section>
 </div>
 
@@ -1870,7 +1870,7 @@ async function mtStartQr(){
   await encLocal("sahabati-mt-creds",{apiId,apiHash});
   const saved=await decLocal("sahabati-mt-session");
   mtClient=new TelegramClient(new StringSession(saved&&saved.session?saved.session:""),apiId,apiHash,{connectionRetries:5,
-   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"3.5",langCode:"ar"});
+   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"3.6",langCode:"ar"});
   await mtClient.connect();await saveMtSession();
   if(await mtTimeout(mtClient.isUserAuthorized(),12000,"فحص الجلسة السابقة").catch(()=>false)){
    mtDiagSet({stage:"الجلسة السابقة مؤكدة",authorized:true,hasCreds:true,hasSession:true});
@@ -2068,7 +2068,7 @@ async function mtRestore(force){
     if(mtClient){try{await mtTimeout(mtClient.disconnect(),3000,"إغلاق الاتصال القديم")}catch(e){}}
     const {TelegramClient,StringSession}=await loadMtproto();
     mtClient=new TelegramClient(new StringSession(sess.session),creds.apiId,creds.apiHash,
-     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"3.5",langCode:"ar"});
+     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"3.6",langCode:"ar"});
     mtLoginDone=false}
    try{
     await mtTimeout(mtClient.connect(),15000,"الاتصال بـ Telegram");
@@ -2325,12 +2325,36 @@ function renderDialogs(){
    <span class="sp"><b>${esc(d.title)} ${d.pinned?"📌":""} ${d.unread?"· "+d.unread+" جديد":""}</b>
    <span>${kinds[d.kind]}${d.username?" · @"+esc(d.username):""}${d.date?" · "+new Date(d.date).toLocaleDateString("ar-EG"):""}${d.last?" · "+esc(d.last):""}</span></span></button></div>`})}
 let dlgOldestId=null,dlgEntityCache=null;
-function dlgMsgHtml(m,i){const kind=mediaKind(m);return `<div class="post">
+function linkify(t){return esc(t).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener" style="color:#0f5fc4;overflow-wrap:anywhere">${u}</a>`)}
+function dlgMsgHtml(m,i){const kind=mediaKind(m);const meta=kind?mediaMeta(m,kind):null;const lm=linkMetaOf(m);
+ const visual=kind==="image"||kind==="video"||kind==="sticker";
+ return `<div class="post">
   <div class="muted">${m.date?new Date(m.date*1000).toLocaleString("ar-EG"):""}${m.out?" · أنت":""}</div>
-  ${m.message?`<div style="white-space:pre-wrap;line-height:1.8">${esc(m.message)}</div>`:""}
-  ${kind?`<div class="muted">📎 ${esc(mediaMeta(m,kind).name)}${mediaMeta(m,kind).size?" · "+fmt(mediaMeta(m,kind).size):""} · القسم: ${sectionOf({cat:kind})}</div>
-  <button class="btn sm" style="width:100%;margin-top:8px" onclick="saveMtMedia(${i})">🔒 حفظ المرفق إلى الخزنة</button>`:""}
+  ${m.message?`<div style="white-space:pre-wrap;line-height:1.8">${linkify(m.message)}</div>`:""}
+  ${lm&&lm.title?`<a class="lcard" style="display:block;text-decoration:none;color:inherit" href="${esc(lm.url)}" target="_blank" rel="noopener"><b>🔗 ${esc(lm.title)}</b>${lm.desc?`<div class="muted">${esc(lm.desc)}</div>`:""}<div class="muted" style="overflow-wrap:anywhere">${esc(lm.url)}</div></a>`:""}
+  ${kind&&kind!=="link"?`<button class="btn ghost" style="width:100%;text-align:right;color:inherit;border-color:#dbe7fa;padding:8px" onclick="openDlgMedia(${i})">
+   ${visual?`<span class="dlgThumb" data-i="${i}" style="display:block;min-height:120px;border-radius:12px;background:#14213d;color:#fff;text-align:center;padding:44px 8px">${kind==="video"?"🎬":"🖼"} اضغط للفتح</span>`:""}
+   <span class="muted">📎 ${esc(meta.name)}${meta.size?" · "+fmt(meta.size):""}${meta.w?" · "+meta.w+"×"+meta.h:""} · القسم: ${sectionOf({cat:kind})} · اضغط للفتح والمعاينة</span></button>
+  <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm sp" onclick="indexDlgMedia(${i})">📎 فهرسة في قسمه</button>
+  <button class="btn sm sp" onclick="saveMtMedia(${i})">🔒 حفظ إلى الخزنة</button></div>`:""}
  </div>`}
+async function openDlgMedia(i){const m=(window._dlgMsgs||[])[i];if(!m)return;await indexDlgMedia(i,true);
+ const items=await allItems();const it=items.find(x=>x.tgMedia&&x.tgMedia.msgId===m.id&&String(x.tgMedia.dialogId)===String(curDlg&&curDlg.id));
+ if(it)openItem(it.id);else toast("تعذرت فهرسة المرفق — حاول ثانية")}
+async function indexDlgMedia(i,silent){const m=(window._dlgMsgs||[])[i];if(!m||!curDlg)return;
+ const kind=mediaKind(m);if(!kind||kind==="link")return;const meta=mediaMeta(m,kind);
+ const id="tg-"+String(curDlg.id)+"-"+m.id;const items=await allItems();
+ if(!items.find(x=>x.id===id)){await putItem({id,name:meta.name,size:meta.size,cat:kind,mime:meta.mime,w:meta.w,h:meta.h,dur:meta.dur,
+  album:"من Telegram",date:m.date?m.date*1000:Date.now(),added:Date.now(),chunks:[],synced:true,source:"telegram-account",
+  tgMedia:{dialogId:String(curDlg.id),msgId:m.id,dialogTitle:curDlg.title||"Telegram",username:curDlg.username||""},
+  linkMeta:linkMetaOf(m),thumb:null,thumbV2:false,fav:false});renderAll()}
+ if(!silent)toast("📎 فُهرس «"+meta.name+"» في قسمه")}
+async function hydrateDlgThumbs(){for(const el of document.querySelectorAll(".dlgThumb:not([data-done])")){
+ el.dataset.done="1";const i=+el.dataset.i;const m=(window._dlgMsgs||[])[i];if(!m||!curDlg)continue;
+ const id="tg-"+String(curDlg.id)+"-"+m.id;let t=thumbMem.get(id);
+ if(!t){try{t=await getThumb(id)}catch(e){}}
+ if(t)el.innerHTML=`<img src="${t}" alt="" style="width:100%;max-height:320px;object-fit:cover;border-radius:12px;display:block">`;
+ else el.innerHTML=(mediaKind(m)==="video"?"🎬":"🖼")+" اضغط للفتح — لا جلب تلقائي"}}
 async function openDialog(id){
  const d=mtDialogs().find(x=>x.id===id);curDlg=d;
  const v=openPage(d?d.title:"محادثة","رسائل أحدث أولًا — حمّل الأقدم بدفعات، دون تحميل كل التاريخ");
@@ -2340,23 +2364,25 @@ async function openDialog(id){
   if(!entity){entity=await mtClient.getEntity(id.startsWith("-")?id:Number(id)).catch(()=>mtClient.getEntity(id));
    dlgEntityById.set(String(id),entity)}
   dlgEntityCache=entity;
-  const msgs=await mtClient.getMessages(entity,{limit:30});
+  const msgs=await mtClient.getMessages(entity,{limit:15});
   window._dlgMsgs=msgs.slice();
   dlgOldestId=msgs.length?msgs[msgs.length-1].id:null;
   v.innerHTML=`<div class="muted" id="dlgMsgCount">${msgs.length} رسالة أحدث معروضة — مرّر بحرية وحمّل الأقدم بدفعات</div>
    <div id="dlgMsgs">${msgs.map((m,i)=>dlgMsgHtml(m,i)).join("")||'<div class="empty">لا رسائل بعد</div>'}</div>
    <button class="btn" id="dlgOlderBtn" style="width:100%;margin-top:12px" onclick="loadOlderDialog()">⬆ تحميل رسائل أقدم</button>`;
+  hydrateDlgThumbs();setTimeout(()=>loadOlderDialog(true),50);
  }catch(e){v.innerHTML='<div class="empty">تعذر الفتح: '+esc(mtErr(e))+'</div>'}}
-async function loadOlderDialog(){
+async function loadOlderDialog(auto){
  if(!mtClient||!dlgEntityCache||!dlgOldestId)return;
  const btn=$("dlgOlderBtn");if(btn){btn.disabled=true;btn.textContent="جارٍ تحميل الأقدم…"}
- try{const msgs=await mtClient.getMessages(dlgEntityCache,{limit:30,offsetId:dlgOldestId});
+ try{const msgs=await mtClient.getMessages(dlgEntityCache,{limit:auto?15:30,offsetId:dlgOldestId});
   if(!msgs.length){if(btn)btn.textContent="لا رسائل أقدم";return}
   const base=window._dlgMsgs.length;
   window._dlgMsgs=window._dlgMsgs.concat(msgs);
   dlgOldestId=msgs[msgs.length-1].id;
   $("dlgMsgs").insertAdjacentHTML("beforeend",msgs.map((m,i)=>dlgMsgHtml(m,base+i)).join(""));
   const c=$("dlgMsgCount");if(c)c.textContent=window._dlgMsgs.length+" رسالة معروضة — حمّل الأقدم بدفعات";
+  hydrateDlgThumbs();
   if(btn){btn.disabled=false;btn.textContent="⬆ تحميل رسائل أقدم"}}
  catch(e){if(btn){btn.disabled=false;btn.textContent="تعذر التحميل — حاول ثانية"}}}
 async function saveMtMedia(i){
@@ -2432,10 +2458,10 @@ function renderChanView(title){const tabs=[["posts","المنشورات"],["phot
  chanTab(null,"posts")}
 let chanTabKind="posts",chanShown=30;
 function chanPostHtml(p){const i=curPosts.indexOf(p);return `<div class="post">
-  <div class="muted">${esc(p.date||"")}</div>${p.text?`<div style="white-space:pre-wrap;line-height:1.8">${esc(p.text)}</div>`:""}
-  ${p.photo?`<img src="${esc(p.photo)}" alt="" loading="lazy" decoding="async">`:""}
+  <div class="muted">${esc(p.date||"")}</div>${p.text?`<div style="white-space:pre-wrap;line-height:1.8">${linkify(p.text)}</div>`:""}
+  ${p.photo?`<a href="${esc(p.link||p.photo)}" target="_blank" rel="noopener"><img src="${esc(p.photo)}" alt="" loading="lazy" decoding="async"></a>`:""}
   ${p.file?`<div class="muted">📎 ${esc(p.file)}</div>`:""}
-  ${p.link?`<div class="muted" style="overflow-wrap:anywhere">🔗 ${esc(p.link)}</div>`:""}
+  ${p.link?`<div style="overflow-wrap:anywhere">🔗 <a href="${esc(p.link)}" target="_blank" rel="noopener" style="color:#0f5fc4">${esc(p.link)}</a></div>`:""}
   <button class="btn sm" style="width:100%;margin-top:10px" onclick="savePost(${i})">🔒 حفظ إلى الخزنة</button></div>`}
 function chanTab(btn,k){if(btn)document.querySelectorAll("#pageOvBody .chip").forEach(c=>c.classList.toggle("on",c===btn));
  chanTabKind=k;chanShown=30;renderChanPosts()}
@@ -2638,4 +2664,7 @@ setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(()=>mtRestore(
  else mtRestore().catch(()=>{})},700);
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))
  navigator.serviceWorker.register("/sw.js").catch(()=>{});
-</script></body></html>
+</script><script>fetch("https://sahabati.mdeko.workers.dev/api/health").then(r=>r.json()).then(j=>{
+ if(j.version&&j.version!=="3.6"){const e=document.getElementById("updBox");
+  if(e)e.innerHTML='· <a href="https://sahabati.mdeko.workers.dev/download/sahabati.apk" style="color:#0f5fc4;font-weight:700">تحديث '+j.version+' متاح — ثبّته فوق الحالي دون حذف بياناتك</a>'}}).catch(()=>{})</script>
+</body></html>
