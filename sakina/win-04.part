@@ -14689,6 +14689,692 @@ window.__SAKINA_V71=async()=>{
 };
 })();
 
+/* ===== سَكينة 13.43: شهرزاد من أول إطار — مخزن مزدوج بنيوي =====
+   ديكو على 13.42: «يعرض صفحة بخط اخر غير شهرزاد ثم يعدل بعدها
+   لخط شهرزاد عند تقليبي لصفح القران» و«حتي بدون توسيع».
+
+   السبب البنيوي: الصفحة الجديدة كانت تُرسم مباشرة في الواجهة
+   (innerHTML في app17 للعادي وapp19 للموسع) ثم تصلها الملاءمة
+   (fit17 في rAF ومؤقتات، fit19) وتثبيت متغير الخط والتجويد
+   وأرقام الآيات في إطارات لاحقة من طبقات app59/67/69/70.
+   فحص Chromium لم يلتقط ما يراه WebView الهاتف: إطار أول بخط
+   آخر/حجم آخر ثم تعديل ظاهر لشهرزاد.
+
+   الحل بنيوي لا تجميلي — مخزن مزدوج (double buffer):
+   - الصفحة الحالية الصحيحة تبقى ظاهرة كدرع (نسخة مجمدة) فوق
+     إطار القراءة، في العادي والموسع والواجهتين.
+   - الصفحة الجديدة تُرسم وتُجهّز خلف الدرع كاملة: خط شهرزاد
+     محمّل فعليًا بنصها هي، تجويد مطبق، أرقام شرقية، ملاءمة
+     مستقرة عبر إطارين.
+   - عند اكتمالها فقط يُبدَّل الدرع بنسختها في عملية واحدة
+     (إطار واحد)، فلا يرى المستخدم أي إطار وسيط بخط آخر ولا
+     تعديلًا لاحقًا ظاهرًا.
+   - عند أول فتح: الدرع بلون خلفية الصفحة حتى تكتمل، بدل أي
+     خط آخر.
+   - تجهيز مسبق لحروف الصفحتين المجاورتين بعد كل استقرار حتى
+     يكون التقليب التالي جاهزًا. */
+(function(){
+"use strict";
+S.fs=S.fs||{};S.custom=S.custom||{};
+const FONTS={
+ amiri:"'Amiri Quran','Amiri',serif",
+ scheherazade:"'SakinaScheherazade','Amiri Quran','Amiri',serif",
+ naskh:"'SakinaNaskh','Amiri Quran',serif",
+ markazi:"'SakinaMarkazi','Amiri Quran',serif",
+ system:"system-ui,'Segoe UI',Tahoma,Arial,sans-serif"};
+const FONT_NAMES={scheherazade:"SakinaScheherazade",naskh:"SakinaNaskh",
+ markazi:"SakinaMarkazi",amiri:"Amiri Quran"};
+
+const style=document.createElement("style");
+style.textContent=`
+.sakina-page-shield{position:absolute!important;inset:0!important;
+ z-index:6!important;pointer-events:none!important;margin:0!important;
+ width:100%!important;height:100%!important;overflow:hidden!important}
+.sakina-page-shield .ayah,.sakina-page-shield .r17-basmala,
+.sakina-page-shield .fs19-word{
+ font-family:var(--sakina-qfont,'SakinaScheherazade',serif)!important}
+`;
+document.head.appendChild(style);
+
+function chosenFont(){
+ if(!S.custom.quranFontUserSet||!FONTS[S.fs.fontFamily])
+  return "scheherazade";
+ return S.fs.fontFamily;
+}
+function pinFontVar(){
+ const fam=FONTS[chosenFont()],root=document.documentElement;
+ if(root.style.getPropertyValue("--sakina-qfont")!==fam)
+  root.style.setProperty("--sakina-qfont",fam);
+ if(root.style.getPropertyValue("--read-family")!==fam)
+  root.style.setProperty("--read-family",fam);
+}
+
+/* نسخة مجمدة نظيفة من إطار الصفحة: بلا معرفات أو سمات تحكم
+   مكررة حتى لا تربك أي طبقة أخرى تبحث بسمات البيانات */
+function cloneFrame(frame){
+ const c=frame.cloneNode(true);
+ c.querySelectorAll(".sakina-page-shield").forEach(n=>n.remove());
+ c.removeAttribute("id");
+ c.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"));
+ const strip=n=>{
+  [...n.attributes].forEach(a=>{
+   if((a.name.startsWith("data-r17-")&&a.name!=="data-r17-bg")||
+      a.name.startsWith("data-fs19-")||
+      a.name==="onclick"||a.name==="data-page-mark"||
+      a.name==="data-reader17")
+    n.removeAttribute(a.name);});
+ };
+ strip(c);c.querySelectorAll("*").forEach(strip);
+ c.classList.add("sakina-page-shield");
+ c.setAttribute("aria-hidden","true");
+ return c;
+}
+function blankShield(frame){
+ const c=document.createElement("div");
+ c.className=frame.className+" sakina-page-shield";
+ c.setAttribute("aria-hidden","true");
+ c.style.background=frame.style.background||"#ffffff";
+ c.style.color=frame.style.color||"";
+ return c;
+}
+
+/* سطحا القراءة: العادي داخل #page والموسع داخل #fsReader */
+const surfaces={
+ normal:{frameSel:"#page [data-reader17] .r17-frame",last:null,
+  shield:null,frame:null,token:0,settledPage:null},
+ fs:{frameSel:"#fsReader.open .fs19-frame",last:null,
+  shield:null,frame:null,token:0,settledPage:null}
+};
+function pageNoOf(frame){
+ const foot=frame.querySelector(".r17-foot");
+ const m=foot&&foot.textContent.match(/\d+/);
+ return m?+m[0]:null;
+}
+function ensureShield(surf){
+ const frame=document.querySelector(surf.frameSel);
+ if(!frame){surf.frame=null;surf.shield=null;return null}
+ if(surf.frame!==frame||!surf.shield||surf.shield.parentNode!==frame){
+  surf.frame=frame;
+  frame.querySelectorAll(":scope > .sakina-page-shield")
+   .forEach(n=>n.remove());
+  /* صفحة سابقة صحيحة تبقى ظاهرة؛ أول فتح درع بلون الخلفية */
+  surf.shield=surf.last?cloneFrame(surf.last):blankShield(frame);
+  frame.appendChild(surf.shield);
+  scheduleSettle(surf,true);
+ }
+ return frame;
+}
+const raf=()=>new Promise(r=>requestAnimationFrame(r));
+async function fontReadyFor(frame){
+ const name=FONT_NAMES[chosenFont()];
+ if(!name||!document.fonts)return true;
+ try{
+  if(window.__sakinaLoadFonts)__sakinaLoadFonts();
+  const inner=frame.querySelector(".r17-inner,.fs19-inner");
+  const sample=inner?inner.textContent.slice(0,400):"بِسْمِ ٱللَّهِ";
+  await Promise.race([
+   document.fonts.load("40px '"+name+"'",sample),
+   new Promise(r=>setTimeout(r,700))]);
+  return document.fonts.check("40px '"+name+"'",sample);
+ }catch(e){return false}
+}
+function digitsReady(frame){
+ const arabic=S.custom.ayahMarker==="mushaf84"||
+  S.custom.ayahMarker==="madaniOriginal"||!S.custom.ayahMarker;
+ let ok=true;
+ frame.querySelectorAll(":scope .ayah .an").forEach(el=>{
+  if(el.closest(".sakina-page-shield"))return;
+  const t=el.textContent.trim();
+  if(arabic&&/[0-9]/.test(t))ok=false;
+  if(!arabic&&/[٠-٩]/.test(t))ok=false;
+ });
+ return ok;
+}
+function computedFontOk(frame){
+ const name=FONT_NAMES[chosenFont()];
+ if(!name)return true;
+ const ay=frame.querySelector(".ayah:not(.sakina-page-shield .ayah)")||
+  [...frame.querySelectorAll(".ayah")]
+   .find(a=>!a.closest(".sakina-page-shield"));
+ if(!ay)return true;
+ return getComputedStyle(ay).fontFamily.includes(name);
+}
+function fitSignature(frame){
+ return frame.style.getPropertyValue("--r17-font")+"|"+
+  frame.style.getPropertyValue("--fs19-font")+"|"+
+  frame.style.getPropertyValue("--r17-line")+"|"+
+  frame.style.getPropertyValue("--fs19-line")+"|"+
+  frame.style.height+"|"+pageNoOf(frame);
+}
+async function settle(surf,token){
+ const frame=surf.frame;if(!frame)return;
+ const deadline=Date.now()+1200;
+ await fontReadyFor(frame);
+ let sig=fitSignature(frame),stable=0;
+ while(Date.now()<deadline){
+  if(token!==surf.token||surf.frame!==frame)return;
+  await raf();
+  if(token!==surf.token||surf.frame!==frame)return;
+  const now=fitSignature(frame);
+  if(now===sig)stable++;else{stable=0;sig=now}
+  if(stable>=1&&digitsReady(frame)&&computedFontOk(frame))break;
+ }
+ if(token!==surf.token||surf.frame!==frame||
+    !document.contains(frame))return;
+ /* التبديل الذري: نسخة الصفحة المكتملة تحل محل الدرع دفعة
+    واحدة في نفس المهمة، فلا إطار وسيط أبدًا */
+ pinFontVar();
+ const fresh=cloneFrame(frame);
+ if(surf.shield&&surf.shield.parentNode===frame)
+  frame.replaceChild(fresh,surf.shield);
+ else frame.appendChild(fresh);
+ surf.shield=fresh;
+ surf.last=frame;
+ surf.settledPage=pageNoOf(frame);
+ preloadNeighbours(surf.settledPage);
+}
+/* جدولة فقط عند تغير الصفحة أو إعدادات العرض فعلًا؛ تعديلات
+   الطبقات اللاحقة الصغيرة لا تؤجل ظهور الصفحة الجديدة أبدًا */
+function contentSignature(surf){
+ const frame=surf.frame;if(!frame)return "";
+ const inner=frame.querySelector(".r17-inner,.fs19-inner");
+ const txt=inner?inner.textContent:"";
+ let marks=0;
+ frame.querySelectorAll(".ayah.sel,.ayah.marked,.fs19-word.ok,"+
+  ".fs19-word.bad,.fs19-word.now").forEach(a=>{
+  if(!a.closest(".sakina-page-shield"))marks++});
+ return pageNoOf(frame)+"|"+txt.length+"|"+txt.slice(0,80)+"|"+
+  frame.dataset.r17Bg+"|"+(inner?inner.dataset.pageShape:"")+"|"+
+  S.fs.font+"|"+S.fs.line+"|"+chosenFont()+"|"+S.fs.tajweed+"|"+
+  S.custom.ayahMarker+"|"+marks+"|"+S.pageMark;
+}
+function scheduleSettle(surf,force){
+ const sig=contentSignature(surf);
+ if(!force&&sig&&sig===surf.pendingSig)return;
+ surf.pendingSig=sig;
+ const token=++surf.token;
+ settle(surf,token);
+}
+function preloadNeighbours(pg){
+ const name=FONT_NAMES[chosenFont()];
+ if(!pg||!name||!document.fonts||typeof pageAyahs!=="function")return;
+ [pg-1,pg+1].forEach(p=>{
+  if(p<1||p>604)return;
+  try{
+   const txt=pageAyahs(p).map(([s,i])=>s[4][i]).join(" ").slice(0,600);
+   document.fonts.load("40px '"+name+"'",txt).catch(()=>{});
+  }catch(e){}
+ });
+}
+
+/* أي رسم جديد خلف الدرع يعيد جدولة الاستقرار؛ الدرع نفسه
+   مستثنى حتى لا يجدول نفسه. التكبير بالقرص يُزامن فورًا. */
+function onMutations(muts){
+ pinFontVar();
+ let normalDirty=false,fsDirty=false;
+ for(const m of muts){
+  const t=m.target;
+  if(!t||t.nodeType!==1&&t.parentNode==null)continue;
+  const el=t.nodeType===1?t:t.parentElement;
+  if(!el||el.closest(".sakina-page-shield"))continue;
+  if(el.closest("#fsReader"))fsDirty=true;
+  else if(el.closest("#page [data-reader17]"))normalDirty=true;
+  else if(el.id==="page"||el.closest("#page"))normalDirty=true;
+ }
+ const nf=ensureShield(surfaces.normal);
+ const ff=ensureShield(surfaces.fs);
+ if(normalDirty&&nf)scheduleSettle(surfaces.normal);
+ if(fsDirty&&ff){
+  /* القرص: مزامنة تحويل التكبير على الدرع في نفس الإطار */
+  const inner=ff.querySelector(":scope .fs19-inner");
+  const sInner=surfaces.fs.shield&&
+   surfaces.fs.shield.querySelector(".fs19-inner");
+  if(inner&&sInner&&sInner.style.transform!==inner.style.transform)
+   sInner.style.transform=inner.style.transform;
+  scheduleSettle(surfaces.fs);
+ }
+}
+new MutationObserver(onMutations).observe(document.body,{
+ childList:true,subtree:true,characterData:true,
+ attributes:true,attributeFilter:["style","class","data-r17-bg"]});
+pinFontVar();
+ensureShield(surfaces.normal);
+ensureShield(surfaces.fs);
+addEventListener("sakina-ready",()=>{
+ pinFontVar();ensureShield(surfaces.normal);ensureShield(surfaces.fs);
+});
+window.__SAKINA_V72=()=>({
+ normalPage:surfaces.normal.settledPage,
+ fsPage:surfaces.fs.settledPage,
+ normalShield:!!(surfaces.normal.shield&&
+  document.contains(surfaces.normal.shield)),
+ fsShield:!!(surfaces.fs.shield&&
+  document.contains(surfaces.fs.shield)),
+ font:chosenFont(),
+ fontLoaded:!!(document.fonts&&
+  document.fonts.check("40px 'SakinaScheherazade'"))});
+})();
+
+/* ===== سَكينة 13.43: خفة قسمي الفقه والحديث الشريف =====
+   ديكو: «وهناك تقل وبطء ملحوظ جدا في الحركة ومن كل النواحي
+   في قسم الفقه وقسم الحديث الشريف».
+
+   السبب من الكود: فتح الفقه كان يبني معجم التطبيق كله
+   (نحو 45 ألف عنصر: قرآن وحديث وكل الأقسام) مع تطبيع نص كل
+   عنصر أربع مرات قبل أول رسم، وكل ضغطة بحث تعيد تجميع
+   ومسح عشرات الآلاف، وبحث الحديث يعيد تطبيع نص كل حديث
+   عند كل حرف، وتبديل الكتاب يعيد بناء الصفحة كاملة.
+
+   الإصلاح: فهرس كسول لكل تصنيف على حدة يُبنى مرة واحدة
+   ويُحفظ، تطبيع النص مرة واحدة فقط (في خمول على دفعات)،
+   بحث مؤجل 100ms يمسح الفهرس الجاهز، تبديل كتاب الحديث
+   يرسم القائمة فقط، وبطاقات القسمين برسم مؤجل خارج الشاشة
+   حتى يكون التمرير سلسًا. المحتوى والخيارات كما هي تمامًا:
+   بحث وتصنيفات وفرز وعرض ونطاق ودرجة وعبارة مطابقة وخط
+   ومفضلة وملاحظات ونسخ ومشاركة ونص كامل وعشوائي وطباعة. */
+(function(){
+"use strict";
+const style=document.createElement("style");
+style.textContent=`
+/* تمرير سلس في القسمين الثقيلين: البطاقة خارج الشاشة لا تُرسم */
+#page .section-library .library-item,#hadList .zikr{
+ content-visibility:auto;contain-intrinsic-size:auto 190px}
+html.mihrab #page .section-library .library-item,
+html.mihrab #hadList .zikr{box-shadow:0 2px 8px rgba(0,0,0,.28)!important}
+#hadList{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+`;
+document.head.appendChild(style);
+
+/* ---------- فهرس كسول لتصنيفات الفقه والفتاوى ---------- */
+const pair=(arr)=>arr.map(x=>({t:x[0],b:x[1]||"",m:x[2]||""}));
+const CATDEF={
+ fiqh:{label:"⚖️ الفقه والفتاوى",build:()=>pair(FIQH)},
+ muamalat:{label:"⚖️ المعاملات والأسرة",build:()=>pair(MUAMALAT)},
+ manasik:{label:"🕋 الحج والعمرة",build:()=>pair(MANASIK)},
+ faq:{label:"❓ أسئلة شائعة",build:()=>pair(FAQ)},
+ quran:{label:"📖 القرآن والتفسير",build:()=>Q.surahs.flatMap(s=>
+  s[4].map((t,i)=>({t:s[1]+" — الآية "+(i+1),b:t,
+   m:"التفسير الميسر: "+((s[5]&&s[5][0]&&s[5][0][i])||"")})))}
+};
+let hadithItemsCache=null,hadithLoading=null;
+function hadithItems(){
+ if(hadithItemsCache)return Promise.resolve(hadithItemsCache);
+ if(hadithLoading)return hadithLoading;
+ hadithLoading=loadFullHadith().then(full=>{
+  const items=Q.nawawi.map((t,i)=>({t:"الأربعون النووية — "+(i+1),b:t,
+    m:"صحيح وحسن — جمع الإمام النووي"}))
+   .concat(Q.qudsi.map((t,i)=>({t:"الأربعون القدسية — "+(i+1),b:t,
+    m:"حديث قدسي — أكثرها صحيح وحسن"})))
+   .concat(Object.entries(full).flatMap(([book,list])=>
+    list.map(([n,t,g])=>({t:book+" — رقم "+n,b:t,
+     m:"الدرجة: "+g+" · المرجع: "+book+" رقم "+n+
+      " · السند والراوي مذكوران في أول نص الحديث · سبب الورود والموقف إن ذُكرا ففي نص الحديث نفسه، ولا ننسب له وقتًا أو سببًا غير ثابت"}))));
+  hadithItemsCache=finishCat("hadith","📜 الحديث الشريف",items);
+  return hadithItemsCache;
+ }).catch(()=>{hadithLoading=null;return[]});
+ return hadithLoading;
+}
+function finishCat(id,label,items){
+ items.forEach((it,i)=>{
+  it.cat=id;it.catLabel=label;it.id=id+"-"+i;
+  it.group=(id==="quran"||id==="hadith")?it.t.split(" — ")[0]:
+   (["fiqh","faq"].includes(id)&&it.t.includes(" · "))
+    ?it.t.split(" · ")[0]:label;
+ });
+ return items;
+}
+const catCache={};
+function catItems(id){
+ if(id==="hadith")return hadithItemsCache||[];
+ if(!catCache[id])
+  catCache[id]=finishCat(id,CATDEF[id].label,CATDEF[id].build());
+ return catCache[id];
+}
+/* تطبيع النص مرة واحدة فقط، على دفعات خمول حتى لا يجمد شيء */
+const NORM_MAP={"إ":"ا","أ":"ا","آ":"ا","ى":"ي","ة":"ه"};
+const stripFast=s=>String(s).replace(
+ /[\u064B-\u065F\u0670\u0640إأآىة]/g,
+ c=>NORM_MAP[c]||"");
+function ensureNorm(items){
+ for(const it of items){
+  if(it.norm===undefined){
+   it.norm=stripFast(it.t+" "+it.b+" "+it.m);
+   it.normT=stripFast(it.t);
+  }
+ }
+}
+let normQueue=[],normTimer=null;
+function queueNorm(items){
+ normQueue.push(...items.filter(it=>it.norm===undefined));
+ if(normTimer)return;
+ const step=()=>{
+  normTimer=null;
+  const slice=normQueue.splice(0,1200);
+  ensureNorm(slice);
+  if(normQueue.length)normTimer=setTimeout(step,30);
+ };
+ normTimer=setTimeout(step,60);
+}
+const byIdCache=new Map();
+function byId(id){
+ if(byIdCache.has(id))return byIdCache.get(id);
+ const cat=id.replace(/-\d+$/,"");
+ const it=catItems(cat).find(x=>x.id===id)||null;
+ if(it)byIdCache.set(id,it);
+ return it;
+}
+
+const origHTML=window.sectionLibraryHTML;
+const origWire=window.wireSectionLibrary;
+const FAST_CATS=new Set(["fiqh","muamalat","manasik","faq","quran","hadith"]);
+function isFast(catIds){return catIds.every(c=>FAST_CATS.has(c))}
+window.sectionLibraryHTML=function(catIds,title){
+ if(!isFast(catIds))return origHTML(catIds,title);
+ const cats=catIds.map(id=>({id,
+  label:id==="hadith"?"📜 الحديث الشريف":CATDEF[id].label,
+  items:catItems(id)}));
+ const total=cats.reduce((a,c)=>a+c.items.length,0);
+ const groups=[];
+ const seen=new Set();
+ cats.forEach(c=>{
+  if(c.id==="quran")return;
+  c.items.forEach(it=>{
+   if(it.group&&!seen.has(it.group)){seen.add(it.group);groups.push(it.group)}
+  });
+ });
+ const showGroups=groups.length>1&&groups.length<=220;
+ return '<section class="section-library" data-section-library data-fast73="1" data-cats="'+catIds.join(",")+'" data-title="'+esc(title)+'">'+
+ '<div class="rowflex section-library-head"><h3>'+esc(title)+'</h3><span class="tag">'+total.toLocaleString("ar-EG")+' عنصرًا هنا في قسمه · دون إنترنت</span><div class="spacer"></div>'+
+ '<button class="btn sm ghost" data-lib-print>🖨️ طباعة</button></div>'+
+ '<div class="rowflex section-library-tools"><input data-lib-q placeholder="ابحث هنا داخل هذا القسم فقط…" style="flex:2;min-width:220px">'+
+ (cats.length>1?'<select data-lib-cat style="flex:1;min-width:170px"><option value="">كل محتوى هذا القسم</option>'+cats.map(c=>'<option value="'+c.id+'">'+esc(c.label)+" ("+c.items.length.toLocaleString("ar-EG")+')</option>').join("")+'</select>':"")+
+ (showGroups?'<select data-lib-group style="flex:1;min-width:170px"><option value="">كل تصنيفات هذا القسم</option>'+groups.map(g=>'<option value="'+esc(g)+'">'+esc(g)+'</option>').join("")+'</select>':"")+
+ '<select data-lib-sort><option value="def">الترتيب الأصلي</option><option value="title">أبجدي</option><option value="long">الأطول شرحًا</option><option value="short">الأقصر</option><option value="fav">المفضلة أولًا</option></select>'+
+ '<select data-lib-view><option value="grid">عرض شبكي واسع</option><option value="list">عرض قائمة</option></select>'+
+ '<select data-lib-scope title="موضع البحث"><option value="all">البحث في الكل</option><option value="title">العنوان فقط</option><option value="body">النص والشرح فقط</option><option value="meta">الدرجة والمرجع فقط</option></select>'+
+ (catIds.includes("hadith")?'<select data-lib-grade title="درجة الحديث"><option value="">كل الدرجات</option><option value="صحيح">صحيح</option><option value="حسن">حسن</option><option value="ضعيف">ضعيف</option><option value="متفق">متفق عليه</option></select>':"")+
+ '<select data-lib-per title="عدد النتائج في الصفحة"><option value="12">12 في الصفحة</option><option value="24" selected>24 في الصفحة</option><option value="48">48 في الصفحة</option><option value="96">96 في الصفحة</option></select>'+
+ '<label class="switch"><input type="checkbox" data-lib-exact> عبارة مطابقة</label>'+
+ '<span class="rowflex" style="gap:.25rem"><button class="btn sm ghost" data-lib-font="-" title="تصغير الخط">A−</button><button class="btn sm ghost" data-lib-font="+" title="تكبير الخط">A+</button></span>'+
+ '<label class="switch"><input type="checkbox" data-lib-fav> المفضلة فقط</label>'+
+ '<button class="btn sm ghost" data-lib-random>🎲 عنصر عشوائي</button>'+
+ '<button class="btn sm ghost" data-lib-reset>↺ مسح البحث والتخصيص</button>'+
+ '</div><div class="mut small" data-lib-count></div><div class="library-grid" data-lib-list></div>'+
+ '<div class="rowflex" style="justify-content:center;margin-top:.7rem"><button class="btn sm ghost" data-lib-prev>◀ السابق</button><span data-lib-page class="mut small"></span><button class="btn sm ghost" data-lib-next>التالي ▶</button></div></section>';
+};
+window.wireSectionLibrary=function(root,presetQuery){
+ if(!root||!root.dataset.fast73)return origWire(root,presetQuery);
+ const q=root.querySelector("[data-lib-q]");if(!q)return;
+ const catIds=root.dataset.cats.split(","),title=root.dataset.title;
+ let page=0,currentItems=[],allItems=null;
+ S.libFont=S.libFont||1;root.style.setProperty("--libfont",S.libFont+"rem");
+ if(presetQuery)q.value=presetQuery;
+ const collect=()=>{
+  if(!allItems)allItems=catIds.flatMap(id=>catItems(id));
+  return allItems;
+ };
+ const draw=()=>{
+  const catSel=root.querySelector("[data-lib-cat]"),
+        groupSel=root.querySelector("[data-lib-group]");
+  const sort=root.querySelector("[data-lib-sort]").value,
+        favOnly=root.querySelector("[data-lib-fav]").checked;
+  const scope=root.querySelector("[data-lib-scope]")?.value||"all";
+  const exact=!!root.querySelector("[data-lib-exact]")?.checked;
+  const grade=root.querySelector("[data-lib-grade]")?.value||"";
+  const PER=+(root.querySelector("[data-lib-per]")?.value||24);
+  const qq=stripT(q.value.trim());
+  const words=qq?qq.split(/\s+/):[];
+  let items=collect();
+  if(qq)ensureNorm(items.filter(it=>
+   (!catSel||!catSel.value||it.cat===catSel.value)&&
+   (!groupSel||!groupSel.value||it.group===groupSel.value)));
+  items=items.filter(it=>{
+   if(catSel&&catSel.value&&it.cat!==catSel.value)return false;
+   if(groupSel&&groupSel.value&&it.group!==groupSel.value)return false;
+   if(grade&&!it.m.includes(grade))return false;
+   if(favOnly&&!S.lexFav[it.id])return false;
+   if(!qq)return true;
+   if(scope==="body"&&it.normB===undefined)it.normB=stripFast(it.b);
+   if(scope==="meta"&&it.normM===undefined)it.normM=stripFast(it.m);
+   const hay=scope==="title"?it.normT:scope==="body"?it.normB:
+    scope==="meta"?it.normM:it.norm;
+   return exact?hay.includes(qq):words.every(w=>hay.includes(w));
+  });
+  currentItems=items;
+  if(sort==="title")items=[...items].sort((a,b)=>a.t.localeCompare(b.t,"ar"));
+  else if(sort==="long")items=[...items].sort((a,b)=>b.b.length-a.b.length);
+  else if(sort==="short")items=[...items].sort((a,b)=>a.b.length-b.b.length);
+  else if(sort==="fav")items=[...items].sort((a,b)=>
+   (S.lexFav[b.id]?1:0)-(S.lexFav[a.id]?1:0));
+  const pages=Math.max(1,Math.ceil(items.length/PER));
+  page=Math.max(0,Math.min(page,pages-1));
+  root.querySelector("[data-lib-count]").textContent=
+   "النتائج داخل هذا القسم: "+items.length.toLocaleString("ar-EG")+
+   " عنصرًا · بحث وتصنيف وفرز ومفضلة وملاحظات ومشاركة وطباعة وتخصيص هنا دون خروج";
+  root.querySelector("[data-lib-page]").textContent=
+   "صفحة "+(page+1)+" من "+pages.toLocaleString("ar-EG");
+  const list=root.querySelector("[data-lib-list]");
+  list.classList.toggle("listview",
+   root.querySelector("[data-lib-view]").value==="list");
+  list.innerHTML=items.slice(page*PER,page*PER+PER).map(it=>{
+   const body=esc(it.b.length>520?it.b.slice(0,520)+"…":it.b);
+   return '<article class="library-item"><div class="mut small">'+
+    esc(it.catLabel)+(it.group&&it.group!==it.catLabel?" · "+esc(it.group):"")+
+    '</div><h3>'+esc(it.t)+'</h3><p class="library-body">'+body+'</p>'+
+    (it.m?'<p class="mut small library-meta">'+
+     esc(it.m.length>360?it.m.slice(0,360)+"…":it.m)+'</p>':"")+
+    (S.lexNotes[it.id]?'<p class="small library-note">📝 '+
+     esc(S.lexNotes[it.id])+'</p>':"")+
+    '<div class="rowflex" style="flex-wrap:wrap;margin-top:.5rem">'+
+    '<button class="btn sm ghost" data-lib-favbtn="'+it.id+'">'+
+     (S.lexFav[it.id]?"★ مفضلة":"☆ مفضلة")+'</button>'+
+    '<button class="btn sm ghost" data-lib-note="'+it.id+'">📝 ملاحظة</button>'+
+    '<button class="btn sm ghost" data-lib-copy="'+it.id+'">نسخ</button>'+
+    '<button class="btn sm ghost" data-lib-share="'+it.id+'">مشاركة</button>'+
+    (it.b.length>520?'<button class="btn sm" data-lib-open="'+it.id+
+     '">النص كاملًا</button>':"")+'</div></article>';
+  }).join("")||'<p class="mut">لا نتائج داخل هذا القسم — جرّب كلمة أخرى.</p>';
+ };
+ /* أحداث مفوضة مرة واحدة: لا ربط لكل بطاقة عند كل رسم */
+ root.addEventListener("click",e=>{
+  const b=e.target.closest?e.target.closest(
+   "[data-lib-favbtn],[data-lib-note],[data-lib-copy],"+
+   "[data-lib-share],[data-lib-open]"):null;
+  if(!b)return;
+  if(b.dataset.libFavbtn){const id=b.dataset.libFavbtn;
+   S.lexFav[id]?delete S.lexFav[id]:S.lexFav[id]=1;save();draw();return}
+  const id=b.dataset.libNote||b.dataset.libCopy||
+   b.dataset.libShare||b.dataset.libOpen;
+  const it=byId(id);if(!it)return;
+  if(b.dataset.libNote){
+   const v=prompt("ملاحظتك على هذا العنصر:",S.lexNotes[id]||"");
+   if(v!==null){v.trim()?S.lexNotes[id]=v.trim():delete S.lexNotes[id];
+    save();draw()}
+  }else if(b.dataset.libCopy)copyTxt(it.t+"\n"+it.b+"\n"+it.m);
+  else if(b.dataset.libShare)shareTxt(it.t+"\n"+it.b+"\n"+it.m);
+  else modal('<h3>'+esc(it.t)+'</h3><div class="mut small">'+
+   esc(it.catLabel)+' · '+esc(it.m)+
+   '</div><p style="line-height:2.15;max-height:62vh;overflow:auto">'+
+   esc(it.b)+'</p><div class="rowflex"><button class="btn sm" '+
+   'onclick="copyTxt('+JSON.stringify((it.t+"\n"+it.b).slice(0,4000))+
+   ')">نسخ</button><button class="btn sm ghost" '+
+   'onclick="window.print()">🖨️ طباعة</button></div>');
+ });
+ let qTimer=null;
+ q.oninput=()=>{clearTimeout(qTimer);
+  qTimer=setTimeout(()=>{page=0;draw()},100)};
+ ["[data-lib-cat]","[data-lib-group]","[data-lib-sort]","[data-lib-view]",
+  "[data-lib-fav]","[data-lib-scope]","[data-lib-exact]","[data-lib-grade]",
+  "[data-lib-per]"].forEach(sel=>{
+  const el=root.querySelector(sel);
+  if(el)el.onchange=()=>{page=0;draw()}});
+ root.querySelectorAll("[data-lib-font]").forEach(b=>b.onclick=()=>{
+  S.libFont=Math.max(.85,Math.min(1.35,
+   (S.libFont||1)+(b.dataset.libFont==="+"?0.08:-0.08)));save();
+  root.style.setProperty("--libfont",S.libFont+"rem")});
+ root.querySelector("[data-lib-reset]").onclick=()=>{
+  q.value="";
+  root.querySelectorAll("select").forEach(el=>{
+   el.selectedIndex=el.querySelector('option[value="24"]')?1:0});
+  root.querySelectorAll('input[type="checkbox"]')
+   .forEach(el=>el.checked=false);
+  page=0;draw();q.focus()};
+ root.querySelector("[data-lib-random]").onclick=()=>{
+  if(!currentItems.length)
+   return toast("لا نتائج حاليًا لاختيار عنصر عشوائي منها");
+  const it=currentItems[Math.floor(Math.random()*currentItems.length)];
+  modal('<h3>'+esc(it.t)+'</h3><div class="mut small">'+
+   esc(it.catLabel)+' · '+esc(it.m)+
+   '</div><p style="line-height:2.15;max-height:62vh;overflow:auto">'+
+   esc(it.b)+'</p>')};
+ root.querySelector("[data-lib-prev]").onclick=()=>{
+  page=Math.max(0,page-1);draw()};
+ root.querySelector("[data-lib-next]").onclick=()=>{page++;draw()};
+ root.querySelector("[data-lib-print]").onclick=()=>window.print();
+ draw();
+ queueNorm(collect());
+ if(catIds.includes("hadith")&&!hadithItemsCache){
+  hadithItems().then(()=>{
+   if(!document.body.contains(root))return;
+   allItems=null;
+   const keep=q.value;
+   root.outerHTML=window.sectionLibraryHTML(catIds,title);
+   const fresh=document.querySelector("[data-section-library]");
+   if(fresh)window.wireSectionLibrary(fresh,keep);
+  });
+ }
+};
+
+/* ---------- قسم الحديث الشريف: فهرس جاهز وتبديل بلا إعادة بناء ---------- */
+let hadBook="nawawi",hadPage=0,hadComp=false,hadBooks=null;
+const hadNormCache=new Map();
+function hadItemsFor(key){
+ if(hadNormCache.has(key))return hadNormCache.get(key);
+ let items;
+ if(key==="__all"){
+  items=Object.entries(hadBooks).flatMap(([k,[name,list]])=>
+   list.map(([n,t,g])=>({name,n,t,g})));
+ }else{
+  const[name,list]=hadBooks[key];
+  items=list.map(([n,t,g])=>({name,n,t,g}));
+ }
+ items.forEach(it=>{it.norm=stripFast(it.t)});
+ hadNormCache.set(key,items);
+ return items;
+}
+window.__hadComprehensive=function(q){
+ hadComp=true;hadPage=0;
+ const inp=document.querySelector("#hadQ");
+ if(inp){inp.value=q;if(window.__hadDraw22)__hadDraw22()}
+ else PAGES.hadith();
+ toast("🔍 بحث شامل في كل كتب الحديث والاقتراحات عن «"+q+"»");
+};
+PAGES.hadith=async function(){
+ if(!hadBooks){
+  $("#page").innerHTML=head("📜 الحديث الشريف",
+   "جارٍ تجهيز كتب الحديث كاملة دون إنترنت…");
+  try{
+   const full=await loadFullHadith();
+   hadBooks={
+    nawawi:["الأربعون النووية",
+     Q.nawawi.map((t,i)=>[i+1,t,"صحيح وحسن — جمع النووي"])],
+    qudsi:["الأربعون القدسية",
+     Q.qudsi.map((t,i)=>[i+1,t,"أكثرها صحيح وحسن"])]};
+   Object.entries(full).forEach(([k,v])=>hadBooks[k]=[k,v]);
+  }catch(e){
+   hadBooks={nawawi:["الأربعون النووية",
+    Q.nawawi.map((t,i)=>[i+1,t,"صحيح وحسن"])]};
+  }
+ }
+ if(!hadBooks[hadBook])hadBook="nawawi";
+ const total=Object.values(hadBooks).reduce((a,b)=>a+b[1].length,0);
+ $("#page").innerHTML=head("📜 الحديث الشريف",
+  "كتب كاملة دون إنترنت: "+total.toLocaleString("ar-EG")+
+  " حديثًا بدرجة كل حديث ومرجعه · الضعيف مُسمّى صراحة · زر «بحث شامل» يبحث في كل الكتب والاقتراحات عند الضغط فقط")+
+  '<div class="chips" style="margin-bottom:.8rem">'+
+  Object.entries(hadBooks).map(([k,v])=>
+   '<button class="chip'+(!hadComp&&k===hadBook?" on":"")+
+   '" data-hbook="'+esc(k)+'">'+esc(v[0])+" ("+
+   v[1].length.toLocaleString("ar-EG")+')</button>').join("")+
+  '<button class="chip'+(hadComp?" on":"")+
+  '" data-hbook-all>🔍 كل الكتب معًا</button></div>'+
+  '<div class="rowflex" style="flex-wrap:wrap;margin-bottom:.8rem">'+
+  '<input id="hadQ" placeholder="ابحث في هذا الكتاب فورًا… أو اضغط بحث شامل لكل الكتب" style="flex:2;min-width:220px">'+
+  '<select id="hadGrade"><option value="">كل الدرجات</option><option>صحيح</option><option>حسن</option><option>ضعيف</option></select>'+
+  '<select id="hadSort"><option value="num">برقم الحديث</option><option value="long">الأطول</option><option value="short">الأقصر</option></select>'+
+  '<button class="btn sm ghost" onclick="window.print()">🖨️ طباعة</button></div>'+
+  '<div class="mut small" id="hadCount"></div>'+
+  '<div id="hadList" style="max-height:620px;overflow:auto;margin-top:.6rem"></div>'+
+  '<div class="rowflex" style="justify-content:center;margin-top:.7rem">'+
+  '<button class="btn sm ghost" id="hadPrev">◀ السابق</button>'+
+  '<span class="mut small" id="hadPg"></span>'+
+  '<button class="btn sm ghost" id="hadNext">التالي ▶</button></div>';
+ const draw=()=>{
+  const qq=stripT(($("#hadQ")||{}).value||"");
+  const gr=$("#hadGrade").value,sort=$("#hadSort").value;
+  let items=hadItemsFor(hadComp?"__all":hadBook);
+  if(qq||gr)items=items.filter(x=>
+   (!qq||x.norm.includes(qq))&&(!gr||x.g.includes(gr)));
+  if(sort==="long")items=[...items].sort((a,b)=>b.t.length-a.t.length);
+  else if(sort==="short")items=[...items].sort((a,b)=>a.t.length-b.t.length);
+  const PER=30,pages=Math.max(1,Math.ceil(items.length/PER));
+  hadPage=Math.max(0,Math.min(hadPage,pages-1));
+  if(hadComp){
+   const perBook={};
+   items.forEach(x=>perBook[x.name]=(perBook[x.name]||0)+1);
+   $("#hadCount").textContent="🔍 بحث شامل في كل الكتب: "+
+    items.length.toLocaleString("ar-EG")+" حديثًا مطابقًا ("+
+    Object.entries(perBook).map(([n,c])=>
+     n+" "+c.toLocaleString("ar-EG")).join(" · ")+")";
+  }else{
+   $("#hadCount").textContent=hadBooks[hadBook][0]+": "+
+    items.length.toLocaleString("ar-EG")+" حديثًا مطابقًا";
+  }
+  $("#hadPg").textContent="صفحة "+(hadPage+1)+" من "+
+   pages.toLocaleString("ar-EG");
+  $("#hadList").innerHTML=
+   items.slice(hadPage*PER,hadPage*PER+PER).map(x=>
+    '<div class="zikr"><div class="small" style="line-height:2.1">'+
+    esc(x.t)+'</div>'+
+    '<div class="rowflex" style="margin-top:.6rem;flex-wrap:wrap">'+
+    '<span class="tag">'+esc(x.name)+" · رقم "+x.n+'</span>'+
+    '<span class="mut small">الدرجة: '+esc(x.g)+'</span>'+
+    '<div class="spacer"></div>'+
+    '<button class="btn sm ghost" onclick="copyTxt('+
+     JSON.stringify(x.t.slice(0,1200))+')">نسخ</button>'+
+    '<button class="btn sm ghost" onclick="shareTxt('+
+     JSON.stringify(x.t.slice(0,1200))+')">مشاركة</button></div></div>')
+   .join("")||'<p class="mut">لا نتائج — جرّب كلمة أخرى أو اضغط «بحث شامل في كل الخيارات»</p>';
+  document.querySelectorAll("[data-hbook]").forEach(b=>
+   b.classList.toggle("on",!hadComp&&b.dataset.hbook===hadBook));
+  const allBtn=document.querySelector("[data-hbook-all]");
+  if(allBtn)allBtn.classList.toggle("on",hadComp);
+ };
+ window.__hadDraw22=draw;
+ document.querySelectorAll("[data-hbook]").forEach(b=>b.onclick=()=>{
+  hadBook=b.dataset.hbook;hadComp=false;hadPage=0;draw()});
+ const allBtn=document.querySelector("[data-hbook-all]");
+ if(allBtn)allBtn.onclick=()=>{hadComp=true;hadPage=0;draw()};
+ let qTimer=null;
+ $("#hadQ").oninput=()=>{clearTimeout(qTimer);
+  qTimer=setTimeout(()=>{hadPage=0;draw()},100)};
+ $("#hadGrade").onchange=()=>{hadPage=0;draw()};
+ $("#hadSort").onchange=()=>{hadPage=0;draw()};
+ $("#hadPrev").onclick=()=>{hadPage=Math.max(0,hadPage-1);draw()};
+ $("#hadNext").onclick=()=>{hadPage++;draw()};
+ draw();
+ /* فهارس الكتب والبحث الشامل تُجهّز في الخمول كتابًا كتابًا
+    حتى لا ينتظر عند الضغط أو التبديل */
+ Object.keys(hadBooks).concat("__all").forEach((k,i)=>{
+  setTimeout(()=>{try{hadItemsFor(k)}catch(e){}},400+i*350)});
+ if(window.injectReciter)injectReciter();
+};
+window.__SAKINA_V73=()=>({
+ fiqhCats:Object.keys(catCache),
+ hadithCached:[...hadNormCache.keys()],
+ hadithItems:hadithItemsCache?hadithItemsCache.length:null});
+})();
+
 </script>
 <script type="text/plain" data-sakina-chunk="content-fiqh-life.js">const EXP_FIQH_LIFE=[
 ["الطهارة · وجوب إزالة النجاسة عن البدن والثوب للصلاة", "الأصل في الأشياء الطهارة حتى تثبت نجاستها بدليل، والطهارة شرط لصحة الصلاة تزال فيه النجاسة بالماء وما يقوم مقامه عند جمهور الفقهاء. وفي مسألة «وجوب إزالة النجاسة عن البدن والثوب للصلاة» يضبط الحكم بتحقق الصورة الواقعية كما هي، لأن إصدار الحكم قبل تصور المسألة تصورا صحيحا من أسباب الخطأ في الفتوى. وفي هذه المسألة تفاصيل وخلاف معتبر بين المذاهب في بعض صورها، فلا يقدم القول المختلف فيه على أنه يقين، وإنما يرجح بالدليل ويراعى حال السائل. ومن كانت له واقعة خاصة أو التبس عليه الحكم فليعرض تفاصيلها على أهل العلم الموثوقين قبل العمل، فالفتوى الخاصة تتغير بتغير الحال والزمان والمكان.", "المائدة 6؛ حديث «الطهور شطر الإيمان» رواه مسلم"],
@@ -15761,20 +16447,4 @@ window.__SAKINA_V71=async()=>{
 ["مساعدة الآخرين · آدم ودفتره الملون", "في يوم جمعة مبارك ذهب آدم إلى مسجد الحي القريب وهو يحمل دفتره الملون ويبتسم بسعادة ونشاط. عرف آدم منذ صغره قيمة مساعدة الآخرين وحب الخير، وجاء اليوم الذي سيختبر فيه هذا الدرس الجميل بنفسه. نظر إليه أخوه الصغير علي وقال له بلطف: «ما رأيك أن نفكر معًا بهدوء قبل أن نتصرف؟» تذكّر آدم كلام والديه ومعلمه عن مساعدة الآخرين وحب الخير، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال آدم بثقة وهدوء: «سأفعل الصواب بإذن الله، حتى لو احتاج الأمر إلى قليل من الصبر.» بدأ آدم بخطوة صغيرة واثقة، ثم مدّ يده بالمساعدة فورًا ولم ينتظر أن يُطلب منه وهو يبتسم ويدعو الله أن يتقبل منه. لم تكن الخطوة الأولى سهلة، لكنه لم يستسلم ولم يغضب ولم يتراجع عن الخير أبدًا. مدّ أخوه الصغير علي يده إليه بابتسامة، فتعلم آدم أن التعاون يصنع المعجزات الصغيرة. بعد قليل ظهر أثر الخير واضحًا للجميع، وعاد الفرح إلى قلب من ساعده وانتشر الخير حوله، فعمّت الفرحة المكان كله. ابتسم الجميع حوله وقالوا: «شكرًا يا آدم، لقد علمتنا اليوم درسًا جميلًا لا يُنسى.» في نهاية اليوم جلس آدم مع أسرته وحكى لهم الحكاية كلها ففرحوا به كثيرًا. العبرة: من يساعد الناس يساعده الله ويحبّه الجميع، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
 ["مساعدة الآخرين · يوم جميل في حياة حسن", "في عطلة نهاية الأسبوع استيقظ حسن مبكرًا وتوجه إلى شاطئ البحر الهادئ وقلبه مليء بالحماس والفرح. تعلّم حسن من أسرته ومعلمه معنى مساعدة الآخرين وحب الخير، وكان ينتظر فرصة ليطبقه في حياته اليومية. اقترب منه أخته الكبيرة خديجة وهمس في أذنه: «أنا واثق أنك ستفعل الصواب كعادتك دائمًا.» تذكّر حسن كلام والديه ومعلمه عن مساعدة الآخرين وحب الخير، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. أجاب حسن وهو يبتسم: «بسم الله نبدأ، فمن توكل على الله كفاه وأعانه.» بدأ حسن بخطوة صغيرة واثقة، ثم مدّ يده بالمساعدة فورًا ولم ينتظر أن يُطلب منه وهو يبتسم ويدعو الله أن يتقبل منه. شعر في البداية بقليل من التردد، ثم تذكر أن الله مع الصابرين فاطمأن قلبه تمامًا. شاركه أخته الكبيرة خديجة الفرحة والعمل، فصار اليوم أجمل بصحبة صديق وفيّ مخلص. بعد قليل ظهر أثر الخير واضحًا للجميع، وعاد الفرح إلى قلب من ساعده وانتشر الخير حوله، فعمّت الفرحة المكان كله. صفق له الحاضرون بفرح وقالوا: «أحسنت يا حسن، أنت مثال جميل لأطفال حينا.» نام حسن تلك الليلة نومًا هادئًا جميلًا، وهو يحلم بأن يفعل خيرًا جديدًا غدًا. العبرة: من يساعد الناس يساعده الله ويحبّه الجميع، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
 ["مساعدة الآخرين · زياد والدرس الذي لا يُنسى", "في أول يوم من الإجازة كان زياد يلعب قرب مزرعة عمه الخضراء ومعه حقيبته الزرقاء حين بدأت حكايتنا الجميلة. كان قلب زياد معلقًا بـمساعدة الآخرين وحب الخير، فإذا به أمام موقف حقيقي يثبت فيه صدق ما تعلمه. ابتسم له ابن عمه وليد وقال: «تذكّر ما تعلمناه معًا، فالخير دائمًا أقرب مما نظن.» تذكّر زياد كلام والديه ومعلمه عن مساعدة الآخرين وحب الخير، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال زياد وعيناه تلمعان: «سأحاول من كل قلبي، والله يحب من يعمل بإخلاص.» بدأ زياد بخطوة صغيرة واثقة، ثم مدّ يده بالمساعدة فورًا ولم ينتظر أن يُطلب منه وهو يبتسم ويدعو الله أن يتقبل منه. واجهته صعوبة صغيرة في الطريق، فتنفس بعمق ودعا الله أن يعينه ويوفقه للصواب. ساعده ابن عمه وليد بلطف ومحبة، فصار العمل أجمل وأسهل حين تعاون الأصدقاء معًا. بعد قليل ظهر أثر الخير واضحًا للجميع، وعاد الفرح إلى قلب من ساعده وانتشر الخير حوله، فعمّت الفرحة المكان كله. قال له معلمه بفخر: «بارك الله فيك يا زياد، هكذا يكون المؤمن الصغير الكبير بأخلاقه.» شكر زياد الله على هذا اليوم الجميل، ووعد نفسه أن يكرر هذا الخير كل يوم. العبرة: من يساعد الناس يساعده الله ويحبّه الجميع، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["مساعدة الآخرين · سر ابتسامة رامي", "في ليلة مقمرة جميلة خرج رامي من بيته متجهًا إلى ضفة النهر الجميلة وهو يردد أذكار الصباح بهدوء. كان رامي يحب مساعدة الآخرين وحب الخير حبًا كبيرًا، لكنه واجه في ذلك اليوم موقفًا صغيرًا يحتاج إلى تفكير هادئ وحكمة. سأله ابنة خالته منى بفضول: «ماذا ستفعل الآن يا بطل؟» ففكر رامي قليلًا قبل أن يجيب. تذكّر رامي كلام والديه ومعلمه عن مساعدة الآخرين وحب الخير، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. ردّ رامي بأدب: «شكرًا لك، سأفعل ما يرضي الله ويسعد من حولي.» بدأ رامي بخطوة صغيرة واثقة، ثم مدّ يده بالمساعدة فورًا ولم ينتظر أن يُطلب منه وهو يبتسم ويدعو الله أن يتقبل منه. كاد أن يتوقف في منتصف الطريق، لكنه تذكر هدفه الجميل فأكمل بثبات وابتسامة. وقف ابنة خالته منى بجانبه يشجعه بكلمات طيبة، فازدادت همته وقويت عزيمته كثيرًا. بعد قليل ظهر أثر الخير واضحًا للجميع، وعاد الفرح إلى قلب من ساعده وانتشر الخير حوله، فعمّت الفرحة المكان كله. احتضنته أمه وقالت بحنان: «أنا فخورة بك يا رامي، جعلك الله من الصالحين.» عاد رامي إلى بيته سعيدًا، وحكى لأسرته ما حدث قبل أن ينام وقلبه مطمئن راضٍ. العبرة: من يساعد الناس يساعده الله ويحبّه الجميع، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["مساعدة الآخرين · سامي في مسجد الحي القريب", "في صباح يوم ممطر خفيف ذهب سامي إلى مسجد الحي القريب وهو يحمل منظاره الصغير ويبتسم بسعادة ونشاط. عرف سامي منذ صغره قيمة مساعدة الآخرين وحب الخير، وجاء اليوم الذي سيختبر فيه هذا الدرس الجميل بنفسه. نظر إليه زميله في الفصل فادي وقال له بلطف: «ما رأيك أن نفكر معًا بهدوء قبل أن نتصرف؟» تذكّر سامي كلام والديه ومعلمه عن مساعدة الآخرين وحب الخير، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال سامي بثقة وهدوء: «سأفعل الصواب بإذن الله، حتى لو احتاج الأمر إلى قليل من الصبر.» بدأ سامي بخطوة صغيرة واثقة، ثم مدّ يده بالمساعدة فورًا ولم ينتظر أن يُطلب منه وهو يبتسم ويدعو الله أن يتقبل منه. لم تكن الخطوة الأولى سهلة، لكنه لم يستسلم ولم يغضب ولم يتراجع عن الخير أبدًا. مدّ زميله في الفصل فادي يده إليه بابتسامة، فتعلم سامي أن التعاون يصنع المعجزات الصغيرة. بعد قليل ظهر أثر الخير واضحًا للجميع، وعاد الفرح إلى قلب من ساعده وانتشر الخير حوله، فعمّت الفرحة المكان كله. ابتسم الجميع حوله وقالوا: «شكرًا يا سامي، لقد علمتنا اليوم درسًا جميلًا لا يُنسى.» في نهاية اليوم جلس سامي مع أسرته وحكى لهم الحكاية كلها ففرحوا به كثيرًا. العبرة: من يساعد الناس يساعده الله ويحبّه الجميع، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["مساعدة الآخرين · قلب يوسف الكبير", "ذات مساء هادئ لطيف استيقظ يوسف مبكرًا وتوجه إلى شاطئ البحر الهادئ وقلبه مليء بالحماس والفرح. تعلّم يوسف من أسرته ومعلمه معنى مساعدة الآخرين وحب الخير، وكان ينتظر فرصة ليطبقه في حياته اليومية. اقترب منه زميلتها في الفصل رنا وهمس في أذنه: «أنا واثق أنك ستفعل الصواب كعادتك دائمًا.» تذكّر يوسف كلام والديه ومعلمه عن مساعدة الآخرين وحب الخير، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. أجاب يوسف وهو يبتسم: «بسم الله نبدأ، فمن توكل على الله كفاه وأعانه.» بدأ يوسف بخطوة صغيرة واثقة، ثم مدّ يده بالمساعدة فورًا ولم ينتظر أن يُطلب منه وهو يبتسم ويدعو الله أن يتقبل منه. شعر في البداية بقليل من التردد، ثم تذكر أن الله مع الصابرين فاطمأن قلبه تمامًا. شاركه زميلتها في الفصل رنا الفرحة والعمل، فصار اليوم أجمل بصحبة صديق وفيّ مخلص. بعد قليل ظهر أثر الخير واضحًا للجميع، وعاد الفرح إلى قلب من ساعده وانتشر الخير حوله، فعمّت الفرحة المكان كله. صفق له الحاضرون بفرح وقالوا: «أحسنت يا يوسف، أنت مثال جميل لأطفال حينا.» نام يوسف تلك الليلة نومًا هادئًا جميلًا، وهو يحلم بأن يفعل خيرًا جديدًا غدًا. العبرة: من يساعد الناس يساعده الله ويحبّه الجميع، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["مساعدة الآخرين · عمر والخطوة الشجاعة", "قبل النوم بقليل كان عمر يلعب قرب مزرعة عمه الخضراء ومعه زجاجة مائه حين بدأت حكايتنا الجميلة. كان قلب عمر معلقًا بـمساعدة الآخرين وحب الخير، فإذا به أمام موقف حقيقي يثبت فيه صدق ما تعلمه. ابتسم له جاره الطيب محمود وقال: «تذكّر ما تعلمناه معًا، فالخير دائمًا أقرب مما نظن.» تذكّر عمر كلام والديه ومعلمه عن مساعدة الآخرين وحب الخير، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال عمر وعيناه تلمعان: «سأحاول من كل قلبي، والله يحب من يعمل بإخلاص.» بدأ عمر بخطوة صغيرة واثقة، ثم مدّ يده بالمساعدة فورًا ولم ينتظر أن يُطلب منه وهو يبتسم ويدعو الله أن يتقبل منه. واجهته صعوبة صغيرة في الطريق، فتنفس بعمق ودعا الله أن يعينه ويوفقه للصواب. ساعده جاره الطيب محمود بلطف ومحبة، فصار العمل أجمل وأسهل حين تعاون الأصدقاء معًا. بعد قليل ظهر أثر الخير واضحًا للجميع، وعاد الفرح إلى قلب من ساعده وانتشر الخير حوله، فعمّت الفرحة المكان كله. قال له معلمه بفخر: «بارك الله فيك يا عمر، هكذا يكون المؤمن الصغير الكبير بأخلاقه.» شكر عمر الله على هذا اليوم الجميل، ووعد نفسه أن يكرر هذا الخير كل يوم. العبرة: من يساعد الناس يساعده الله ويحبّه الجميع، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["مساعدة الآخرين · هدية حمزة الجميلة", "بعد صلاة العصر بقليل خرج حمزة من بيته متجهًا إلى ضفة النهر الجميلة وهو يردد أذكار الصباح بهدوء. كان حمزة يحب مساعدة الآخرين وحب الخير حبًا كبيرًا، لكنه واجه في ذلك اليوم موقفًا صغيرًا يحتاج إلى تفكير هادئ وحكمة. سأله جارته الطيبة هالة بفضول: «ماذا ستفعل الآن يا بطل؟» ففكر حمزة قليلًا قبل أن يجيب. تذكّر حمزة كلام والديه ومعلمه عن مساعدة الآخرين وحب الخير، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. ردّ حمزة بأدب: «شكرًا لك، سأفعل ما يرضي الله ويسعد من حولي.» بدأ حمزة بخطوة صغيرة واثقة، ثم مدّ يده بالمساعدة فورًا ولم ينتظر أن يُطلب منه وهو يبتسم ويدعو الله أن يتقبل منه. كاد أن يتوقف في منتصف الطريق، لكنه تذكر هدفه الجميل فأكمل بثبات وابتسامة. وقف جارته الطيبة هالة بجانبه يشجعه بكلمات طيبة، فازدادت همته وقويت عزيمته كثيرًا. بعد قليل ظهر أثر الخير واضحًا للجميع، وعاد الفرح إلى قلب من ساعده وانتشر الخير حوله، فعمّت الفرحة المكان كله. احتضنته أمه وقالت بحنان: «أنا فخورة بك يا حمزة، جعلك الله من الصالحين.» عاد حمزة إلى بيته سعيدًا، وحكى لأسرته ما حدث قبل أن ينام وقلبه مطمئن راضٍ. العبرة: من يساعد الناس يساعده الله ويحبّه الجميع، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["مساعدة الآخرين · سالم وصديق العمر", "عندما أشرقت الشمس ذهب سالم إلى مسجد الحي القريب وهو يحمل سبحته الخشبية ويبتسم بسعادة ونشاط. عرف سالم منذ صغره قيمة مساعدة الآخرين وحب الخير، وجاء اليوم الذي سيختبر فيه هذا الدرس الجميل بنفسه. نظر إليه صديقه المقرب هشام وقال له بلطف: «ما رأيك أن نفكر معًا بهدوء قبل أن نتصرف؟» تذكّر سالم كلام والديه ومعلمه عن مساعدة الآخرين وحب الخير، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال سالم بثقة وهدوء: «سأفعل الصواب بإذن الله، حتى لو احتاج الأمر إلى قليل من الصبر.» بدأ سالم بخطوة صغيرة واثقة، ثم مدّ يده بالمساعدة فورًا ولم ينتظر أن يُطلب منه وهو يبتسم ويدعو الله أن يتقبل منه. لم تكن الخطوة الأولى سهلة، لكنه لم يستسلم ولم يغضب ولم يتراجع عن الخير أبدًا. مدّ صديقه المقرب هشام يده إليه بابتسامة، فتعلم سالم أن التعاون يصنع المعجزات الصغيرة. بعد قليل ظهر أثر الخير واضحًا للجميع، وعاد الفرح إلى قلب من ساعده وانتشر الخير حوله، فعمّت الفرحة المكان كله. ابتسم الجميع حوله وقالوا: «شكرًا يا سالم، لقد علمتنا اليوم درسًا جميلًا لا يُنسى.» في نهاية اليوم جلس سالم مع أسرته وحكى لهم الحكاية كلها ففرحوا به كثيرًا. العبرة: من يساعد الناس يساعده الله ويحبّه الجميع، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["مساعدة الآخرين · مغامرة كريم الصغيرة", "عند غروب الشمس الذهبي استيقظ كريم مبكرًا وتوجه إلى شاطئ البحر الهادئ وقلبه مليء بالحماس والفرح. تعلّم كريم من أسرته ومعلمه معنى مساعدة الآخرين وحب الخير، وكان ينتظر فرصة ليطبقه في حياته اليومية. اقترب منه صديقته المقربة ندى وهمس في أذنه: «أنا واثق أنك ستفعل الصواب كعادتك دائمًا.» تذكّر كريم كلام والديه ومعلمه عن مساعدة الآخرين وحب الخير، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. أجاب كريم وهو يبتسم: «بسم الله نبدأ، فمن توكل على الله كفاه وأعانه.» بدأ كريم بخطوة صغيرة واثقة، ثم مدّ يده بالمساعدة فورًا ولم ينتظر أن يُطلب منه وهو يبتسم ويدعو الله أن يتقبل منه. شعر في البداية بقليل من التردد، ثم تذكر أن الله مع الصابرين فاطمأن قلبه تمامًا. شاركه صديقته المقربة ندى الفرحة والعمل، فصار اليوم أجمل بصحبة صديق وفيّ مخلص. بعد قليل ظهر أثر الخير واضحًا للجميع، وعاد الفرح إلى قلب من ساعده وانتشر الخير حوله، فعمّت الفرحة المكان كله. صفق له الحاضرون بفرح وقالوا: «أحسنت يا كريم، أنت مثال جميل لأطفال حينا.» نام كريم تلك الليلة نومًا هادئًا جميلًا، وهو يحلم بأن يفعل خيرًا جديدًا غدًا. العبرة: من يساعد الناس يساعده الله ويحبّه الجميع، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["مساعدة الآخرين · طارق ونور الإيمان", "في صباح يوم مشمس جميل كان طارق يلعب قرب مزرعة عمه الخضراء ومعه علبة ألوانه الزاهية حين بدأت حكايتنا الجميلة. كان قلب طارق معلقًا بـمساعدة الآخرين وحب الخير، فإذا به أمام موقف حقيقي يثبت فيه صدق ما تعلمه. ابتسم له صديقه أحمد وقال: «تذكّر ما تعلمناه معًا، فالخير دائمًا أقرب مما نظن.» تذكّر طارق كلام والديه ومعلمه عن مساعدة الآخرين وحب الخير، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال طارق وعيناه تلمعان: «سأحاول من كل قلبي، والله يحب من يعمل بإخلاص.» بدأ طارق بخطوة صغيرة واثقة، ثم مدّ يده بالمساعدة فورًا ولم ينتظر أن يُطلب منه وهو يبتسم ويدعو الله أن يتقبل منه. واجهته صعوبة صغيرة في الطريق، فتنفس بعمق ودعا الله أن يعينه ويوفقه للصواب. ساعده صديقه أحمد بلطف ومحبة، فصار العمل أجمل وأسهل حين تعاون الأصدقاء معًا. بعد قليل ظهر أثر الخير واضحًا للجميع، وعاد الفرح إلى قلب من ساعده وانتشر الخير حوله، فعمّت الفرحة المكان كله. قال له معلمه بفخر: «بارك الله فيك يا طارق، هكذا يكون المؤمن الصغير الكبير بأخلاقه.» شكر طارق الله على هذا اليوم الجميل، ووعد نفسه أن يكرر هذا الخير كل يوم. العبرة: من يساعد الناس يساعده الله ويحبّه الجميع، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["مساعدة الآخرين · فرحة بلال الكبيرة", "ذات يوم من أيام الربيع خرج بلال من بيته متجهًا إلى ضفة النهر الجميلة وهو يردد أذكار الصباح بهدوء. كان بلال يحب مساعدة الآخرين وحب الخير حبًا كبيرًا، لكنه واجه في ذلك اليوم موقفًا صغيرًا يحتاج إلى تفكير هادئ وحكمة. سأله صديقته سلمى بفضول: «ماذا ستفعل الآن يا بطل؟» ففكر بلال قليلًا قبل أن يجيب. تذكّر بلال كلام والديه ومعلمه عن مساعدة الآخرين وحب الخير، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. ردّ بلال بأدب: «شكرًا لك، سأفعل ما يرضي الله ويسعد من حولي.» بدأ بلال بخطوة صغيرة واثقة، ثم مدّ يده بالمساعدة فورًا ولم ينتظر أن يُطلب منه وهو يبتسم ويدعو الله أن يتقبل منه. كاد أن يتوقف في منتصف الطريق، لكنه تذكر هدفه الجميل فأكمل بثبات وابتسامة. وقف صديقته سلمى بجانبه يشجعه بكلمات طيبة، فازدادت همته وقويت عزيمته كثيرًا. بعد قليل ظهر أثر الخير واضحًا للجميع، وعاد الفرح إلى قلب من ساعده وانتشر الخير حوله، فعمّت الفرحة المكان كله. احتضنته أمه وقالت بحنان: «أنا فخورة بك يا بلال، جعلك الله من الصالحين.» عاد بلال إلى بيته سعيدًا، وحكى لأسرته ما حدث قبل أن ينام وقلبه مطمئن راضٍ. العبرة: من يساعد الناس يساعده الله ويحبّه الجميع، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["الصبر · نور ومصحفه الصغير", "عند غروب الشمس الذهبي ذهب نور إلى شاطئ البحر الهادئ وهو يحمل مصحفه الصغير ويبتسم بسعادة ونشاط. عرف نور منذ صغره قيمة الصبر وعدم الاستعجال، وجاء اليوم الذي سيختبر فيه هذا الدرس الجميل بنفسه. نظر إليه ابنة خالته منى وقال له بلطف: «ما رأيك أن نفكر معًا بهدوء قبل أن نتصرف؟» تذكّر نور كلام والديه ومعلمه عن الصبر وعدم الاستعجال، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال نور بثقة وهدوء: «سأفعل الصواب بإذن الله، حتى لو احتاج الأمر إلى قليل من الصبر.» بدأ نور بخطوة صغيرة واثقة، ثم انتظر بهدوء وثابر خطوة بعد خطوة دون أن يملّ أو يغضب وهو يبتسم ويدعو الله أن يتقبل منه. لم تكن الخطوة الأولى سهلة، لكنه لم يستسلم ولم يغضب ولم يتراجع عن الخير أبدًا. مدّ ابنة خالته منى يده إليه بابتسامة، فتعلم نور أن التعاون يصنع المعجزات الصغيرة. بعد قليل ظهر أثر الخير واضحًا للجميع، ووصل إلى هدفه أخيرًا وفرح فرحًا كبيرًا بنجاحه، فعمّت الفرحة المكان كله. ابتسم الجميع حوله وقالوا: «شكرًا يا نور، لقد علمتنا اليوم درسًا جميلًا لا يُنسى.» في نهاية اليوم جلس نور مع أسرته وحكى لهم الحكاية كلها ففرحوا به كثيرًا. العبرة: الصبر مفتاح الفرج، ومن صبر ظفر بما يتمنى، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["الصبر · يوم جميل في حياة ليلى", "في صباح يوم مشمس جميل استيقظ ليلى مبكرًا وتوجه إلى مزرعة عمه الخضراء وقلبه مليء بالحماس والفرح. تعلّم ليلى من أسرته ومعلمه معنى الصبر وعدم الاستعجال، وكان ينتظر فرصة ليطبقه في حياته اليومية. اقترب منه زميله في الفصل فادي وهمس في أذنه: «أنا واثق أنك ستفعل الصواب كعادتك دائمًا.» تذكّر ليلى كلام والديه ومعلمه عن الصبر وعدم الاستعجال، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. أجاب ليلى وهو يبتسم: «بسم الله نبدأ، فمن توكل على الله كفاه وأعانه.» بدأ ليلى بخطوة صغيرة واثقة، ثم انتظر بهدوء وثابر خطوة بعد خطوة دون أن يملّ أو يغضب وهو يبتسم ويدعو الله أن يتقبل منه. شعر في البداية بقليل من التردد، ثم تذكر أن الله مع الصابرين فاطمأن قلبه تمامًا. شاركه زميله في الفصل فادي الفرحة والعمل، فصار اليوم أجمل بصحبة صديق وفيّ مخلص. بعد قليل ظهر أثر الخير واضحًا للجميع، ووصل إلى هدفه أخيرًا وفرح فرحًا كبيرًا بنجاحه، فعمّت الفرحة المكان كله. صفق له الحاضرون بفرح وقالوا: «أحسنت يا ليلى، أنت مثال جميل لأطفال حينا.» نام ليلى تلك الليلة نومًا هادئًا جميلًا، وهو يحلم بأن يفعل خيرًا جديدًا غدًا. العبرة: الصبر مفتاح الفرج، ومن صبر ظفر بما يتمنى، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["الصبر · هنا والدرس الذي لا يُنسى", "ذات يوم من أيام الربيع كان هنا يلعب قرب ضفة النهر الجميلة ومعه كرته الصغيرة حين بدأت حكايتنا الجميلة. كان قلب هنا معلقًا بـالصبر وعدم الاستعجال، فإذا به أمام موقف حقيقي يثبت فيه صدق ما تعلمه. ابتسم له زميلتها في الفصل رنا وقال: «تذكّر ما تعلمناه معًا، فالخير دائمًا أقرب مما نظن.» تذكّر هنا كلام والديه ومعلمه عن الصبر وعدم الاستعجال، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال هنا وعيناه تلمعان: «سأحاول من كل قلبي، والله يحب من يعمل بإخلاص.» بدأ هنا بخطوة صغيرة واثقة، ثم انتظر بهدوء وثابر خطوة بعد خطوة دون أن يملّ أو يغضب وهو يبتسم ويدعو الله أن يتقبل منه. واجهته صعوبة صغيرة في الطريق، فتنفس بعمق ودعا الله أن يعينه ويوفقه للصواب. ساعده زميلتها في الفصل رنا بلطف ومحبة، فصار العمل أجمل وأسهل حين تعاون الأصدقاء معًا. بعد قليل ظهر أثر الخير واضحًا للجميع، ووصل إلى هدفه أخيرًا وفرح فرحًا كبيرًا بنجاحه، فعمّت الفرحة المكان كله. قال له معلمه بفخر: «بارك الله فيك يا هنا، هكذا يكون المؤمن الصغير الكبير بأخلاقه.» شكر هنا الله على هذا اليوم الجميل، ووعد نفسه أن يكرر هذا الخير كل يوم. العبرة: الصبر مفتاح الفرج، ومن صبر ظفر بما يتمنى، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["الصبر · سر ابتسامة ريم", "في يوم جمعة مبارك خرج ريم من بيته متجهًا إلى مسجد الحي القريب وهو يردد أذكار الصباح بهدوء. كان ريم يحب الصبر وعدم الاستعجال حبًا كبيرًا، لكنه واجه في ذلك اليوم موقفًا صغيرًا يحتاج إلى تفكير هادئ وحكمة. سأله جاره الطيب محمود بفضول: «ماذا ستفعل الآن يا بطل؟» ففكر ريم قليلًا قبل أن يجيب. تذكّر ريم كلام والديه ومعلمه عن الصبر وعدم الاستعجال، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. ردّ ريم بأدب: «شكرًا لك، سأفعل ما يرضي الله ويسعد من حولي.» بدأ ريم بخطوة صغيرة واثقة، ثم انتظر بهدوء وثابر خطوة بعد خطوة دون أن يملّ أو يغضب وهو يبتسم ويدعو الله أن يتقبل منه. كاد أن يتوقف في منتصف الطريق، لكنه تذكر هدفه الجميل فأكمل بثبات وابتسامة. وقف جاره الطيب محمود بجانبه يشجعه بكلمات طيبة، فازدادت همته وقويت عزيمته كثيرًا. بعد قليل ظهر أثر الخير واضحًا للجميع، ووصل إلى هدفه أخيرًا وفرح فرحًا كبيرًا بنجاحه، فعمّت الفرحة المكان كله. احتضنته أمه وقالت بحنان: «أنا فخورة بك يا ريم، جعلك الله من الصالحين.» عاد ريم إلى بيته سعيدًا، وحكى لأسرته ما حدث قبل أن ينام وقلبه مطمئن راضٍ. العبرة: الصبر مفتاح الفرج، ومن صبر ظفر بما يتمنى، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["الصبر · سارة في شاطئ البحر الهادئ", "في عطلة نهاية الأسبوع ذهب سارة إلى شاطئ البحر الهادئ وهو يحمل كتابه المفضل ويبتسم بسعادة ونشاط. عرف سارة منذ صغره قيمة الصبر وعدم الاستعجال، وجاء اليوم الذي سيختبر فيه هذا الدرس الجميل بنفسه. نظر إليه جارته الطيبة هالة وقال له بلطف: «ما رأيك أن نفكر معًا بهدوء قبل أن نتصرف؟» تذكّر سارة كلام والديه ومعلمه عن الصبر وعدم الاستعجال، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال سارة بثقة وهدوء: «سأفعل الصواب بإذن الله، حتى لو احتاج الأمر إلى قليل من الصبر.» بدأ سارة بخطوة صغيرة واثقة، ثم انتظر بهدوء وثابر خطوة بعد خطوة دون أن يملّ أو يغضب وهو يبتسم ويدعو الله أن يتقبل منه. لم تكن الخطوة الأولى سهلة، لكنه لم يستسلم ولم يغضب ولم يتراجع عن الخير أبدًا. مدّ جارته الطيبة هالة يده إليه بابتسامة، فتعلم سارة أن التعاون يصنع المعجزات الصغيرة. بعد قليل ظهر أثر الخير واضحًا للجميع، ووصل إلى هدفه أخيرًا وفرح فرحًا كبيرًا بنجاحه، فعمّت الفرحة المكان كله. ابتسم الجميع حوله وقالوا: «شكرًا يا سارة، لقد علمتنا اليوم درسًا جميلًا لا يُنسى.» في نهاية اليوم جلس سارة مع أسرته وحكى لهم الحكاية كلها ففرحوا به كثيرًا. العبرة: الصبر مفتاح الفرج، ومن صبر ظفر بما يتمنى، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["الصبر · قلب جنى الكبير", "في أول يوم من الإجازة استيقظ جنى مبكرًا وتوجه إلى مزرعة عمه الخضراء وقلبه مليء بالحماس والفرح. تعلّم جنى من أسرته ومعلمه معنى الصبر وعدم الاستعجال، وكان ينتظر فرصة ليطبقه في حياته اليومية. اقترب منه صديقه المقرب هشام وهمس في أذنه: «أنا واثق أنك ستفعل الصواب كعادتك دائمًا.» تذكّر جنى كلام والديه ومعلمه عن الصبر وعدم الاستعجال، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. أجاب جنى وهو يبتسم: «بسم الله نبدأ، فمن توكل على الله كفاه وأعانه.» بدأ جنى بخطوة صغيرة واثقة، ثم انتظر بهدوء وثابر خطوة بعد خطوة دون أن يملّ أو يغضب وهو يبتسم ويدعو الله أن يتقبل منه. شعر في البداية بقليل من التردد، ثم تذكر أن الله مع الصابرين فاطمأن قلبه تمامًا. شاركه صديقه المقرب هشام الفرحة والعمل، فصار اليوم أجمل بصحبة صديق وفيّ مخلص. بعد قليل ظهر أثر الخير واضحًا للجميع، ووصل إلى هدفه أخيرًا وفرح فرحًا كبيرًا بنجاحه، فعمّت الفرحة المكان كله. صفق له الحاضرون بفرح وقالوا: «أحسنت يا جنى، أنت مثال جميل لأطفال حينا.» نام جنى تلك الليلة نومًا هادئًا جميلًا، وهو يحلم بأن يفعل خيرًا جديدًا غدًا. العبرة: الصبر مفتاح الفرج، ومن صبر ظفر بما يتمنى، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["الصبر · دينا والخطوة الشجاعة", "في ليلة مقمرة جميلة كان دينا يلعب قرب ضفة النهر الجميلة ومعه خريطة الكنز الورقية حين بدأت حكايتنا الجميلة. كان قلب دينا معلقًا بـالصبر وعدم الاستعجال، فإذا به أمام موقف حقيقي يثبت فيه صدق ما تعلمه. ابتسم له صديقته المقربة ندى وقال: «تذكّر ما تعلمناه معًا، فالخير دائمًا أقرب مما نظن.» تذكّر دينا كلام والديه ومعلمه عن الصبر وعدم الاستعجال، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. قال دينا وعيناه تلمعان: «سأحاول من كل قلبي، والله يحب من يعمل بإخلاص.» بدأ دينا بخطوة صغيرة واثقة، ثم انتظر بهدوء وثابر خطوة بعد خطوة دون أن يملّ أو يغضب وهو يبتسم ويدعو الله أن يتقبل منه. واجهته صعوبة صغيرة في الطريق، فتنفس بعمق ودعا الله أن يعينه ويوفقه للصواب. ساعده صديقته المقربة ندى بلطف ومحبة، فصار العمل أجمل وأسهل حين تعاون الأصدقاء معًا. بعد قليل ظهر أثر الخير واضحًا للجميع، ووصل إلى هدفه أخيرًا وفرح فرحًا كبيرًا بنجاحه، فعمّت الفرحة المكان كله. قال له معلمه بفخر: «بارك الله فيك يا دينا، هكذا يكون المؤمن الصغير الكبير بأخلاقه.» شكر دينا الله على هذا اليوم الجميل، ووعد نفسه أن يكرر هذا الخير كل يوم. العبرة: الصبر مفتاح الفرج، ومن صبر ظفر بما يتمنى، فاحرص يا صديقي الصغير على هذا الخلق الجميل كل يوم.", "قصة تربوية متخيلة للأطفال، لا تُنسب للنبي ﷺ ولا للصحابة"],
-["الصبر · هدية ملك الجميلة", "في صباح يوم ممطر خفيف خرج ملك من بيته متجهًا إلى مسجد الحي القريب وهو يردد أذكار الصباح بهدوء. كان ملك يحب الصبر وعدم الاستعجال حبًا كبيرًا، لكنه واجه في ذلك اليوم موقفًا صغيرًا يحتاج إلى تفكير هادئ وحكمة. سأله صديقه أحمد بفضول: «ماذا ستفعل الآن يا بطل؟» ففكر ملك قليلًا قبل أن يجيب. تذكّر ملك كلام والديه ومعلمه عن الصبر وعدم الاستعجال، فشعر أن قلبه أصبح أهدأ وأقوى وأكثر يقينًا. ردّ مل
+["مساعدة ال
