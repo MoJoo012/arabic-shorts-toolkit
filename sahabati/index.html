@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>سحابتي — صورك وملفاتك في سحابة Telegram</title>
-<meta name="theme-color" content="#07142e"><link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#07142e"><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon.svg">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body,.wrap,.vwin{overflow-anchor:none}html,body{margin:0;padding:0}
 body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:#050f24;color:#eef4ff;min-height:100vh}
@@ -125,6 +125,21 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
 #albumsTypeGrid .alb b{position:static;font-size:13.5px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 #albumsTypeGrid .alb span{position:static;font-size:11px;line-height:1.3}
 
+
+/* أداء وحركة خفيفة: transform/opacity فقط، عزل رسم الصفوف، احترام تقليل الحركة */
+html{scroll-behavior:smooth}body{overscroll-behavior-y:contain}
+button,.btn,.qcat,.qrow,.file,.chan,.cat,.alb,.ph{touch-action:manipulation}
+.btn,.qcat,nav button{transition:transform .14s ease,opacity .14s ease,background-color .14s ease}
+.btn:active,.qcat:active,nav button:active{transform:scale(.985)}
+.qrow,.file,.chan{contain:layout paint style;content-visibility:auto;contain-intrinsic-size:auto 72px}
+.qrow{transition:background-color .14s ease,border-color .14s ease,transform .14s ease}
+.qrow.sel{border-color:#37b6ff;background:#102b52}
+.qcat{contain:layout paint style}
+.sec.on{animation:fade .18s ease both}
+#sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
+.ph img,.alb img{content-visibility:auto}
+@media(prefers-reduced-motion:reduce){html,#sheet{scroll-behavior:auto}
+ .sec.on{animation:none}.btn,.qcat,.qrow,nav button{transition:none}}
 </style></head><body>
 <div id="webRecv"><div class="in"><div class="top"><div class="logo">✈</div><div><h1>سحابتي</h1><div class="sub">استلام ملف عبر النقل المحلي</div></div></div>
 <div class="ltbox"><h3>📥 استلام ملفك الآن</h3>
@@ -223,7 +238,7 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
 <section class="sec" id="sec-channels"><div class="light">
  <div class="top"><div><div class="muted" id="chGreet">مساء الخير</div><h1 style="font-size:24px">قنواتي الخاصة</h1></div><div class="sp"></div>
  <button class="iconbtn" style="background:#fff;color:#14213d;border-color:#dfe6f2" onclick="toast('الإشعارات: لا جديد — قنواتك تحت سيطرتك داخل التطبيق')">🔔</button></div>
- <div class="help">✈️ هنا محادثاتك وقنواتك ومجموعاتك من Telegram مرتبة وحدها. مزامنة Telegram تعمل تلقائيًا دائمًا بعد الربط، ويمكنك إيقافها مؤقتًا أو دائمًا وتشغيلها أي وقت من أزرارها أسفل.</div>
+ <div class="help">✈️ هنا محادثاتك وقنواتك ومجموعاتك من Telegram مرتبة وحدها. كل جديد يصل إلى التطبيق يُفهرس تلقائيًا داخل قسمه وينتظر تحديدك وتأكيدك قبل أي إرسال إلى Telegram؛ لا إرسال تلقائي أبدًا.</div>
  <div class="search" style="margin-top:14px"><span>🔍</span><input id="qc" placeholder="ابحث عن قناة…" oninput="deb('channels')"></div>
  <div class="chips" id="chChips">
   <button class="chip on" data-f="all" onclick="chFilter(this)">الكل</button>
@@ -280,8 +295,9 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
  <div class="row" style="margin-top:10px"><input class="darkinp sp" id="joinCode" placeholder="رمز النقل من الجهاز الآخر" style="text-align:center;letter-spacing:3px;font-size:17px">
  <button class="btn sm" onclick="joinRoom()">اتصال واستلام</button></div>
  <div class="row" style="margin-top:10px"><span class="muted sp">قبول تلقائي للملفات الواردة</span><label class="switch"><input type="checkbox" id="autoAccept" onchange="syncAutoAccept(this)"><i></i></label></div>
+ <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn sm ghost" onclick="chooseLanSaveFolder()">💻 اختيار مجلد حفظ النقل المحلي على هذا الكمبيوتر</button><span class="muted sp" id="lanSaveStatus">إن اخترت مجلدًا يُحفظ الاستلام فيه مباشرة عبر LAN بلا ميجات بيانات، ويُفهرس Recovery PC بانتظار اختيار إرساله إلى Telegram. بلا مجلد يبقى البديل السابق: بث إلى Telegram باستهلاك إنترنت بقدر الملف.</span></div>
  <div class="progress" id="recvProg"></div></div>
- <div class="card"><h3>طرق نقل أخرى</h3><div class="muted">• من أي هاتف أو كمبيوتر بأي نظام: افتح رابط التطبيق في المتصفح وارفع بالسحب والإفلات أو اختيار الملف.<br>• مشاركة ملف من أي تطبيق إلى «سحابتي» حيث يدعم النظام ذلك.<br>• كل ما يصل يذهب لخزنتك وينظم تلقائيًا، ثم يزامن إلى سحابة Telegram حسابك.</div></div>
+ <div class="card"><h3>طرق نقل أخرى</h3><div class="muted">• من أي هاتف أو كمبيوتر بأي نظام: افتح رابط التطبيق في المتصفح وارفع بالسحب والإفلات أو اختيار الملف.<br>• مشاركة ملف من أي تطبيق إلى «سحابتي» حيث يدعم النظام ذلك.<br>• كل ما يصل يُفهرس وينظم تلقائيًا داخل قسمه بلا أصول باقية، ويبقى منتظرًا تحديدك وتأكيدك قبل إرساله إلى Telegram.</div></div>
 </div></section>
 
 <!-- ============ المفضلة ============ -->
@@ -314,12 +330,12 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
  <select class="inp" id="bkFreq" onchange="saveSet()"><option>فورًا عند أي جديد</option><option>يوميًا</option><option>أسبوعيًا</option></select></div>
  <div class="setrow"><div class="ic">📅</div><div class="sp"><b>وقت النسخ</b><span>سيتم النسخ أثناء الشحن إن اخترته</span></div>
  <select class="inp" id="bkTime" onchange="saveSet()"><option>أي وقت</option><option>2:00 صباحًا</option><option>عند الشحن فقط</option></select></div>
- <div class="setrow"><div class="ic">📶</div><div class="sp"><b>رفع عند الاتصال بـ Wi-Fi فقط</b><span>توفير البيانات وتجنب الاستهلاك الزائد</span></div>
- <label class="switch"><input type="checkbox" id="wifiOnly" checked onchange="saveSet()"><i></i></label></div>
+ <div class="setrow"><div class="ic">📶</div><div class="sp"><b>الفهرسة التلقائية داخل كل قسم — والإرسال بالواي فاي فقط</b><span>كل جديد للمزامنة أو النقل أو النسخ يُفهرس تلقائيًا داخل قسمه بلا إنترنت وبلا أصول باقية، منتظرًا تحديدك وتأكيدك. لا إرسال تلقائي أبدًا، ولا إرسال على شبكة هاتف/بيانات؛ عند الواي فاي يظهر إشعار قسمه وحده وتضغط «إرسالها الآن» أو «إرسالها بعد ٧» أو «إرسالها وقت لاحق»</span></div>
+ <label class="switch"><input type="checkbox" id="wifiOnly" checked disabled onchange="saveSet()"><i></i></label></div>
  <div class="muted" id="lastBackup">آخر نسخة احتياطية ناجحة: —</div></div>
  <div class="lcard"><div class="row"><b class="sp">اختيار مجلدات الهاتف</b><button class="btn sm ghost" style="color:#0f5fc4;border-color:#bcd7f7" onclick="pickFolder()">＋ مجلد</button></div>
  <div id="folderList"></div>
- <div class="muted">اختر مجلدات الصور والفيديو والمستندات والتنزيلات؛ تُنسخ تلقائيًا إلى سحابتك وتنظم فورًا. ما يسمح به نظام هاتفك فقط.</div></div>
+ <div class="muted">اختر مجلدات الصور والفيديو والمستندات والتنزيلات؛ كل جديد فيها يُفهرس تلقائيًا داخل قسمه وينظم فورًا بلا إنترنت وبلا أصول باقية، منتظرًا تحديدك وتأكيدك قبل أي إرسال. ما يسمح به نظام هاتفك فقط.</div></div>
  <div class="lcard"><div class="row" style="gap:12px"><div class="sp" style="background:#f4f8ff;border-radius:16px;padding:13px"><b>⟳ المزامنة</b>
  <div class="setrow"><span class="sp">مزامنة فورية</span><label class="switch"><input type="checkbox" id="instantSync" onchange="saveSet()"><i></i></label></div>
  <div class="setrow"><span class="sp">مزامنة الصور فقط عند الشحن</span><label class="switch"><input type="checkbox" id="chargeSync" onchange="saveSet()"><i></i></label></div></div>
@@ -345,7 +361,7 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
  <label class="muted">سقف كاش المصغرات <select class="inp" id="thumbCap" onchange="saveThumbCap()">
   <option value="25">25MB</option><option value="50">50MB</option><option value="100">100MB</option>
   <option value="200">200MB</option><option value="500">500MB</option></select></label>
- <label class="muted"><input type="checkbox" id="keepLocal" onchange="localStorage.setItem('sahabati-keep-local',this.checked?'1':'0')" style="width:20px;height:20px"> الاحتفاظ بالأصول محليًا بعد المزامنة</label></div>
+ <label class="muted"><input type="checkbox" id="keepLocal" disabled style="width:20px;height:20px"> الأصول لا تُحفظ دائمًا داخل التطبيق — تُبث بأجزاء صغيرة وتُحذف فور نجاح كل جزء (سقف مؤقت 16MB)</label></div>
  <div class="row" style="margin-top:8px;flex-wrap:wrap">
  <button class="btn sm" onclick="shrinkStorageNow()">📉 تقليص المساحة الآن</button>
  <button class="btn sm ghost" style="color:#0f5fc4;border-color:#bcd7f7" onclick="cleanStorageNow()">🧹 تنظيف الكاش والأصول المزامنة الآن</button>
@@ -360,11 +376,11 @@ nav button.on{color:#4db2ff;background:#1b8fe822}
  <div class="muted" id="chunkStatus">حجم الجزء الحالي: 8MB (الافتراضي الطبيعي)</div></div>
  <div class="setrow"><div class="ic">👤</div><div class="sp"><b>اسمك في التطبيق</b><span>يظهر في الترحيب فقط</span></div>
  <input class="inp" id="userName" style="width:130px" placeholder="اسمك" onchange="saveSet();renderAll()"></div></div>
- <button class="btn" style="width:100%;padding:15px;font-size:16px" onclick="syncAll()">☁️ بدء النسخ الاحتياطي الآن</button>
+ <button class="btn" style="width:100%;padding:15px;font-size:16px" onclick="syncAll()">☁️ اختيار ما يُرسل إلى Telegram</button>
  <div class="lcard" style="border:2px solid #e05252;background:#fff5f5"><b style="font-size:16px;color:#b42318">🗑 إعادة ضبط كاملة — حذف بيانات التطبيق المحلية كلها</b>
  <div class="muted" style="line-height:1.9">يمسح نهائيًا من هذا الجهاز فقط: كل ما تمت مزامنته أو نسخه داخل التطبيق، الفهرس، الكاش والمصغرات، قائمة الانتظار، الأصول المحلية، المفضلة، إعدادات التطبيق، جلسة الربط وبياناتها — كأن التطبيق ثُبّت من جديد تمامًا. <b>لا يُحذف أي شيء من Telegram أبدًا أبدًا:</b> حسابك ورسائلك وملفاتك وقنواتك ومجموعاتك وRecovery Phone وRecovery PC كما هي تمامًا. بعد المسح اربط من جديد داخل التطبيق فيبدأ مزامنة أولية جديدة تمامًا؛ الربط قد يحتاج تأكيدك داخل تطبيق Telegram الرسمي. حذف التطبيق نفسه وإعادة تثبيته من هاتفك خطوة بيدك أنت إن أردتها، ولا يحتاجها هذا الزر. تنبيه: مفتاح تشفير الخزنة/Recovery المحلي يُمسح مع البيانات، فانسخه احتياطيًا أولًا إن احتجت فتح أجزاء مشفرة قديمة.</div>
  <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn sm red" style="background:#b42318;color:#fff;border-color:#b42318;font-weight:700" onclick="fullResetConfirm()">🗑 إعادة ضبط كاملة وحذف بيانات التطبيق المحلية كلها</button></div></div>
- <div class="muted" style="text-align:center;margin-top:12px"><b>نسختك: سحابتي 5.1</b> <span id="updBox"></span> · سحابتي 5.1 · بلا حد مساحة أو عدد أو حجم من التطبيق · الحد الوحيد سياسة Telegram وسرعة إنترنتك</div>
+ <div class="muted" style="text-align:center;margin-top:12px"><b>نسختك: سحابتي 5.2</b> <span id="updBox"></span> · سحابتي 5.2 · لا حد مساحة أو عدد أو حجم من التطبيق نفسه · الحدود الخارجية: سياسة Telegram وإنترنتك وجهازك وفهرس نصي صغير</div>
 </div></section>
 </div>
 
@@ -439,6 +455,7 @@ const yieldUI=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
 function indexItem(it){const _m=it.mime||it.type||"",_n=it.name||"";
  if((it.cat==="doc"||it.cat==="other")&&(_m.startsWith("video/")||/\.(mp4|mkv|mov|avi|webm|3gp|m4v)$/i.test(_n)))it.cat="video";
  else if((it.cat==="doc"||it.cat==="other")&&_m.startsWith("image/"))it.cat="image";
+ it.sendState=it.synced?"sent":(it.localOnly&&it.queued?"pending-selection":"local");
  it._q=((it.name||"")+" "+(it.album||"")+" "+((it.tgMedia&&it.tgMedia.dialogTitle)||"")).toLowerCase();
  if(!it.print)it.print=(it.name||"")+"|"+(it.size||0)+"|"+(it.date||0);return it}
 /* 4.3: تقليص مساحة التطبيق — سبب الـ50MB مع حساب كبير هو سجل فهرس كامل
@@ -450,14 +467,14 @@ function indexItem(it){const _m=it.mime||it.type||"",_n=it.name||"";
 const ITEM_KNOWN=new Set(["id","name","size","cat","date","added","caption","mime","w","h","dur",
  "album","fav","secret","queued","localOnly","synced","hasThumb","thumbV2","tgMedia","linkMeta",
  "chunks","source","watchPath","nativeUri","folderId","watchKey","manifest","syncApproved",
- "type","print","thumb","_q","_capTried","thumbFailAt"]);
+ "type","print","thumb","_q","_capTried","thumbFailAt","sendState"]);
 function encodeItem(it){
  const o={id:it.id,n:it.name||"",s:it.size||0,c:it.cat||"other",d:it.date||0};
  if(it.added&&it.added!==it.date)o.a=it.added;
  if(it.caption)o.cap=it.caption;
  if(it.mime&&it.mime!=="image/jpeg")o.m=it.mime;
  if(it.w)o.w=it.w;if(it.h)o.h=it.h;if(it.dur)o.du=it.dur;
- if(it.album&&it.album!=="من Telegram")o.al=it.album;
+ if(it.album&&!["من Telegram","Recovery Phone","Recovery PC","Telegram"].includes(it.album))o.al=it.album;
  let f=0;if(it.fav)f|=1;if(it.secret)f|=2;if(it.queued)f|=4;if(it.localOnly)f|=8;
  if(it.synced)f|=16;if(it.hasThumb)f|=32;if(it.thumbV2)f|=64;if(it.syncApproved)f|=128;
  if(f)o.f=f;
@@ -468,8 +485,8 @@ function encodeItem(it){
  if(it.watchPath)o.wp=it.watchPath;
  if(it.nativeUri)o.nu=it.nativeUri;
  if(it.folderId)o.fi=it.folderId;
- if(it.watchKey)o.wk=it.watchKey;
- if(it.manifest)o.mf=it.manifest;
+ if(it.watchKey&&!it.watchPath)o.wk=it.watchKey; /* يُشتق من المسار عند الفك: فهرس أصغر */
+ if(it.manifest&&it.synced)o.mf=it.manifest; /* بصمة الانتظار لا تُحفظ: تُحسب عند الإرسال المختار فقط */
  if(it.type&&it.type!==it.mime)o.ty=it.type;
  if(it.thumbFailAt)o.tf=it.thumbFailAt;
  const x={};for(const k of Object.keys(it))if(!ITEM_KNOWN.has(k)&&it[k]!==undefined)x[k]=it[k];
@@ -485,13 +502,15 @@ function decodeItem(o){
  const f=o.f||0;
  const it={id:o.id,name:o.n,size:o.s||0,cat:o.c||"other",date:o.d||0,added:o.a||o.d||0,
   mime:o.m||(o.c==="image"?"image/jpeg":""),w:o.w||0,h:o.h||0,dur:o.du||0,
-  album:o.al||(o.tg?"من Telegram":""),fav:!!(f&1),secret:!!(f&2),queued:!!(f&4),
+  album:o.al||(o.tg?"من Telegram":o.src==="pc"?"Recovery PC":o.src==="telegram-pending"?"Telegram":o.src==="device"?"Recovery Phone":""),fav:!!(f&1),secret:!!(f&2),queued:!!(f&4),
   localOnly:!!(f&8),synced:!!(f&16),hasThumb:!!(f&32),thumbV2:!!(f&64),
   syncApproved:!!(f&128),chunks:o.ch||[],source:o.src||"telegram-account"};
  if(o.cap!==undefined)it.caption=o.cap;
  if(o.lm)it.linkMeta=o.lm;
  if(o.wp)it.watchPath=o.wp;if(o.nu)it.nativeUri=o.nu;
- if(o.fi)it.folderId=o.fi;if(o.wk)it.watchKey=o.wk;
+ if(o.fi)it.folderId=o.fi;
+ if(o.wk)it.watchKey=o.wk;
+ else if(o.wp)it.watchKey=(o.src==="pc"?"pc":o.src==="telegram-pending"?"telegram":"phone")+"|"+o.wp+"|"+it.size+"|"+it.date;
  if(o.mf)it.manifest=o.mf;if(o.ty)it.type=o.ty;if(o.tf)it.thumbFailAt=o.tf;
  if(o.tg){let title="Telegram",username="";
   const d=dlgMap().get(String(o.tg[0]));
@@ -552,24 +571,13 @@ function renderCachedHome(){try{
  }catch(e){}}
 /* ترحيل المصغرات القديمة من سجل العنصر إلى مخزنها، دفعات في الخلفية دون تجميد */
 let thumbMigBusy=false;
-function scheduleThumbMigration(){if(thumbMigBusy||!thumbPending.size)return;thumbMigBusy=true;
- const step=async()=>{try{await dbP;
-   const batch=[...thumbPending.entries()].slice(0,400);
-   if(batch.length)await new Promise((res,rej)=>{
-    const t=db.transaction(["thumbs","items"],"readwrite");
-    const ts=t.objectStore("thumbs"),is=t.objectStore("items");
-    for(const [id,thumb] of batch){ts.put(thumb,id);
-     const it=itemById(id);
-     if(it){const copy={...it};delete copy._q;delete copy.print;delete copy.thumb;is.put(encodeItem(copy))}}
-    t.oncomplete=res;t.onerror=()=>rej(t.error)});
-   for(const [id] of batch)thumbPending.delete(id);
-  }catch(e){}
-  if(thumbPending.size)setTimeout(step,60);else thumbMigBusy=false};
- setTimeout(step,400)}
+function scheduleThumbMigration(){/* 5.2: المصغرات جلسة فقط؛ القديمة لا تُرحّل إلى قرص */ thumbPending.clear()}
 const thumbMem=new Map();
 /* 4.9: ذاكرة مصغرات جلسة فقط بسقف واسع (روابط كائنات خفيفة لا base64 ولا حفظ دائم ولا مساحة) */
 function thumbMemSet(id,t){if(!t)return t;if(thumbMem.has(id))thumbMem.delete(id);thumbMem.set(id,t);
- while(thumbMem.size>1200){const k=thumbMem.keys().next().value,v=thumbMem.get(k);thumbMem.delete(k);
+ let _tb=0;for(const v of thumbMem.values())_tb+=typeof v==="string"?v.length:0;
+ while(thumbMem.size>160||_tb>8*1024*1024){const k=thumbMem.keys().next().value,v=thumbMem.get(k);thumbMem.delete(k);
+  _tb-=typeof v==="string"?v.length:0;
   if(typeof v==="string"&&v.startsWith("blob:"))try{URL.revokeObjectURL(v)}catch(e){}}return t}
 async function getThumb(id){
  if(thumbMem.has(id))return thumbMem.get(id);
@@ -600,7 +608,12 @@ async function putThumb(id,t){return;await dbP;thumbsDirty=true;
 async function storeSizes(){await dbP;const out={thumbs:0,thumbN:0,items:0,itemN:0,chunks:0,chunkN:0,dlg:0,dlgN:0};
  /* قياس خفيف لا يجمد: عدّ أصلي + تقدير من عينة، بدل مسح وتحويل كل سجل لنص */
  try{out.itemN=await reqP(tx("items","readonly").count())}catch(e){}
- try{out.thumbN=await reqP(tx("thumbs","readonly").count())}catch(e){}
+ try{out.thumbN=await reqP(tx("thumbs","readonly").count());
+  const ts=await new Promise(res=>{const rows=[];const r=tx("thumbs","readonly").openCursor();
+   r.onsuccess=()=>{const c=r.result;if(!c||rows.length>=200)return res(rows);
+    rows.push(typeof c.value==="string"?c.value.length:(c.value&&c.value.b?c.value.b.length:((c.value&&c.value.d)||"").length));c.continue()};
+   r.onerror=()=>res(rows)});
+  if(ts.length)out.thumbs=Math.round(ts.reduce((a,b)=>a+b,0)/ts.length*out.thumbN)}catch(e){}
  try{out.chunkN=await reqP(tx("chunks","readonly").count())}catch(e){}
  const sample=await new Promise(res=>{const rows=[];const r=tx("items","readonly").openCursor();
   r.onsuccess=()=>{const c=r.result;if(!c||rows.length>=1500)return res(rows);
@@ -633,10 +646,13 @@ async function pruneThumbs(){await dbP;const cap=thumbCapMB()*1024*1024;
   total-=row.len;removed++}
  return{removed,total}}
 async function purgeSyncedChunks(){const items=await allItems();let n=0,bytes=0;
- for(const it of items){if(it.tgMedia||!it.synced||!(it.chunks&&it.chunks.length))continue;
-  if(!it.chunks.every(c=>c.tg))continue;
-  for(const c of it.chunks){const b=await getChunk(it.id+":"+c.n);
-   if(b){bytes+=b.size||0;await delChunk(it.id+":"+c.n);n++}}}
+ const keep=new Set();
+ for(const it of items){
+  const allTg=it.chunks&&it.chunks.length&&it.chunks.every(c=>c&&c.tg);
+  if(!it.tgMedia&&!allTg)for(const c of it.chunks||[])keep.add(it.id+":"+c.n)}
+ const keys=await reqP(tx("chunks","readonly").getAllKeys()).catch(()=>[]);
+ for(const k of keys){if(keep.has(String(k)))continue;
+  const b=await getChunk(k);if(b){bytes+=b.size||b.byteLength||0;await delChunk(k);n++}}
  return{n,bytes}}
 let _storageCache=null,_storageBusy=false;
 async function renderStorage(){const el=$("localSpace");if(!el)return;
@@ -652,7 +668,7 @@ async function renderStorage(){const el=$("localSpace");if(!el)return;
  if(window.requestIdleCallback)requestIdleCallback(paint,{timeout:3000});else setTimeout(paint,300)}
 async function _renderStorageNow(){const el=$("localSpace");if(!el)return;
  const cap=$("thumbCap");if(cap)cap.value=String(thumbCapMB());
- const keep=$("keepLocal");if(keep)keep.checked=localStorage.getItem("sahabati-keep-local")==="1";
+ const keep=$("keepLocal");if(keep)keep.checked=false;try{localStorage.setItem("sahabati-keep-local","0")}catch(e){}
  try{const z=await storeSizes();let est="";
   if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();
    est=" · تقدير المتصفح الكلي "+fmt(e.usage||0)}
@@ -660,7 +676,7 @@ async function _renderStorageNow(){const el=$("localSpace");if(!el)return;
   el.innerHTML="<b>تفصيل المساحة الآن — المجموع المقاس داخل التطبيق: "+fmt(total)+"</b> (التطبيق نفسه أقل من 1MB، والباقي بياناتك المحلية أدناه، وأندرويد قد يضيف كاش نظام فوقها).<br>"+
    "📇 الفهرس: <b>"+fmt(z.items)+"</b> ("+z.itemN+" عنصر، نحو "+(z.itemN?Math.round(z.items/z.itemN):0)+" بايت للعنصر) · "+
    "🖼 كاش المصغرات: <b>"+fmt(z.thumbs)+"</b> ("+z.thumbN+" مصغرة، السقف "+thumbCapMB()+"MB ويُنظف الأقدم تلقائيًا) · "+
-   "💬 كاش رسائل المحادثات: <b>"+fmt(z.dlg)+"</b> ("+z.dlgN+" محادثة، سقف 120 محادثة و4MB) · "+
+   "💬 كاش رسائل المحادثات (سقف صفر بعد التنظيف): <b>"+fmt(z.dlg)+"</b> ("+z.dlgN+" محادثة، سقف 120 محادثة و4MB) · "+
    "📦 أصول محلية: <b>"+fmt(z.chunks)+"</b> ("+z.chunkN+" جزء)"+est+
    "<br>الأصول المزامنة تُحذف محليًا تلقائيًا ما لم تفعّل الاحتفاظ بها، وتُجلب من Telegram عند التنزيل. زر التنظيف يمسح الكاش الزائد والأصول المزامنة فقط — لا يمس الفهرس ولا الجلسة ولا المفضلة ولا الخزنة."+
    "<br>🧹 آخر تنظيف تلقائي بعد الإغلاق: <b>"+(+localStorage.getItem("sahabati-auto-clean-at")?new Date(+localStorage.getItem("sahabati-auto-clean-at")).toLocaleString("ar-EG"):"لم يحدث بعد — سيحدث تلقائيًا عند أول إغلاق أو ذهاب للخلفية")+"</b>";
@@ -733,7 +749,7 @@ async function pruneDlgCache(){let removed=0;
   const sizes={};let total=0;
   for(const id of reg){try{const v=await reqP(tx("kv","readonly").get("dlgmsgs:"+id));
     sizes[id]=v?JSON.stringify(v).length:0;total+=sizes[id]}catch(e){sizes[id]=0}}
-  while(reg.length>120||total>4*1024*1024){const old=reg.shift();removed++;
+  while(reg.length>0){const old=reg.shift();removed++;
    total-=sizes[old]||0;
    try{dlgMsgMem.delete(old)}catch(e){}
    try{await reqP(tx("kv","readwrite").delete("dlgmsgs:"+old))}catch(e){}}
@@ -752,6 +768,10 @@ async function autoCleanOnClose(reason){
   else if(!pvActive)previewTemps=await cleanPreviewTemps();
   const diagRemoved=trimOldDiag(now);
   const dlgRemoved=await pruneDlgCache();
+  const syncedPurged=await purgeSyncedChunks().catch(()=>({n:0,bytes:0}));
+  if(reason==="pagehide"||reason==="startup"||reason==="test"){
+   for(const k of Object.keys(dlPartial))delete dlPartial[k];
+   thumbMem.clear();thumbPending.clear()}
   /* فحص المصغرات لا يتكرر بثقل مع كل تبديل تطبيق: فقط إن أُضيفت مصغرات
      جديدة أو بقي تنظيف معلق أو مرت 6 ساعات منذ آخر تنظيف */
   let thumbs={removed:0,total:0,skipped:true};
@@ -759,7 +779,8 @@ async function autoCleanOnClose(reason){
   try{localStorage.setItem("sahabati-auto-clean-at",String(Date.now()));
    localStorage.removeItem("sahabati-auto-clean-pending")}catch(e){}
   return{reason,previewTemps,diagRemoved,dlgRemoved,
-   thumbsRemoved:thumbs.removed||0,thumbsSkipped:!!thumbs.skipped}}
+   thumbsRemoved:thumbs.removed||0,thumbsSkipped:!!thumbs.skipped,
+   syncedChunksRemoved:syncedPurged.n||0,syncedBytesRemoved:syncedPurged.bytes||0}}
  catch(e){return{reason,error:String(e&&e.message||e)}}
  finally{autoCleanBusy=false}}
 const putItem=async it=>{await dbP;
@@ -777,17 +798,11 @@ const putItem=async it=>{await dbP;
 /* إدخال دفعات أثناء المزامنة: معاملة واحدة ودمج واحد، دون فرز مع كل عنصر */
 const putItemsBatch=async list=>{if(!list.length)return;await dbP;
  const copies=list.map(it=>{const c={...it};delete c._q;delete c.print;
-  if(c.thumb){c.hasThumb=true;thumbPending.set(c.id,c.thumb);delete c.thumb}return c});
- await new Promise((res,rej)=>{const t=db.transaction(["items","thumbs"],"readwrite");
-  const is=t.objectStore("items"),ts=t.objectStore("thumbs");
-  for(const c of copies){is.put(encodeItem(c));
-   const th=thumbPending.get(c.id);
-   if(th){let rec={d:th,at:Date.now()};
-    try{const m=/^data:image\/jpeg;base64,(.*)$/.exec(th||"");
-     if(m)rec={b:b64d(m[1]),at:Date.now()}}catch(e){}
-    ts.put(rec,c.id)}}
+  if(c.thumb){c.hasThumb=true;thumbMemSet(c.id,c.thumb);delete c.thumb}return c});
+ await new Promise((res,rej)=>{const t=db.transaction("items","readwrite");
+  const is=t.objectStore("items");
+  for(const c of copies)is.put(encodeItem(c));
   t.oncomplete=res;t.onerror=()=>rej(t.error)});
- for(const c of copies)thumbPending.delete(c.id);
  if(itemsCache){const byId=new Map(itemsCache.map(x=>[x.id,x]));
   for(const c of copies){indexItem(c);byId.set(c.id,c)}
   itemsCache=[...byId.values()].sort((a,b)=>(b.date||0)-(a.date||0));itemsVer++}};
@@ -833,8 +848,8 @@ function vlist(el,rows,rowHtml){if(!el)return;
 function vpaint(el,force){const st=el._vl;if(!st||!st.rows)return;
  if(!force&&!el.offsetParent&&el.getClientRects().length===0)return;
  const rect=el.getBoundingClientRect(),vh=window.innerHeight||800;
- if(!force&&(rect.bottom<-900||rect.top>vh+900))return;
- const top=Math.max(0,-rect.top-700),bot=Math.max(top+vh+1400,-rect.top+vh+700);
+ if(!force&&(rect.bottom<-650||rect.top>vh+650))return;
+ const top=Math.max(0,-rect.top-420),bot=Math.max(top+vh+840,-rect.top+vh+420);
  let lo=0,hi=st.rows.length;
  while(lo<hi){const mid=(lo+hi)>>1;if(st.prefix[mid+1]<=top)lo=mid+1;else hi=mid}
  const start=lo;lo=start;hi=st.rows.length;
@@ -943,7 +958,7 @@ async function getKey(){if(encKey)return encKey;let raw=localStorage.getItem("sa
   localStorage.setItem("sahabati-key",raw)}
  encKey=await crypto.subtle.importKey("raw",Uint8Array.from(atob(raw),c=>c.charCodeAt(0)),"AES-GCM",true,["encrypt","decrypt"]);return encKey}
 const sha=async buf=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",buf))].map(b=>b.toString(16).padStart(2,"0")).join("");
-async function encChunk(buf){if(!$("encOn").checked)return{iv:null,data:new Blob([buf])};
+async function encChunk(buf,force){if(!force&&!$("encOn").checked)return{iv:null,data:new Blob([buf])};
  const iv=crypto.getRandomValues(new Uint8Array(12));
  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},await getKey(),buf);
  return{iv:btoa(String.fromCharCode(...iv)),data:new Blob([ct])}}
@@ -972,8 +987,36 @@ const CAT={image:["🖼","صور","#123a6e"],video:["🎬","فيديوهات","#
 function sectionOf(it){return{image:"الصور",video:"الفيديوهات",audio:"الصوتيات",link:"الروابط",
  doc:"الخزنة",archive:"الخزنة",other:"الخزنة",sticker:"الخزنة",contact:"الخزنة"}[it.cat]||"الخزنة"}
 function sourceKind(it){if(it.source==="pc")return"pc";
- return (it.tgMedia||["telegram-account","channel","channel-link"].includes(it.source))?"telegram":"phone"}
+ return (it.tgMedia||["telegram-account","channel","channel-link","telegram-pending"].includes(it.source))?"telegram":"phone"}
+const PENDING_LABEL="بانتظار اختيار الإرسال";
+const isPending=it=>!!(it&&it.localOnly&&it.queued&&!it.synced);
+const pendingOf=items=>items.filter(isPending);
 const SOURCE_LABEL={phone:"📱 Recovery Phone",telegram:"✈️ Telegram",pc:"💻 Recovery PC"};
+/* خيارا ديكو عند إرسال/نقل/نسخ أي ملف، في الأقسام الثلاثة كلها:
+   1) فهرسة دون إرسال إلى Telegram، بلا إنترنت وبلا أصول باقية.
+   2) عبر الإنترنت فيُنقل فورًا إلى مجموعة قسمه الخاصة في Telegram
+      وحدها دون اختيار وجهة أخرى، بأكبر تقليص بلا فقد وتشفير وتحقق
+      قبل deleteSafe، بعد عرض استهلاك الإنترنت المتوقع وتأكيده. */
+function transferChoice(kind){
+ return localStorage.getItem("sahabati-transfer-choice-"+kind)==="online"?"online":"index"}
+function setTransferChoice(kind,choice){
+ localStorage.setItem("sahabati-transfer-choice-"+kind,choice==="online"?"online":"index");
+ renderAll();
+ toast(choice==="online"
+  ?"☁ "+REC_TITLE[kind]+": نسخي أو نقلي عبر الإنترنت — أي ملف تضيفه هنا يظهر في إشعار هذا القسم وحده، ولا يُرسل أبدًا إلا عند الواي فاي وبضغطك «إرسالها الآن» إلى مجموعة هذا القسم الخاصة في Telegram وحدها"
+  :"🗂 "+REC_TITLE[kind]+": نسختي بفهرسة دون إرساله إلى Telegram — بلا إنترنت وبلا أصول باقية")}
+const stepsHtml=steps=>`<div class="muted" style="margin-top:8px;line-height:1.9">${steps.map((x,i)=>`<b>${i+1}.</b> ${x}`).join("<br>")}</div>`;
+function transferChoiceHtml(kind,ctx){
+ const cur=transferChoice(kind),name="tc-"+(ctx||"x")+"-"+kind;
+ return `<div class="card" style="margin-top:10px"><b>اختر طريقة الحفظ في ${REC_TITLE[kind]}</b><div class="muted">اختر واحدة فقط. يمكنك تغييرها أي وقت.</div>
+ <label class="file" style="cursor:pointer"><input type="radio" name="${name}" value="index" ${cur==="index"?"checked":""} onchange="setTransferChoice('${kind}','index')" style="width:22px;height:22px;flex:none">
+ <div class="sp"><b>1) نسختي بفهرسة دون إرساله إلى Telegram</b><span>يبقى هنا فقط. بلا إنترنت، وبلا نسخة أصل داخل التطبيق. ترسله لاحقًا إن أردت.</span></div></label>
+ <label class="file" style="cursor:pointer"><input type="radio" name="${name}" value="online" ${cur==="online"?"checked":""} onchange="setTransferChoice('${kind}','online')" style="width:22px;height:22px;flex:none">
+ <div class="sp"><b>2) نسخي أو نقلي عبر الإنترنت</b><span>يُحفظ في مجموعة ${REC_TITLE[kind]} في Telegram فقط. لا يُرسل إلا على الواي فاي وبضغطك «إرسالها الآن».</span></div></label></div>`}
+async function afterIndexedChoice(kind,items){
+ const picked=(items||[]).filter(Boolean);
+ if(transferChoice(kind)!=="online"||!picked.length){openSendQueue(kind);return}
+ await showPendingSendNotification(kind,picked)}
 function sourceOf(it){return SOURCE_LABEL[sourceKind(it)]+(it.tgMedia&&it.tgMedia.dialogTitle?" · "+it.tgMedia.dialogTitle:"")}
 let sourceView=localStorage.getItem("sahabati-source-view")||"phone";
 if(!["phone","telegram","pc"].includes(sourceView))sourceView="phone";
@@ -1033,12 +1076,18 @@ function pickFiles(mode){pickMode=mode;const i=$("fileInp");
  i.accept=mode==="photo"?"image/*,video/*":"";i.value="";i.click()}
 $("fileInp").onchange=async e=>{const files=[...e.target.files];if(!files.length)return;
  if(pickMode==="send"||pickMode==="send-home"){sendFile=files[0];$("sendName").textContent=sendFile.name+" · "+fmt(sendFile.size);const hn=$("homeSendName");if(hn)hn.textContent=sendFile.name+" · "+fmt(sendFile.size);announceSender();if(pickMode==="send-home")createRoom();return}
- const syncKind=pickMode==="sync-pc"?"pc":pickMode==="sync-phone"?"phone":null;
- const kind=syncKind||(pickMode==="pc"?"pc":"phone");
- if(syncKind){for(const f of files)await indexLocalFile(f,f.name,kind,kind==="pc"?"Recovery PC":"Recovery Phone",null);
-  toast("فُهرس "+files.length+" ملف داخل التطبيق في قائمة الانتظار — دون رفع ودون تنزيل ودون حفظ أصل");renderAll();openSendQueue(syncKind);return}
- for(const f of files){await importFile(f,kind==="pc"?"Recovery PC":"Recovery Phone",kind==="pc"?"pc":undefined)}
- toast("أُضيف "+files.length+" ملف ونُظم تلقائيًا في قسمه ومصدره");renderAll()};
+ const syncKind=pickMode==="sync-pc"?"pc":pickMode==="sync-phone"?"phone":pickMode==="sync-telegram"?"telegram":null;
+ const kind=syncKind||(pickMode==="pc"?"pc":pickMode==="telegram"?"telegram":pickMode==="phone"?"phone":sourceView);
+ const album=kind==="pc"?"Recovery PC":kind==="telegram"?"Telegram":"Recovery Phone";
+ if(syncKind){const before=new Set(pendingOf(await allItems()).map(i=>i.id));
+  for(const f of files)await indexLocalFile(f,f.name,kind,album,null);
+  const added=pendingOf(await allItems()).filter(i=>sourceKind(i)===kind&&!before.has(i.id));
+  toast("فُهرس "+files.length+" ملف داخل التطبيق — "+PENDING_LABEL+"، دون إرسال إلى Telegram ودون إنترنت ودون حفظ أصل");
+  renderAll();await afterIndexedChoice(syncKind,added.length?added:pendingOf(await allItems()).filter(i=>sourceKind(i)===kind&&files.some(f=>f.name===i.name&&f.size===i.size)));return}
+ const imported=[];
+ for(const f of files){imported.push(await importFile(f,album,kind))}
+ toast("أُضيف "+files.length+" ملف ونُظم تلقائيًا في قسمه ونوعه — "+PENDING_LABEL+"، لم يُرسل شيء إلى Telegram");
+ renderAll();await afterIndexedChoice(kind,imported)};
 let folderMode='phone';function pickFolder(mode){folderMode=mode||'phone';
  /* داخل APK منتقي مجلد الويب (webkitdirectory) لا يعمل في WebView أندرويد:
     نستخدم منتقي مجلد أندرويد الأصلي بصلاحية دائمة بدل ضغطة صامتة */
@@ -1049,14 +1098,18 @@ $("folderInp").onchange=async e=>{const files=[...e.target.files];if(!files.leng
  const root=(files[0].webkitRelativePath||files[0].name).split("/")[0];
  const folders=JSON.parse(localStorage.getItem("sahabati-folders")||"[]");
  if(!folders.find(f=>f.name===root)){folders.push({name:root,count:files.length});localStorage.setItem("sahabati-folders",JSON.stringify(folders))}
- const syncKind=folderMode==="sync-pc"?"pc":folderMode==="sync-phone"?"phone":null;
- const kind=syncKind||(folderMode==="pc"?"pc":"phone");
+ const syncKind=folderMode==="sync-pc"?"pc":folderMode==="sync-phone"?"phone":folderMode==="sync-telegram"?"telegram":null;
+ const kind=syncKind||(folderMode==="pc"?"pc":folderMode==="telegram"?"telegram":"phone");
  let n=0;
- if(syncKind){for(const f of files){await indexLocalFile(f,f.webkitRelativePath||f.name,kind,root,null);n++}
-  renderAll();toast("فُهرس مجلد "+root+" ("+files.length+" ملف) داخل التطبيق في قائمة الانتظار — دون رفع ودون حفظ أصل");
-  openSendQueue(syncKind);return}
- for(const f of files){await importFile(f,root,kind==="pc"?"pc":undefined);n++;toast("نسخ مجلد "+root+": "+n+"/"+files.length)}
- renderAll();toast("اكتمل نسخ مجلد "+root+" ("+files.length+" ملف) ونُظم تلقائيًا")};
+ if(syncKind){const before=new Set(pendingOf(await allItems()).map(i=>i.id));
+  for(const f of files){await indexLocalFile(f,f.webkitRelativePath||f.name,kind,root,null);n++}
+  const added=pendingOf(await allItems()).filter(i=>sourceKind(i)===kind&&!before.has(i.id));
+  renderAll();toast("فُهرس مجلد "+root+" ("+files.length+" ملف) داخل التطبيق — "+PENDING_LABEL+"، دون إرسال ودون إنترنت ودون حفظ أصل");
+  await afterIndexedChoice(syncKind,added);return}
+ const imported=[];
+ for(const f of files){imported.push(await importFile(f,root,kind));n++;toast("إضافة مجلد "+root+": "+n+"/"+files.length)}
+ renderAll();toast("اكتملت إضافة مجلد "+root+" ("+files.length+" ملف) ونُظم تلقائيًا — "+PENDING_LABEL+"، لم يُرسل شيء");
+ await afterIndexedChoice(kind,imported)};
 async function thumbOf(file){const type=file.type||"";
  try{
   if(type.startsWith("video/")||/\.(mp4|mkv|mov|avi|webm|3gp)$/i.test(file.name||"")){
@@ -1087,7 +1140,7 @@ async function makeLocalThumb(it){
  if(!it||it.tgMedia)return null;
  try{let f=localFileMem.get(it.id)||null;
   if(!f&&it.nativeUri&&window.SahabatiNative&&SahabatiNative.readChunk&&
-     ((it.cat==="image"&&it.size<=20*1024*1024)||(it.cat==="video"&&it.size<=80*1024*1024)))
+     ((it.cat==="image"&&it.size<=20*1024*1024)||(it.cat==="video"&&it.size<=16*1024*1024)))
    f=await nativeReadFile(it.nativeUri,it.name,it.mime||it.type,it.size).catch(()=>null);
   if(!f&&it.chunks&&it.chunks.length&&it.size<=40*1024*1024){
    const blob=await assemble(it);f=new File([blob],it.name,{type:it.type||blob.type})}
@@ -1104,54 +1157,96 @@ function renderChunkStatus(){const e=$("chunkStatus");if(!e)return;
   :("حجم الجزء ثابت بتفضيلك اليدوي: "+mode+"MB — لن يغيره التلقائي.")}
 function setCurChunk(mb,why){curChunkMB=mb;curChunkWhy=why;renderChunkStatus()}
 function resetChunk(){setCurChunk(8,"الافتراضي الطبيعي")}
-async function maybeCompress(buf,type){ /* ضغط فقط إن أفاد فعلًا */
- if(!window.CompressionStream||buf.byteLength<65536)return{gz:false,buf};
- if(!/text|json|xml|csv|svg/.test(type||""))return{gz:false,buf};
- try{const cs=new Blob([buf]).stream().pipeThrough(new CompressionStream("gzip"));
-  const out=await new Response(cs).arrayBuffer();
-  return out.byteLength<buf.byteLength*0.9?{gz:true,buf:out}:{gz:false,buf}}catch(e){return{gz:false,buf}}}
-async function maybeDecompress(buf,gz){if(!gz)return buf;
- const ds=new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"));
- return new Response(ds).arrayBuffer()}
+/* 5.2 أكبر تقليص بلا فقد: تجربة عينة من كل codec متاح فعليًا،
+   ثم ضغط كامل لأفضل مرشحين واختيار الأصغر فعليًا، وتخزين كما هو
+   إن لم يفد الضغط. لا مكتبة ثقيلة غير مختبرة: native CompressionStream
+   (zstd/brotli إن أتاحهما المتصفح، وإلا gzip/deflate) + hooks اختيارية
+   مختبرة عبر window.SahabatiLosslessCodecs {zstd,brotli,xz,kanzi,
+   jpegxl,oxipng,flac:{encode,decode}}. التشفير بعد الضغط دائمًا. */
+let _codecProbe=null;
+async function streamCodec(buf,format,compress){
+ const S=compress?window.CompressionStream:window.DecompressionStream;
+ if(!S)throw new Error("CompressionStream غير متاح");
+ const cs=new Blob([buf]).stream().pipeThrough(new S(format));
+ return new Response(cs).arrayBuffer()}
+async function supportedCodecs(){
+ if(_codecProbe)return _codecProbe;
+ const out=[];
+ for(const f of ["zstd","brotli","gzip","deflate-raw","deflate"]){
+  try{new CompressionStream(f);new DecompressionStream(f);out.push(f)}catch(e){}}
+ const hooks=window.SahabatiLosslessCodecs||{};
+ for(const f of ["zstd","brotli","xz","kanzi"])
+  if(hooks[f]&&hooks[f].encode&&hooks[f].decode&&!out.includes(f))out.push(f);
+ _codecProbe=out;return out}
+async function codecEncode(buf,codec){
+ const hooks=window.SahabatiLosslessCodecs||{};
+ if(hooks[codec]&&hooks[codec].encode&&!["gzip","deflate","deflate-raw"].includes(codec)){
+  const r=await hooks[codec].encode(new Uint8Array(buf));
+  return r instanceof ArrayBuffer?r:new Uint8Array(r).buffer}
+ return streamCodec(buf,codec,true)}
+async function codecDecode(buf,codec){
+ const hooks=window.SahabatiLosslessCodecs||{};
+ if(hooks[codec]&&hooks[codec].decode&&!["gzip","deflate","deflate-raw"].includes(codec)){
+  const r=await hooks[codec].decode(new Uint8Array(buf));
+  return r instanceof ArrayBuffer?r:new Uint8Array(r).buffer}
+ return streamCodec(buf,codec,false)}
+function specializedCodecFor(type,name){
+ const t=(type||"").toLowerCase(),n=(name||"").toLowerCase(),hooks=window.SahabatiLosslessCodecs||{};
+ const want=(t==="image/jpeg"||/\.jpe?g$/.test(n))?"jpegxl"
+  :(t==="image/png"||/\.png$/.test(n))?"oxipng"
+  :(t==="audio/wav"||t==="audio/x-wav"||/\.wav$/.test(n))?"flac":null;
+ return want&&hooks[want]&&hooks[want].encode&&hooks[want].decode?want:null}
+async function maybeCompress(buf,type,name){
+ const raw=buf instanceof ArrayBuffer?buf:new Uint8Array(buf).buffer;
+ if(raw.byteLength<4096)return{gz:false,codec:null,buf:raw,ratio:1};
+ const codecs=await supportedCodecs();
+ if(!codecs.length)return{gz:false,codec:null,buf:raw,ratio:1};
+ const u=new Uint8Array(raw),part=Math.min(32768,Math.floor(u.length/3)||u.length);
+ const sample=new Uint8Array(part*3);
+ sample.set(u.subarray(0,part),0);
+ const mid=Math.max(0,(u.length>>1)-Math.floor(part/2));
+ sample.set(u.subarray(mid,mid+part),part);
+ sample.set(u.subarray(u.length-part),part*2);
+ const scored=[];
+ for(const codec of codecs){
+  try{const out=await codecEncode(sample.buffer,codec);
+   scored.push({codec,sampleBytes:out.byteLength,ratio:out.byteLength/sample.byteLength})}catch(e){}}
+ scored.sort((a,b)=>a.sampleBytes-b.sampleBytes);
+ if(!scored.length||scored[0].ratio>=0.995)
+  return{gz:false,codec:null,buf:raw,ratio:1,sample:scored};
+ let best=null;
+ for(const cand of scored.slice(0,2)){
+  if(cand.ratio>=0.995)continue;
+  try{const out=await codecEncode(raw,cand.codec);
+   if(!best||out.byteLength<best.buf.byteLength)best={codec:cand.codec,buf:out}}catch(e){}}
+ if(!best||best.buf.byteLength>=raw.byteLength-16)
+  return{gz:false,codec:null,buf:raw,ratio:1,sample:scored};
+ const back=await codecDecode(best.buf,best.codec);
+ if(back.byteLength!==raw.byteLength||await sha(back)!==await sha(raw))
+  return{gz:false,codec:null,buf:raw,ratio:1,sample:scored};
+ return{gz:best.codec==="gzip",codec:best.codec,buf:best.buf,
+  ratio:best.buf.byteLength/raw.byteLength,sample:scored}}
+async function maybeDecompress(buf,codec){
+ if(!codec)return buf;
+ return codecDecode(buf,codec===true?"gzip":codec)}
 async function importFile(file,album,src){
- const mode=$("chunkSize")?$("chunkSize").value:"auto";
+ /* 5.2: أي إضافة/نسخ في أي قسم من الثلاثة تُفهرس محليًا فورًا مرتبة
+    بقسمها ونوعها، بحالة «بانتظار اختيار الإرسال». لا قراءة كاملة للملف
+    ولا بصمة ولا إنترنت ولا أصل/مصغرة/كاش باقٍ؛ مرجع جلسة وفهرس نصي فقط.
+    لا يُرسل شيء إلى Telegram إلا باختيار ديكو وتأكيده الصريح لاحقًا. */
+ const kind=src==="pc"?"pc":src==="telegram"?"telegram":src==="phone"||src==="device"||!src?"phone":null;
+ const source=kind==="pc"?"pc":kind==="telegram"?"telegram-pending":kind==="phone"?"device":src;
  const id="f"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
  const item={id,name:file.name,type:file.type,size:file.size,date:file.lastModified||Date.now(),
-  added:Date.now(),cat:catOf(file.name,file.type),album:album||"",fav:false,thumb:await thumbOf(file),
-  chunks:[],synced:false,source:src||"device",mime:file.type||"",thumbV2:undefined};
- try{
-  let offset=0,n=0,doneBytes=0;
-  if(mode!=="auto")setCurChunk(+mode,"ثابت بتفضيلك اليدوي");
-  else setCurChunk(8,"يبدأ بالافتراضي 8MB ويتكيف حسب السرعة والاستقرار وحجم الملف");
-  while(offset<file.size||n===0){
-   const batchMB=mode==="auto"?curChunkMB:+mode;
-   const batch=[];
-   for(let k=0;k<4&&offset<file.size;k++){
-    const end=Math.min(file.size,offset+batchMB*1024*1024);
-    batch.push({n:n++,start:offset,end});offset=end}
-   if(!batch.length)batch.push({n:n++,start:0,end:0});
-   const t0=performance.now();let batchBytes=0;
-   await Promise.all(batch.map(async b=>{
-    const raw=await file.slice(b.start,b.end).arrayBuffer();batchBytes+=raw.byteLength;
-    const hash=await sha(raw);
-    const {gz,buf}=await maybeCompress(raw,file.type);
-    const {iv,data}=await encChunk(buf);
-    await putChunk(id+":"+b.n,data);
-    item.chunks[b.n]={n:b.n,hash,iv,size:raw.byteLength,gz:gz||undefined,tg:null}}));
-   doneBytes+=batchBytes;
-   showUpload(item,doneBytes,file.size||1);
-   if(mode==="auto"&&offset<file.size){
-    const secs=Math.max(.001,(performance.now()-t0)/1000);
-    const mbs=batchBytes/1048576/secs;
-    if(mbs>=25&&file.size>=32*1024*1024)setCurChunk(15,"سرعة عالية مستقرة ("+mbs.toFixed(0)+"MB/s) وملف كبير، فكبّرنا الجزء");
-    else if(mbs<6)setCurChunk(2,"سرعة منخفضة/غير مستقرة ("+mbs.toFixed(0)+"MB/s)، فصغّرنا الجزء لاستئناف أدق");
-    else setCurChunk(8,"سرعة متوسطة مستقرة ("+mbs.toFixed(0)+"MB/s)، فالافتراضي 8MB هو الأنسب")}}
-  item.manifest=await sha(new TextEncoder().encode(item.chunks.map(c=>c.hash).join("")));
-  const dup=(await allItems()).find(i=>i.manifest===item.manifest&&i.size===item.size&&sourceKind(i)===sourceKind(item));
-  if(dup){for(const c of item.chunks)await delChunk(id+":"+c.n);
-   hideUpload();toast("♻ «"+file.name+"» موجود أصلًا ببصمته — لم يُكرر ولم يُرفع ثانية");return dup}
-  item.thumbV2=!!item.thumb;await putItem(item);hideUpload();renderAll();return item}
- finally{if(mode==="auto")resetChunk();else renderChunkStatus()}}
+  added:Date.now(),cat:catOf(file.name,file.type),
+  album:album||(kind==="pc"?"Recovery PC":kind==="telegram"?"Telegram":"Recovery Phone"),
+  fav:false,thumb:await thumbOf(file),
+  chunks:[],synced:false,queued:!!kind,localOnly:!!kind,syncApproved:false,sendState:"pending-selection",
+  source,mime:file.type||"",thumbV2:undefined,transferMode:kind?transferChoice(kind):"index"};
+ const dup=kind?(await allItems()).find(i=>isPending(i)&&i.name===item.name&&i.size===item.size&&i.date===item.date&&sourceKind(i)===kind):null;
+ if(dup){localFileMemSet(dup.id,file);toast("♻ «"+file.name+"» موجود أصلًا في قسمه — "+PENDING_LABEL+"، لم يُكرر ولم يُرسل");return dup}
+ item.thumbV2=!!item.thumb;await putItem(item);localFileMemSet(id,file);
+ renderAll();return item}
 function showUpload(item,done,total){const c=$("uploadCard");c.style.display="block";
  const pct=Math.min(100,Math.round(done/Math.max(1,total)*100));
  c.innerHTML=`<div class="row"><div class="sp"><b>${esc(item.name)}</b><div class="muted">${fmt(item.size)} · يتم الرفع والتقسيم تلقائيًا خلف الكواليس</div></div><b>${pct}%</b></div>
@@ -1161,8 +1256,8 @@ function showUpload(item,done,total){const c=$("uploadCard");c.style.display="bl
 function hideUpload(){setTimeout(()=>{$("uploadCard").style.display="none"},1600)}
 document.addEventListener("dragover",e=>e.preventDefault());
 document.addEventListener("drop",async e=>{e.preventDefault();const files=[...e.dataTransfer.files];
- if(!files.length)return;for(const f of files)await importFile(f);
- toast("أُضيف "+files.length+" ملف بالسحب والإفلات ونُظم تلقائيًا");renderAll()});
+ if(!files.length)return;for(const f of files)await importFile(f,null,sourceView);
+ toast("أُضيف "+files.length+" ملف بالسحب والإفلات ونُظم في قسمه ونوعه — "+PENDING_LABEL+"، لم يُرسل شيء");renderAll()});
 
 
 async function renderGlobalSearch(){
@@ -1190,20 +1285,22 @@ async function assemble(item,onProg){
   if(onProg)onProg(file.size,file.size,1);return file}
  if(!item.chunks||!item.chunks.length)
   throw new Error("لا أصل محفوظًا لهذا العنصر بعد — إن كان رابطًا افتحه، وإن كان مفهرسًا محليًا أعد اختيار ملفه");
- const _st=dlPartial[item.id]&&!dlPartial[item.id].tg?dlPartial[item.id]:(dlPartial[item.id]={parts:[]});const parts=_st.parts;
- let doneBytes=parts.reduce((sum,b)=>sum+b.byteLength,0);
- const t0=Date.now()-1;
- for(let idx=parts.length;idx<item.chunks.length;idx++){const c=item.chunks[idx];
-  if(dlCancel)throw new Error("أُلغي التنزيل — اضغط تنزيل ثانية للاستئناف من الجزء "+(idx+1));
+ const parts=[];let doneBytes=0;const t0=Date.now()-1;
+ for(let idx=0;idx<item.chunks.length;idx++){const c=item.chunks[idx];
+  if(dlCancel){parts.length=0;throw new Error("أُلغي التنزيل ونُظفت أجزاؤه المؤقتة")}
   let blob=await getChunk(item.id+":"+c.n);
   if(!blob&&c.tg)blob=await tgDownloadChunk(c.tg);
   if(!blob)throw new Error("جزء مفقود: "+(c.n+1));
-  const buf=await maybeDecompress(await decChunk(blob,c.iv),c.gz);
+  const buf=await maybeDecompress(await decChunk(blob,c.iv),c.codec||c.gz);
   if(await sha(buf)!==c.hash)throw new Error("بصمة الجزء "+(c.n+1)+" لا تطابق — توقف التجميع");
   parts.push(buf);doneBytes+=buf.byteLength;
   if(onProg)onProg(doneBytes,item.size,Date.now()-t0)}
- delete dlPartial[item.id];
- return new Blob(parts,{type:item.type||"application/octet-stream"})}
+ let blob=new Blob(parts,{type:item.type||"application/octet-stream"});
+ if(item.transform)blob=new Blob([await codecDecode(await blob.arrayBuffer(),item.transform)],
+   {type:item.type||"application/octet-stream"});
+ if(item.fileHash&&await sha(await blob.arrayBuffer())!==item.fileHash)
+  throw new Error("بصمة الملف الكاملة لا تطابق — توقف التجميع");
+ return blob}
 /* 4.8: سبب فشل كل تنزيل Telegram كان استدعاء iterDownload بصيغة
    {file:...} بينما مكتبة MTProto المدمجة تتوقع iterDownload(media,{...})
    فيفشل جلب موقع الملف. الآن الصيغة الصحيحة + كيان محادثة مخزن/صحيح
@@ -1260,23 +1357,19 @@ function sha256Stream(){const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3
 async function downloadMtTo(it,writable,onProg){
  const m=await tgMessageFor(it);
  const expected=tgExpectedSize(it,m);
- const st=dlPartial[it.id]&&dlPartial[it.id].tg?dlPartial[it.id]:(dlPartial[it.id]={tg:true,parts:[],done:0});
- const t0=Date.now()-1;const hash=sha256Stream();
- /* اكتب البادئة المستأنفة أولًا في مكان الحفظ الجديد */
- for(const part of st.parts){await writable.write(part);hash.update(part)}
- if(onProg&&st.done)onProg(st.done,expected||st.done,Date.now()-t0);
+ const st={done:0};const t0=Date.now()-1;const hash=sha256Stream();
  const writePart=async part=>{
   const u=part instanceof Uint8Array?part:new Uint8Array(part);
   if(!u.length)return;
-  st.parts.push(u);st.done+=u.length;hash.update(u);
+  st.done+=u.length;hash.update(u);
   await writable.write(u);
   if(onProg)onProg(st.done,expected||st.done,Date.now()-t0)};
  try{
   if(mtClient.iterDownload){
    let got=0;
    try{
-    for await(const part of mtClient.iterDownload(m.media,{requestSize:512*1024,offset:st.done})){
-     if(dlCancel)throw new Error("أُلغي التنزيل — اضغط تنزيل ثانية للاستئناف من "+fmt(st.done));
+    for await(const part of mtClient.iterDownload(m.media,{requestSize:512*1024,offset:0})){
+     if(dlCancel)throw new Error("أُلغي التنزيل ونُظفت أجزاؤه المؤقتة");
      got+=part.length;await writePart(part)}}
    catch(e){if(dlCancel||st.done>0)throw e;
     /* بديل رسمي إن فشل البث قبل أي بايت */
@@ -1289,41 +1382,46 @@ async function downloadMtTo(it,writable,onProg){
   else throw e}
  if(!st.done)throw new Error("لم يصل أي بايت من Telegram — تحقق من الربط والإنترنت ثم جرّب ثانية");
  if(expected&&st.done!==expected)
-  throw new Error("وصل "+fmt(st.done)+" من "+fmt(expected)+" فقط — اضغط تنزيل ثانية للاستئناف من حيث وقف");
- it._dlSha=hash.hex();delete dlPartial[it.id];
+  throw new Error("وصل "+fmt(st.done)+" من "+fmt(expected)+" فقط — نُظفت الأجزاء المؤقتة، جرّب ثانية");
+ it._dlSha=hash.hex();
  if(onProg)onProg(st.done,expected||st.done,Date.now()-t0)}
 async function assembleTo(item,writable,onProg){
  if(item.tgMedia){await downloadMtTo(item,writable,onProg);return}
  if(item.localOnly){
-  const file=await resolveQueuedFile(item);
-  if(!file)throw new Error("تعذر الوصول إلى «"+item.name+"» في مكانه الأصلي — أعد اختيار ملفه أو مجلده ثم نزّله");
+  const file=localFileMem.get(item.id)||(item.nativeUri?null:await resolveQueuedFile(item));
+  if(!file&&!item.nativeUri)throw new Error("تعذر الوصول إلى «"+item.name+"» في مكانه الأصلي — أعد اختيار ملفه أو مجلده ثم نزّله");
+  const total=file?file.size:item.size;
   const t0=Date.now()-1,hash=sha256Stream();let done=0;
-  for(let o=0;o<file.size;o+=1024*1024){
-   if(dlCancel)throw new Error("أُلغي التنزيل — اضغط تنزيل ثانية للاستئناف");
-   const u=new Uint8Array(await file.slice(o,Math.min(file.size,o+1024*1024)).arrayBuffer());
+  for(let o=0;o<total;o+=1024*1024){
+   if(dlCancel)throw new Error("أُلغي التنزيل ونُظفت أجزاؤه المؤقتة");
+   const u=await readQueuedRange(item,file,o,Math.min(total,o+1024*1024));
    hash.update(u);await writable.write(u);done+=u.length;
-   if(onProg)onProg(done,file.size,Date.now()-t0)}
-  if(done!==file.size)throw new Error("نُسخ "+fmt(done)+" من "+fmt(file.size)+" فقط");
+   if(onProg)onProg(done,total,Date.now()-t0)}
+  if(done!==total)throw new Error("نُسخ "+fmt(done)+" من "+fmt(total)+" فقط");
   item._dlSha=hash.hex();return}
  if(!item.chunks||!item.chunks.length)
   throw new Error("لا أصل محفوظًا لهذا العنصر بعد — إن كان رابطًا افتحه، وإن كان مفهرسًا محليًا أعد اختيار ملفه");
- const st=dlPartial[item.id]&&!dlPartial[item.id].tg?dlPartial[item.id]:(dlPartial[item.id]={parts:[]});
- const t0=Date.now()-1;let doneBytes=0;const hash=sha256Stream();
- for(const buf of st.parts){const u=new Uint8Array(buf);hash.update(u);
-  await writable.write(u);doneBytes+=u.byteLength}
- for(let idx=st.parts.length;idx<item.chunks.length;idx++){const c=item.chunks[idx];
-  if(dlCancel)throw new Error("أُلغي التنزيل — اضغط تنزيل ثانية للاستئناف من الجزء "+(idx+1));
+ const t0=Date.now()-1;let doneBytes=0;const hash=sha256Stream(),parts=item.transform?[]:null;
+ for(let idx=0;idx<item.chunks.length;idx++){const c=item.chunks[idx];
+  if(dlCancel)throw new Error("أُلغي التنزيل ونُظفت أجزاؤه المؤقتة");
   let blob=await getChunk(item.id+":"+c.n);
   if(!blob&&c.tg)blob=await tgDownloadChunk(c.tg);
   if(!blob)throw new Error("جزء مفقود: "+(c.n+1));
-  const buf=await maybeDecompress(await decChunk(blob,c.iv),c.gz);
+  const buf=await maybeDecompress(await decChunk(blob,c.iv),c.codec||c.gz);
   if(await sha(buf)!==c.hash)throw new Error("بصمة الجزء "+(c.n+1)+" لا تطابق — توقف التجميع");
-  st.parts.push(buf);const u=new Uint8Array(buf);hash.update(u);
-  await writable.write(u);doneBytes+=buf.byteLength;
+  const u=new Uint8Array(buf);
+  if(parts)parts.push(u);else{hash.update(u);await writable.write(u)}
+  doneBytes+=buf.byteLength;
   if(onProg)onProg(doneBytes,item.size,Date.now()-t0)}
+ if(parts){const joined=new Uint8Array(doneBytes);let o=0;
+  for(const u of parts){joined.set(u,o);o+=u.length}
+  const back=new Uint8Array(await codecDecode(joined.buffer,item.transform));
+  hash.update(back);await writable.write(back);doneBytes=back.length}
  if(item.size&&doneBytes!==item.size)
   throw new Error("جُمع "+fmt(doneBytes)+" من "+fmt(item.size)+" فقط");
- item._dlSha=hash.hex();delete dlPartial[item.id]}
+ item._dlSha=hash.hex();
+ if(item.fileHash&&item._dlSha!==item.fileHash)
+  throw new Error("بصمة الملف الكاملة لا تطابق — توقف التجميع")}
 
 /* معاينة متدفقة: الأصل لا يُجلب إلا عند الفتح، ويُكتب جزءًا جزءًا إلى
    تخزين مؤقت على القرص (OPFS) إن أتاحه الجهاز، فلا يحمل الملف الكبير كله في الذاكرة */
@@ -1359,9 +1457,13 @@ async function previewItem(id){const it=(await allItems()).find(x=>x.id===id);if
    try{await streamMtVideo(it,box,onProg);streamed=true}catch(e){
     if(dlCancel)throw e;box.innerHTML=""}}
   if(!streamed){
+   if(it.localOnly&&it.size>16*1024*1024&&it.cat==="video")
+    throw new Error("معاينة فيديو محلي كبير تحتاج مؤقتًا أكبر من سقف 16MB — شغّله من مكانه الأصلي أو نزّله لمكان تختاره");
    let file=it.localOnly?await resolveQueuedFile(it):null;
    if(it.localOnly&&!file)throw new Error("تعذر الوصول إلى الملف في مكانه الأصلي على هاتفك/PC — أعد اختيار ملفه أو مجلده");
    if(!file){
+   if(it.size>16*1024*1024&&it.cat!=="video")
+    throw new Error("معاينة هذا الملف الكبير تحتاج مؤقتًا أكبر من سقف 16MB — نزّله لمكان تختاره بدل حفظه داخل التطبيق");
    if(navigator.storage&&navigator.storage.getDirectory){
     const root=await navigator.storage.getDirectory();
     const fh=await root.getFileHandle("sahabati-preview.tmp",{create:true});
@@ -1510,7 +1612,7 @@ async function runDownload(it,handle,where){
  catch(e){const pr=$("dlProg");if(pr)pr.textContent="توقف: "+e.message;
   toast("تعذر التنزيل: "+e.message+" — جرّب ثانية أو اختر «حفظ في التنزيلات»")}}
 async function deleteItem(id){const items=await allItems();const it=items.find(x=>x.id===id);if(!it)return;
- if(!confirm("حذف «"+it.name+"» من التطبيق؟"))return;
+ if(!confirm("حذف «"+it.name+"» من التطبيق؟\n"+originalDeleteWarning(it)))return;
  for(const c of it.chunks)await delChunk(id+":"+c.n);await delItemDb(id);closeModal();renderAll();toast("حُذف")}
 async function toggleFavItem(id){const items=await allItems();const it=items.find(x=>x.id===id);
  if(it){it.fav=!it.fav;it.favAt=it.fav?Date.now():null;await putItem(it);renderAll();
@@ -1724,7 +1826,7 @@ async function viewItem(id,backfilled){const it=(await allItems()).find(x=>x.id=
  modal(`${media}${captionCard(it)}${linkCard}<h3 style="margin-top:12px;overflow-wrap:anywhere">${esc(it.name)}</h3>
  <div class="muted">${it.size?fmt(it.size):"الحجم يُجلب من Telegram"} · ${new Date(it.date).toLocaleString("ar-EG")} · ${chunkTxt}<br>
  النوع: ${CAT[it.cat][1]}${it.mime?" · "+esc(it.mime):""}${it.w?" · "+it.w+"×"+it.h:""}${it.dur?" · "+Math.round(it.dur)+" ثانية":""}<br>
- المصدر: ${esc(sourceOf(it))} · القسم: ${sectionOf(it)}${syncPrefOf(it)?" · "+(syncPrefOf(it)==="paused"?"⏸ مزامنته موقوفة مؤقتًا":"🚫 مستبعد من المزامنة نهائيًا"):""}<br>${it.synced?"☁✓ محفوظ في سحابة Telegram حسابك":it.localOnly?"🗂 مفهرس داخل التطبيق في قائمة الانتظار — لم يُرفع ولم يُحفظ أصله، حوّله متى اخترت":"☁ محفوظ محليًا — زامنه ليرفع إلى سحابتك"}${it.album?" · ألبوم: "+esc(it.album):""}</div>
+ المصدر: ${esc(sourceOf(it))} · القسم: ${sectionOf(it)}${syncPrefOf(it)?" · "+(syncPrefOf(it)==="paused"?"⏸ مزامنته موقوفة مؤقتًا":"🚫 مستبعد من المزامنة نهائيًا"):""}<br>${it.synced?"☁✓ محفوظ في سحابة Telegram حسابك":isPending(it)?"🗂 "+PENDING_LABEL+" — مفهرس داخل التطبيق فقط في "+SOURCE_LABEL[sourceKind(it)]+" · "+CAT[it.cat][1]+"، لم يُرسل إلى Telegram ولم يستهلك إنترنت ولم يُحفظ أصله":"☁ محفوظ محليًا — زامنه ليرفع إلى سحابتك"}${it.album?" · ألبوم: "+esc(it.album):""}</div>
  <div class="row" style="margin-top:14px;flex-wrap:wrap">
  <button class="btn sm gold" onclick="previewItem('${it.id}')">👁 معاينة كاملة دون تنزيل</button>
  ${it.tgMedia?`<button class="btn sm" onclick="openTgPost('${it.id}')">✈️ فتح المنشور في Telegram</button>`:""}
@@ -1733,7 +1835,7 @@ async function viewItem(id,backfilled){const it=(await allItems()).find(x=>x.id=
  <button class="btn sm ghost" onclick="toggleFavItem('${it.id}');closeModal()">${it.fav?"★ إزالة من المفضلة":"☆ مفضلة"}</button>
  <button class="btn sm ghost" onclick="assignAlbum('${it.id}')">🗂 ألبوم</button>
  <button class="btn sm gold" onclick="toggleSecretItem('${it.id}')">${it.secret?"🔓 إخراج من الخزنة السرية":"🔒 نقل إلى الخزنة السرية"}</button>
- ${it.localOnly&&!it.synced?`<button class="btn sm gold" onclick="syncItemById('${it.id}')">☁ تحويل إلى Telegram</button>`:`<button class="btn sm ghost" onclick="syncItemById('${it.id}')">☁ مزامنة</button>`}
+ ${it.localOnly&&!it.synced?`<button class="btn sm gold" onclick="syncItemById('${it.id}')">☁ اختيار الإرسال إلى Telegram</button>`:`<button class="btn sm ghost" onclick="syncItemById('${it.id}')">☁ مزامنة</button>`}
  ${syncPrefButtons(it)}
  <button class="btn sm red" onclick="deleteItem('${it.id}')">حذف</button>
  <button class="btn sm ghost" onclick="closeModal()">إغلاق</button></div>`)}
@@ -1824,7 +1926,8 @@ function renderSync(items){const total=items.length;
  if(_syncCache.key===ck)synced=_syncCache.synced;
  else{synced=0;for(const i of items)if(i.synced)synced++;_syncCache={key:ck,synced}}
  $("syncBar").style.width=total?Math.round(synced/total*100)+"%":"0%";
- $("syncCount").textContent=total?("تمت مزامنة "+synced+" من "+total+" ملف"):"لا ملفات بعد";
+ const pending=pendingOf(items).length;
+ $("syncCount").textContent=total?("تمت مزامنة "+synced+" من "+total+" ملف"+(pending?" · "+pending+" "+PENDING_LABEL:"")):"لا ملفات بعد";
  const last=localStorage.getItem("sahabati-last-sync");
  $("vaultSync").textContent="آخر مزامنة: "+(last?new Date(+last).toLocaleString("ar-EG"):"—");
  $("lastBackup").textContent="آخر نسخة احتياطية ناجحة: "+(last?new Date(+last).toLocaleString("ar-EG"):"—")}
@@ -1868,11 +1971,97 @@ async function detectChat(){try{const ups=await tgApi("getUpdates");
 function unlinkTg(){if(!confirm("فصل ربط Telegram؟ ما سبق رفعه يبقى في سحابتك."))return;
  localStorage.removeItem("sahabati-tg");renderAll();toast("فُصل الربط — ملفاتك السحابية كما هي")}
 /* المزامنة التلقائية: مطفأة افتراضيًا، لا تعمل إلا بتفعيل صريح + مجلدات مختارة */
-function autoSyncAllowed(){return false} /* فكرة ديكو: فهرسة محلية تلقائية فقط، والإرسال إلى Telegram باختياره وحده */
-async function maybeAutoSync(){if(autoSyncAllowed())return syncAll(true)}
+/* قاعدة ديكو: المزامنة التلقائية إلى مجموعة قسمه في Telegram
+   بالواي فاي فقط في الأقسام الثلاثة، ولا تفعل ذلك أبدًا على أي
+   شبكة هاتف/بيانات متصلة بالهاتف. عند بيانات الهاتف أو شبكة غير
+   مثبتة أنها واي فاي تبقى الملفات بانتظار الواي فاي، ولا إرسال إلا
+   إن اختار ديكو يدويًا خيار النسخ عبر الإنترنت وأكد. */
+function networkType(){
+ try{if(window.__sahabatiNetworkType)return String(window.__sahabatiNetworkType).toLowerCase()}catch(e){}
+ try{if(window.SahabatiNative&&SahabatiNative.networkType)
+  return String(SahabatiNative.networkType()||"unknown").toLowerCase()}catch(e){}
+ const c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+ return c&&c.type?String(c.type).toLowerCase():"unknown"}
+function isWifiNetwork(){return["wifi","ethernet"].includes(networkType())}
+function isMobileNetwork(){return["cellular","mobile","2g","3g","4g","5g"].includes(networkType())}
+function autoSyncAllowed(kind){
+ return isWifiNetwork()&&!!(mtClient&&mtMe)&&
+  (kind?transferChoice(kind)==="online"
+   :["phone","pc","telegram"].some(k=>transferChoice(k)==="online"))}
+let autoSyncBusy=false,pendingNotifyQueue=[],pendingNotifyShown=new Set();
+function pendingOnlineItems(items,kind){
+ return pendingOf(items||[]).filter(i=>!syncPrefOf(i)&&
+  (i.transferMode?i.transferMode==="online":transferChoice(sourceKind(i))==="online")&&
+  (!kind||sourceKind(i)===kind))}
+async function showPendingSendNotification(kind,onlyItems){
+ const all=await allItems();
+ const items=(onlyItems&&onlyItems.length?onlyItems:pendingOnlineItems(all,kind))
+  .filter(i=>sourceKind(i)===kind&&isPending(i));
+ if(!items.length)return false;
+ const total=items.reduce((a,i)=>a+(i.size||0),0);
+
+ modal(`<h3>📶 ملفات ${REC_TITLE[kind]} المنتظرة</h3>
+ <div class="muted">هذه ملفات ${REC_TITLE[kind]} فقط. العدد: <b>${items.length}</b> · الحجم: <b>${fmt(total)}</b><br>عند الإرسال تذهب إلى مجموعة ${REC_TITLE[kind]} في Telegram فقط.</div>
+ <div class="muted" style="margin-top:8px">${isWifiNetwork()
+  ?"أنت على الواي فاي. اختر ما تريد أسفل."
+  :"لست على الواي فاي. لا إرسال الآن؛ اختر التأجيل أو الحذف."}</div>
+ <div id="pendingNotifyList" style="margin-top:10px;max-height:46vh;overflow:auto"></div>
+ <div class="muted" id="pendingEst" style="margin-top:10px">استهلاك الإنترنت المتوقع عند الإرسال: نحو ${fmt(total)} كحد أعلى قبل CDC وإزالة التكرار وأكبر تقليص بلا فقد والتشفير.</div>
+ <div class="row" style="margin-top:14px;flex-wrap:wrap">
+ <button class="btn" style="flex:1;padding:14px" ${isWifiNetwork()?"":"disabled"} onclick="sendPendingNow('${kind}')">إرسالها الآن</button>
+ <button class="btn sm ghost" style="flex:1;padding:14px" onclick="deferPendingSend('${kind}','after-7')">إرسالها بعد ٧</button>
+ <button class="btn sm ghost" style="flex:1;padding:14px" onclick="deferPendingSend('${kind}','later')">إرسالها وقت لاحق</button>
+ <button class="btn sm red" style="flex:1;padding:14px;background:#b42318;color:#fff;border-color:#b42318;font-weight:700" onclick="openDeletePending('${kind}',[${items.map(i=>"'"+i.id+"'").join(",")}])">🗑 حذفها تمامًا نهائيًا</button></div>`);
+ const nl=$("pendingNotifyList");
+ if(nl)vlist(nl,items.map(it=>({h:76,it})),row=>queueCell(row.it).replace(/<input[^>]*>/,"<span style=\"flex:none\">⏳</span>"));
+ scheduleGoldenEstimate(items,"pendingEst");
+ return true}
+async function showPendingSendNotifications(){
+ const all=await allItems();
+ pendingNotifyQueue=["phone","pc","telegram"].filter(k=>pendingOnlineItems(all,k).length);
+ if(!pendingNotifyQueue.length)return false;
+ return showPendingSendNotification(pendingNotifyQueue[0])}
+async function deferPendingSend(kind,choice){
+ const items=pendingOnlineItems(await allItems(),kind);
+ for(const it of items){it.sendDefer=choice;await putItem(it)}
+ closeModal();
+ toast(choice==="after-7"
+  ?"⏳ "+REC_TITLE[kind]+": اخترت «إرسالها بعد ٧» كما قلتها دون افتراض وحدة — لم يُرسل شيء، وتبقى بانتظار الواي فاي واختيارك"
+  :"⏳ "+REC_TITLE[kind]+": اخترت «إرسالها وقت لاحق» — لم يُرسل شيء، وتبقى بانتظار الواي فاي واختيارك");
+ pendingNotifyQueue=pendingNotifyQueue.filter(k=>k!==kind);
+ if(pendingNotifyQueue.length)await showPendingSendNotification(pendingNotifyQueue[0])}
+async function sendPendingNow(kind){
+ if(!isWifiNetwork())
+  return toast("📶 لا إرسال إلى Telegram أبدًا إلا عند الواي فاي — ملفات "+REC_TITLE[kind]+" بانتظار الواي فاي واختيارك");
+ const items=pendingOnlineItems(await allItems(),kind);
+ if(!items.length)return toast("لا ملفات منتظرة في "+REC_TITLE[kind]);
+ let est;try{est=await estimateGolden(items)}
+ catch(e){return toast("تعذر حساب الحجم الفريد محليًا: "+e.message+" — لم يُرسل شيء")}
+ const total=items.reduce((a,i)=>a+(i.size||0),0);
+ if(!confirm("إرسالها الآن إلى مجموعة "+REC_TITLE[kind]+" الخاصة في Telegram وحدها دون وجهة أخرى؟\n"+
+  "العدد: "+items.length+" ملفًا · الحجم الكلي: "+fmt(total)+
+  "\nالملفات بالضبط:\n"+items.map(i=>"• "+i.name+" ("+fmt(i.size)+")").join("\n")+
+  "\nالحجم الفريد بعد CDC وإزالة التكرار: نحو "+fmt(est.uniqueBytes)+
+  "\nاستهلاك الإنترنت المتوقع: نحو "+fmt(est.expectedInternet)+" كحد أعلى قبل أكبر تقليص بلا فقد والتشفير، وقد يقل بالضغط."+
+  "\nأنت على الواي فاي. لا تحذف أي أصل حتى يكتمل الرفع والتحقق الكامل وdeleteSafe."))return;
+ closeModal();await sendQueuedItems(items,true);
+ pendingNotifyQueue=pendingNotifyQueue.filter(k=>k!==kind);
+ if(pendingNotifyQueue.length)await showPendingSendNotification(pendingNotifyQueue[0])}
+async function maybeAutoSync(){
+ const pending=pendingOnlineItems(await allItems());
+ if(!pending.length)return{waiting:false,sent:0};
+ /* لا إرسال تلقائي أبدًا: إشعار فقط، وكل قسم بملفاته وحده */
+ const sig=pending.map(i=>i.id).sort().join(",");
+ if(pendingNotifyShown.has(sig))return{waiting:true,sent:0,network:networkType()};
+ pendingNotifyShown.add(sig);
+ await showPendingSendNotifications();
+ return{waiting:true,sent:0,network:networkType(),notified:true}}
+try{window.addEventListener("online",()=>maybeAutoSync().catch(()=>{}));
+ const _conn=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+ if(_conn&&_conn.addEventListener)_conn.addEventListener("change",()=>maybeAutoSync().catch(()=>{}))}catch(e){}
 const recovery=()=>JSON.parse(localStorage.getItem("sahabati-recovery")||"{}");
 const saveRecovery=r=>localStorage.setItem("sahabati-recovery",JSON.stringify(r));
-const REC_TITLE={phone:"Recovery Phone",pc:"Recovery PC"};
+const REC_TITLE={phone:"Recovery Phone",pc:"Recovery PC",telegram:"Recovery Telegram"};
 function renderRecovery(){const r=recovery();
  const set=(id,kind)=>{const e=$(id);if(!e)return;const x=r[kind];
   e.textContent=x&&x.chatId?("✓ «"+REC_TITLE[kind]+"» جاهز في Telegram حسابك — خاص بك وحدك، وملفات "+(kind==="phone"?"مزامنة هاتفك":"كمبيوترك")+" فقط تُرفع إليه مشفرة.")
@@ -1888,7 +2077,7 @@ async function ensureRecovery(kind){const r=recovery();
   if(found){const fid=String(found.id);r[kind]={chatId:fid.startsWith("-")?fid:"-100"+fid,title:REC_TITLE[kind],enabled:true,created:Date.now(),verified:true};
    saveRecovery(r);renderRecovery();return r[kind]}
   const updates=await mtClient.invoke(new Api.channels.CreateChannel({
-   title:REC_TITLE[kind],about:"سحابتي — نسخة استرداد خاصة بصاحب الحساب وحده. أجزاء مشفرة لملفات "+(kind==="phone"?"مزامنة الهاتف":"الكمبيوتر")+" فقط.",
+   title:REC_TITLE[kind],about:"سحابتي — نسخة استرداد خاصة بصاحب الحساب وحده. أجزاء مشفرة لملفات "+(kind==="phone"?"مزامنة الهاتف":kind==="pc"?"الكمبيوتر":"قسم Telegram")+" فقط.",
    megagroup:true}));
   const chat=(updates.chats||[])[0];
   if(!chat)throw new Error("لم يرجع Telegram بمعرف الجروب");
@@ -1907,19 +2096,25 @@ async function enableRecovery(kind){
 async function syncItemRecovery(item,kind){const rec=await ensureRecovery(kind);
  const entity=await mtClient.getEntity(rec.chatId.startsWith("-")?rec.chatId:Number(rec.chatId))
   .catch(()=>mtClient.getEntity(rec.chatId));
+ const reg=goldenChunkRegistry(await allItems());
  for(const c of item.chunks){if(c.tg)continue;
   const fresh=(await allItems()).find(x=>x.id===item.id);
   if(fresh&&syncPrefOf(fresh)){item.syncPref=fresh.syncPref;await putItem(item);return false}
+  const known=c.hash&&reg.get(c.hash);
+  if(known){Object.assign(c,{...known,n:c.n});await putItem(item);await delChunk(item.id+":"+c.n);continue}
   const blob=await getChunk(item.id+":"+c.n);if(!blob)continue;
   const file=new File([blob],item.name+".part"+(c.n+1)+"of"+item.chunks.length+".sahabati",
    {type:"application/octet-stream"});
   const msg=await mtClient.sendFile(entity,{file,caption:"سحابتي · "+REC_TITLE[kind]+" · "+item.name+" · جزء "+(c.n+1)+"/"+item.chunks.length,forceDocument:true});
-  c.tg="mt:"+rec.chatId+":"+msg.id;c.recovery=kind;await putItem(item)}
- item.synced=item.chunks.every(c=>c.tg);await putItem(item);
- if(item.synced&&localStorage.getItem("sahabati-keep-local")!=="1")
-  for(const c of item.chunks)await delChunk(item.id+":"+c.n);
+  c.tg="mt:"+rec.chatId+":"+msg.id;c.recovery=kind;c.ps=blob.size;await putItem(item);
+  if(c.hash)reg.set(c.hash,{...c});
+  await delChunk(item.id+":"+c.n)}
+ item.synced=item.chunks.length&&item.chunks.every(c=>c.tg);await putItem(item);
+ for(const c of item.chunks)if(c.tg)await delChunk(item.id+":"+c.n);
+ if(item.synced)await verifyGoldenItem(item).catch(e=>{item.deleteSafe=false;throw e});
  return item.synced}
 async function syncItem(item){const t=tg();
+ if(!isWifiNetwork())return false; /* لا إرسال إلى Telegram أبدًا إلا عند الواي فاي */
  const kind=sourceKind(item);
  if(!sectionSyncOn(kind))return false;
  if((kind==="phone"||kind==="pc")&&mtClient&&mtMe)
@@ -1933,46 +2128,52 @@ async function syncItem(item){const t=tg();
   fd.append("document",blob,item.name+".part"+(c.n+1)+"of"+item.chunks.length+".sahabati");
   fd.append("caption","سحابتي · "+item.name+" · جزء "+(c.n+1)+"/"+item.chunks.length);
   const msg=await tgApi("sendDocument",{method:"POST",body:fd});
-  c.tg=msg.document.file_id;await putItem(item)}
+  c.tg=msg.document.file_id;await putItem(item);await delChunk(item.id+":"+c.n)}
  item.synced=item.chunks.every(c=>c.tg);await putItem(item);
- if(item.synced&&localStorage.getItem("sahabati-keep-local")!=="1")
-  for(const c of item.chunks)await delChunk(item.id+":"+c.n);
+ for(const c of item.chunks)if(c.tg)await delChunk(item.id+":"+c.n);
  return item.synced}
-async function syncItemById(id){if(!tgReady()&&!(mtClient&&mtMe)){toast("اربط عبر Telegram أولًا من الإعدادات");go("settings");return}
- const it=(await allItems()).find(x=>x.id===id);if(!it)return;
- if(it.localOnly&&!it.synced){closeModal();return openSendQueue(sourceKind(it),it.id)}
+async function syncItemById(id){const it=(await allItems()).find(x=>x.id===id);if(!it)return;
+ if(isPending(it)){closeModal();return openSendQueue(sourceKind(it),it.id)}
+ if(!tgReady()&&!(mtClient&&mtMe)){toast("اربط عبر Telegram أولًا من الإعدادات");go("settings");return}
  if(syncPrefOf(it))return toast(syncPrefOf(it)==="paused"?"⏸ مزامنة «"+it.name+"» موقوفة مؤقتًا بتفضيلك — استأنفها من فتح الملف":"🚫 «"+it.name+"» مستبعد من المزامنة بتفضيلك — ألغِ الاستبعاد من قائمة المستبعدة");
+ if(!isWifiNetwork())return toast("📶 لا إرسال إلى Telegram أبدًا إلا عند الواي فاي — «"+it.name+"» باقٍ داخل قسمه بانتظار الواي فاي وتحديدك وتأكيدك");
+ if(!confirm("إرسالها الآن إلى مجموعة "+REC_TITLE[sourceKind(it)]+" الخاصة في Telegram وحدها؟\n• "+it.name+" ("+fmt(it.size)+")\nأنت على الواي فاي، واستهلاك الإنترنت المتوقع نحو "+fmt(it.size)+" كحد أعلى قبل التقليص والتشفير."))return;
  toast("يُرفع "+it.name+" إلى سحابتك…");
  try{await syncItem(it);localStorage.setItem("sahabati-last-sync",Date.now());renderAll();toast("☁✓ "+it.name+" في سحابتك الآن")}
  catch(e){toast("توقفت المزامنة: "+e.message+" — ستستأنف من حيث وقفت")}}
 async function syncAll(auto){
- if(auto&&!autoSyncAllowed())return;
- if(!auto)return openSyncSelection();
- return runSync((await allItems()).filter(i=>!i.synced&&!syncPrefOf(i)&&i.syncApproved))}
-async function openSyncSelection(focusKind){if(focusKind==="phone"||focusKind==="pc")return openSendQueue(focusKind);
- const items=(await allItems()).filter(i=>!i.synced&&!syncPrefOf(i)&&sourceKind(i)!=="telegram")
-  .sort((a,b)=>a.size-b.size);
- const groups={phone:items.filter(i=>sourceKind(i)==="phone"),pc:items.filter(i=>sourceKind(i)==="pc")};
- const row=it=>`<label class="file" style="cursor:pointer"><input type="checkbox" class="syncPick" value="${it.id}" checked style="width:22px;height:22px;flex:none">
+ if(auto)return maybeAutoSync();
+ return openSyncSelection()}
+async function openSyncSelection(focusKind){if(["phone","pc","telegram"].includes(focusKind))return openSendQueue(focusKind);
+ const items=pendingOf(await allItems()).filter(i=>!syncPrefOf(i))
+  .sort((a,b)=>sourceKind(a).localeCompare(sourceKind(b))||a.cat.localeCompare(b.cat)||b.added-a.added);
+ const groups={phone:items.filter(i=>sourceKind(i)==="phone"),pc:items.filter(i=>sourceKind(i)==="pc"),
+  telegram:items.filter(i=>sourceKind(i)==="telegram")};
+ const row=it=>`<label class="file" style="cursor:pointer"><input type="checkbox" class="syncPick" value="${it.id}" data-size="${it.size||0}" data-kind="${sourceKind(it)}" onchange="updateSyncSelectionTotal()" style="width:22px;height:22px;flex:none">
   <div class="fic" style="background:${CAT[it.cat][2]}">${CAT[it.cat][0]}</div>
-  <div class="sp"><b>${esc(it.name)}</b>${shortCap(it)?`<span>${shortCap(it)}</span>`:""}<span>${fmt(it.size)} · ${CAT[it.cat][1]} · القسم: ${sectionOf(it)} · ${new Date(it.date).toLocaleDateString("ar-EG")}</span></div></label>`;
+  <div class="sp"><b>${esc(it.name)}</b>${shortCap(it)?`<span>${shortCap(it)}</span>`:""}<span>${fmt(it.size)} · ${CAT[it.cat][1]} · ${SOURCE_LABEL[sourceKind(it)]} · ${PENDING_LABEL} · ${new Date(it.date).toLocaleDateString("ar-EG")}</span></div></label>`;
  const pickBtns=kind=>`<div class="row" style="margin-top:8px;flex-wrap:wrap">
-  <button class="btn sm" onclick="pickFiles('sync-${kind}')">＋ اختيار ملفات ${kind==="phone"?"الهاتف":"الكمبيوتر"}</button>
-  <button class="btn sm ghost" onclick="pickFolder('sync-${kind}')">＋ اختيار مجلد ${kind==="phone"?"الهاتف":"الكمبيوتر"}</button></div>`;
- modal(`<h3>✅ بدء مزامنة الهاتف / الكمبيوتر</h3>
- <div class="muted">اختر ملفات أو مجلدًا فيُفهرس داخل التطبيق فورًا بمصغراته وتفاصيله في قائمة الانتظار، دون رفع ودون تنزيل ودون حفظ أصل. بعد فحصك اختر ما تريد تحويله إلى Telegram وحده، فيظهر حجمه واستهلاك الرفع قبل التأكيد.</div>
+  <button class="btn sm" onclick="pickFiles('sync-${kind}')">＋ اختيار ملفات ${kind==="phone"?"الهاتف":kind==="pc"?"الكمبيوتر":"Telegram"}</button>
+  <button class="btn sm ghost" onclick="pickFolder('sync-${kind}')">＋ اختيار مجلد ${kind==="phone"?"الهاتف":kind==="pc"?"الكمبيوتر":"Telegram"}</button>
+  <button class="btn sm ghost" onclick="openSendQueue('${kind}')">🗂 قائمة الانتظار حسب النوع</button></div>`;
+ modal(`<h3>🗂 ${PENDING_LABEL}</h3>
+ ${stepsHtml(["أضف ملفات أو مجلدًا في أي قسم.","حدّد ما تريد إرساله فقط.","راجع العدد والحجم، ثم أكّد الإرسال."])}
+ <div class="muted">قبل التأكيد: بلا إنترنت، وبلا نسخة أصل داخل التطبيق.</div>
+ ${["phone","pc","telegram"].map(k=>transferChoiceHtml(k,"sync")).join("")}
  ${(!mtClient||!mtMe)?'<div class="muted" style="margin-top:8px">⚠ اربط عبر Telegram أولًا من الإعدادات حتى يُصنع جروب Recovery الخاص بك.</div>':""}
- <h3 style="margin-top:14px">📱 Recovery Phone — مزامنة الهاتف (${groups.phone.length} بانتظار المزامنة)</h3>${pickBtns("phone")}
- ${groups.phone.map(row).join("")||'<div class="muted">لا ملفات هاتف محددة بعد — اضغط «اختيار ملفات الهاتف» أو «اختيار مجلد الهاتف».</div>'}
- <h3 style="margin-top:14px">💻 Recovery PC — مزامنة الكمبيوتر (${groups.pc.length} بانتظار المزامنة)</h3>${pickBtns("pc")}
- ${groups.pc.map(row).join("")||'<div class="muted">لا ملفات كمبيوتر محددة بعد — اضغط «اختيار ملفات الكمبيوتر» أو «اختيار مجلد الكمبيوتر».</div>'}
+ <h3 style="margin-top:14px">📱 Recovery Phone (${groups.phone.length} ${PENDING_LABEL})</h3>${pickBtns("phone")}
+ ${groups.phone.map(row).join("")||'<div class="muted">لا ملفات هاتف بانتظار اختيار الإرسال — أضف ملفات أو مجلدًا فيُفهرس محليًا فورًا.</div>'}
+ <h3 style="margin-top:14px">💻 Recovery PC (${groups.pc.length} ${PENDING_LABEL})</h3>${pickBtns("pc")}
+ ${groups.pc.map(row).join("")||'<div class="muted">لا ملفات كمبيوتر بانتظار اختيار الإرسال — أضف ملفات أو مجلدًا فيُفهرس محليًا فورًا.</div>'}
+ <h3 style="margin-top:14px">✈️ Telegram (${groups.telegram.length} ${PENDING_LABEL})</h3>${pickBtns("telegram")}
+ ${groups.telegram.map(row).join("")||'<div class="muted">لا ملفات Telegram بانتظار اختيار الإرسال — أضف ملفات أو مجلدًا فيُفهرس محليًا فورًا دون تحويلها إلى Telegram.</div>'}
  ${items.length?`<div class="row" style="margin-top:10px;flex-wrap:wrap">
- <button class="btn sm ghost" onclick="document.querySelectorAll('.syncPick').forEach(c=>c.checked=true)">تحديد الكل</button>
- <button class="btn sm ghost" onclick="document.querySelectorAll('.syncPick').forEach(c=>c.checked=false)">إلغاء الكل</button>
+ <button class="btn sm ghost" onclick="document.querySelectorAll('.syncPick').forEach(c=>c.checked=true);updateSyncSelectionTotal()">تحديد الكل</button>
+ <button class="btn sm ghost" onclick="document.querySelectorAll('.syncPick').forEach(c=>c.checked=false);updateSyncSelectionTotal()">إلغاء الكل</button>
  ${TYPE_ORDER.map(([k,nm])=>`<button class="btn sm ghost" onclick="pickSyncType('${k}')">${nm}</button>`).join("")}</div>`:""}
  ${(()=>{const dlgs=mtDialogs();if(!dlgs.length)return "";
   return `<h3 style="margin-top:14px">✈️ Telegram — تحديد محادثة/قناة/مجموعة كاملة مرة واحدة (${dlgs.length})</h3>
-  <div class="muted">علّم على مصدر كامل فيُفهرس كل وسائطه في قسمه الصحيح بالمصغرات والتفاصيل، دون تنزيل الأصول. الجديد لاحقًا يتزامن تلقائيًا ما لم توقف قسم Telegram.</div>`+
+  <div class="muted">علّم على مصدر كامل فيُفهرس كل وسائطه في قسمه الصحيح بالمصغرات والتفاصيل، دون تنزيل الأصول. الجديد لاحقًا يُفهرس تلقائيًا داخل قسمه وينتظر تحديدك وتأكيدك؛ لا يُرسل تلقائيًا أبدًا.</div>`+
   dlgs.slice(0,200).map(d=>`<label class="file" style="cursor:pointer"><input type="checkbox" class="dlgPick" value="${d.id}" style="width:22px;height:22px;flex:none">
    <div class="fic" style="background:#0d5c6e">✈️</div><div class="sp"><b>${esc(d.title)}</b>
    <span>${d.kind==="channel"?"قناة":d.kind==="group"?"مجموعة":d.kind==="saved"?"محفوظة":"محادثة"}${d.username?" · @"+esc(d.username):""} — مصدر كامل للمزامنة مرة واحدة</span></div></label>`).join("")+
@@ -1986,12 +2187,24 @@ async function openSyncSelection(focusKind){if(focusKind==="phone"||focusKind===
    `<div class="file"><div class="fic">📁</div><div class="sp"><b>${esc(f.name)}</b>
     <span>${f.n} عنصر · ${fmt(f.size)} · ${f.kind==="phone"?"Recovery Phone":"Recovery PC"} — ألغِ تعليم أي عنصر بعينه أعلاه لاستبعاده</span></div>
     <label class="muted" style="flex:none"><input type="checkbox" class="folderWatch" data-k="${f.kind}|${esc(f.name)}" ${watch[f.kind+"|"+f.name]?"checked":""} style="width:20px;height:20px"> مزامنة الجديد داخل المجلد لاحقًا</label></div>`).join(""):""})()}
+ <div class="muted" id="syncSelTotal" style="margin-top:12px"></div>
  <div class="row" style="margin-top:14px;flex-wrap:wrap">
- <button class="btn" style="flex:1;padding:14px" onclick="confirmSyncSelection()">▶ تحويل المختار إلى Telegram</button>
- <button class="btn sm ghost" onclick="closeModal()">إلغاء — لا مزامنة</button></div>`)}
+ <button class="btn sm ghost" style="flex:1;padding:14px" onclick="closeModal();toast('🗂 نسختي بفهرسة دون إرساله إلى Telegram — بلا إنترنت وبلا أصول باقية، ويبقى بانتظار اختيار الإرسال')">1) نسختي بفهرسة دون إرساله إلى Telegram</button>
+ <button class="btn" style="flex:1;padding:14px" onclick="confirmSyncSelection()">2) نسخي أو نقلي عبر الإنترنت الآن إلى مجموعة قسمه الخاصة</button></div>`);
+ updateSyncSelectionTotal()}
+function scheduleGoldenEstimateIds(ids,elId){allItems().then(items=>
+ scheduleGoldenEstimate(items.filter(i=>ids.includes(i.id)),elId)).catch(()=>{})}
+function updateSyncSelectionTotal(){const el=$("syncSelTotal");if(!el)return;
+ const picked=[...document.querySelectorAll(".syncPick:checked")];
+ const total=picked.reduce((a,c)=>a+(+c.dataset.size||0),0);
+ const by={};for(const c of picked){by[c.dataset.kind]=by[c.dataset.kind]||{n:0,size:0};by[c.dataset.kind].n++;by[c.dataset.kind].size+=+c.dataset.size||0}
+ const detail=Object.entries(by).map(([k,v])=>REC_TITLE[k]+": "+v.n+" · "+fmt(v.size)).join(" · ");
+ el.innerHTML="المحدد الآن: <b>"+picked.length+" ملفًا</b> · الحجم: <b>"+fmt(total)+"</b>"+(detail?"<br>"+detail:"")+
+ "<br>استهلاك الإنترنت المتوقع عند الإرسال: <b>نحو "+fmt(total)+"</b> كحد أعلى قبل إزالة التكرار والضغط. الإضافة والفرز والاختيار الآن بلا إنترنت وبلا ميجات، وغير المحدد لن يُرسل.";
+ scheduleGoldenEstimateIds(picked.map(c=>c.value),"syncSelTotal")}
 async function pickSyncType(cat){const items=await allItems();
  document.querySelectorAll(".syncPick").forEach(c=>{
-  const it=items.find(i=>i.id===c.value);c.checked=!!(it&&it.cat===cat)})}
+  const it=items.find(i=>i.id===c.value);c.checked=!!(it&&it.cat===cat)});updateSyncSelectionTotal()}
 async function confirmSyncSelection(){
  const ids=[...document.querySelectorAll(".syncPick:checked")].map(c=>c.value);
  const dlgIds=[...document.querySelectorAll(".dlgPick:checked")].map(c=>c.value);
@@ -2000,7 +2213,13 @@ async function confirmSyncSelection(){
  const watch={};document.querySelectorAll(".folderWatch").forEach(c=>{watch[c.dataset.k]=c.checked});
  localStorage.setItem("sahabati-sync-folders",JSON.stringify(watch));
  const total=picked.reduce((a,i)=>a+(i.size||0),0);
- if(picked.length&&!confirm("تحويل "+picked.length+" عنصرًا مختارًا إلى Telegram؟\nالحجم الكلي: "+fmt(total)+"\nاستهلاك الرفع: نحو "+fmt(total)+" من إنترنتك (بقدر حجم المختار فقط).\nلن يُرسل غير المختار."))return;
+ if(picked.length&&!isWifiNetwork())return toast("📶 لا إرسال إلى Telegram أبدًا إلا عند الواي فاي — المحدد باقٍ بانتظار الواي فاي واختيارك «إرسالها الآن»، ولم يُرسل شيء");
+ if(picked.length){let est;try{toast("يُحسب الحجم الفريد محليًا بلا إنترنت قبل أي رفع…");est=await estimateGolden(picked)}
+  catch(e){return toast("تعذر حساب الأجزاء الفريدة محليًا: "+e.message+" — لم يُرسل شيء")}
+  if(!confirm("نسخي أو نقلي عبر الإنترنت الآن: إرسال "+picked.length+" عنصرًا مختارًا فقط فورًا إلى مجموعة قسم كل ملف الخاصة في Telegram وحدها دون وجهة أخرى؟\nالحجم الكلي: "+fmt(total)+
+   "\nالحجم الفريد بعد إزالة تكرار الأجزاء: نحو "+fmt(est.uniqueBytes)+" ("+est.uniqueChunks+" جزء جديد، "+est.reusedChunks+" جزء مكرر لن يُرفع)"+
+   "\nاستهلاك الإنترنت المتوقع: نحو "+fmt(est.expectedInternet)+" رفعًا للأجزاء الفريدة فقط بعد الضغط والتشفير، وقد يقل بالضغط."+
+   "\n"+(isWifiNetwork()?"الشبكة واي فاي.":"لا إرسال إلا عند الواي فاي وبضغطك «إرسالها الآن».")+"\nلا تحذف أي أصل حتى يكتمل الرفع والتحقق وإعادة التجميع التجريبية.\nلن يُرسل غير المختار."))return}
  closeModal();
  if(dlgIds.length&&mtClient){const dlgs=[];
   for(const id of dlgIds){let entity=dlgEntityById.get(String(id));
@@ -2008,17 +2227,18 @@ async function confirmSyncSelection(){
    if(entity)dlgs.push({id,entity})}
   if(dlgs.length){toast("✈️ تُفهرس "+dlgs.length+" محادثة/قناة كاملة الآن في أقسامها…");
    indexMtMedia(dlgs).catch(()=>{})}}
- if(picked.length)await sendQueuedItems(picked)}
+ if(picked.length)await sendQueuedItems(picked,true)}
 async function runSync(picked){
  if(!tgReady()&&!(mtClient&&mtMe)){
   toast("خطوة تالية: اربط عبر Telegram من الإعدادات أولًا، ثم ابدأ المزامنة فيُصنع Recovery تلقائيًا");go("settings");return}
- if($("wifiOnly").checked&&navigator.connection&&navigator.connection.type==="cellular")
-  return toast("Wi-Fi فقط مفعّل وأنت على بيانات الهاتف — أجّلت المزامنة");
+ if(!isWifiNetwork())
+  return toast("📶 بانتظار الواي فاي — لا مزامنة تلقائية على شبكة هاتف/بيانات أبدًا في الأقسام الثلاثة، ولا إرسال إلا عند الواي فاي وبضغطك «إرسالها الآن»");
  const items=(picked||[]).filter(i=>!i.synced&&!syncPrefOf(i)).sort((a,b)=>a.size-b.size);const skipped=0;
- const localQ=items.filter(i=>i.localOnly),legacy=items.filter(i=>!i.localOnly);
- if(localQ.length)await sendQueuedItems(localQ);
+ const localQ=items.filter(isPending),legacy=items.filter(i=>!i.localOnly);
+ if(localQ.length){toast(localQ.length+" ملف "+PENDING_LABEL+" — حدّد بنفسك ما يُرسل، لن يُرسل شيء تلقائيًا");return openSyncSelection()}
  if(!legacy.length)return;
  if(!items.length)return toast(skipped?"كل ما عدا "+skipped+" عنصر موقوف/مستبعد بتفضيلك مزامن ✓":"كل شيء مزامن سحابيًا ✓");
+ if(!confirm("إرسالها الآن إلى مجموعة قسم كل ملف الخاصة في Telegram وحدها؟\nالعدد: "+legacy.length+" ملفًا\n"+legacy.map(i=>"• "+i.name+" ("+fmt(i.size)+")").join("\n")+"\nأنت على الواي فاي."))return;
  let done=0,failed=null;
  await pool(legacy.length,async k=>{const it=legacy[k];
   if(failed)return;toast("مزامنة "+it.name+" ("+(done+1)+"/"+legacy.length+")…");
@@ -2038,7 +2258,9 @@ async function runSync(picked){
    الأصلي جزءًا جزءًا دون حفظ نسخة في التطبيق. */
 const watchMeta=()=>JSON.parse(localStorage.getItem("sahabati-watch-meta")||"[]");
 const saveWatchMeta=m=>localStorage.setItem("sahabati-watch-meta",JSON.stringify(m));
-const localFileMem=new Map(); /* ملفات مختارة يدويًا: في الذاكرة لهذه الجلسة فقط، لا تُحفظ على القرص */
+const localFileMem=new Map(); /* مراجع ملفات جلسة فقط، لا نسخ أصل على القرص */
+function localFileMemSet(id,file){if(localFileMem.has(id))localFileMem.delete(id);
+ localFileMem.set(id,file);while(localFileMem.size>50)localFileMem.delete(localFileMem.keys().next().value);return file}
 let watchBusy=false;
 /* 4.2: منتقي المجلد يعمل فعلًا في كل مكان:
    APK أندرويد: منتقي مجلد النظام الأصلي (ACTION_OPEN_DOCUMENT_TREE)
@@ -2079,13 +2301,13 @@ async function indexNativeFile(meta,kind,album,folderId){
  if(prev){prev.name=meta.name;prev.size=meta.size;prev.date=meta.modified||Date.now();
   prev.cat=cat;prev.mime=meta.mime||"";prev.watchKey=watchKey;prev.nativeUri=meta.uri;
   prev.folderId=folderId||prev.folderId||null;prev.album=album||prev.album;
-  prev.queued=true;prev.synced=false;prev.chunks=[];if(thumb){prev.thumb=thumb;prev.thumbV2=true}
+  prev.queued=true;prev.synced=false;prev.chunks=[];prev.syncApproved=false;prev.sendState="pending-selection";if(thumb){prev.thumb=thumb;prev.thumbV2=true}
   await putItem(prev);return"updated"}
  const id="f"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
  const item={id,name:meta.name,type:meta.mime||"",size:meta.size,date:meta.modified||Date.now(),
   added:Date.now(),cat,album:album||"",fav:false,thumb,chunks:[],synced:false,queued:true,
-  localOnly:true,watchPath:path,folderId:folderId||null,nativeUri:meta.uri,
-  source:kind==="pc"?"pc":"device",mime:meta.mime||"",watchKey,syncApproved:false};
+  localOnly:true,watchPath:path,folderId:folderId||null,nativeUri:meta.uri,sendState:"pending-selection",
+  source:kind==="pc"?"pc":kind==="telegram"?"telegram-pending":"device",mime:meta.mime||"",watchKey,syncApproved:false};
  item.thumbV2=!!thumb;await putItem(item);return"indexed"}
 window.__nativeFolder=async(kind,treeUri,json,err)=>{
  if(err==="cancelled"){toast("أُلغي اختيار المجلد — لم يُضف شيء");return}
@@ -2136,23 +2358,23 @@ async function indexLocalFile(file,path,kind,album,folderId){
  const items=await allItems();
  const exact=items.find(i=>i.watchKey===watchKey);
  if(exact&&exact.synced)return"known";
- if(exact&&exact.queued){localFileMem.set(exact.id,file);return"known"}
+ if(exact&&exact.queued){localFileMemSet(exact.id,file);return"known"}
  const thumb=await thumbOf(file);
  /* تحديث ملف سابق في المسار نفسه: يُحدَّث فهرسه ويعود لقائمة الانتظار */
  const prev=items.find(i=>i.localOnly&&sourceKind(i)===kind&&i.watchPath===path);
  if(prev){prev.name=file.name;prev.type=file.type;prev.size=file.size;
   prev.date=file.lastModified||Date.now();prev.cat=catOf(file.name,file.type);
   prev.mime=file.type||"";prev.watchKey=watchKey;prev.folderId=folderId||prev.folderId||null;
-  prev.album=album||prev.album;prev.queued=true;prev.synced=false;prev.chunks=[];
-  prev.thumb=thumb;prev.thumbV2=!!thumb;await putItem(prev);
-  localFileMem.set(prev.id,file);return"updated"}
+  prev.album=album||prev.album;prev.queued=true;prev.synced=false;prev.chunks=[];prev.syncApproved=false;prev.sendState="pending-selection";prev.syncApproved=false;prev.sendState="pending-selection";
+  prev.thumb=thumb;prev.thumbV2=!!thumb;prev.transferMode=transferChoice(kind);await putItem(prev);
+  localFileMemSet(prev.id,file);return"updated"}
  const id="f"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
  const item={id,name:file.name,type:file.type,size:file.size,date:file.lastModified||Date.now(),
   added:Date.now(),cat:catOf(file.name,file.type),album:album||"",fav:false,thumb,
-  chunks:[],synced:false,queued:true,localOnly:true,watchPath:path,folderId:folderId||null,
-  source:kind==="pc"?"pc":"device",mime:file.type||"",watchKey,syncApproved:false};
+  chunks:[],synced:false,queued:true,localOnly:true,watchPath:path,folderId:folderId||null,sendState:"pending-selection",
+  source:kind==="pc"?"pc":kind==="telegram"?"telegram-pending":"device",mime:file.type||"",watchKey,syncApproved:false,transferMode:transferChoice(kind)};
  item.thumbV2=!!thumb;await putItem(item);
- localFileMem.set(id,file);return"indexed"}
+ localFileMemSet(id,file);return"indexed"}
 async function scanWatchFolders(kindOnly){
  if(watchBusy)return;const meta=watchMeta().filter(m=>!kindOnly||m.kind===kindOnly);
  if(!meta.length)return;watchBusy=true;let totalNew=0;
@@ -2175,7 +2397,8 @@ async function scanWatchFolders(kindOnly){
    if(r==="indexed"||r==="updated")n++}
   m.lastScan=Date.now();m.lastNew=n;totalNew+=n}
   saveWatchMeta(watchMeta().map(x=>{const y=meta.find(m=>m.id===x.id);return y||x}));
-  if(totalNew){renderAll();toast("🗂 فُهرس "+totalNew+" ملف جديد/محدّث داخل التطبيق في قائمة الانتظار — دون رفع ودون تنزيل ودون حفظ أصل. افحص واختر ما تحوّله إلى Telegram")}
+  if(totalNew){renderAll();toast("🗂 فُهرس "+totalNew+" ملف جديد/محدّث داخل التطبيق في قائمة الانتظار — دون رفع ودون تنزيل ودون حفظ أصل. افحص واختر ما تحوّله إلى Telegram");
+   maybeAutoSync().catch(()=>{})}
  }catch(e){toast("توقف فحص المجلدات المختارة: "+e.message+" — سيستأنف عند الفحص التالي")}
  finally{watchBusy=false;renderSectionSync()}}
 setInterval(()=>scanWatchFolders().catch(()=>{}),60000);
@@ -2187,7 +2410,7 @@ async function resolveQueuedFile(it){
  if(localFileMem.has(it.id))return localFileMem.get(it.id);
  if(it.nativeUri&&window.SahabatiNative&&SahabatiNative.readChunk){
   try{const f=await nativeReadFile(it.nativeUri,it.name,it.mime||it.type,it.size);
-   localFileMem.set(it.id,f);return f}catch(e){}}
+   localFileMemSet(it.id,f);return f}catch(e){}}
  if(it.folderId&&it.watchPath){
   const handle=await kvGet("watch-handle-"+it.folderId).catch(()=>null);
   if(handle){try{
@@ -2196,146 +2419,521 @@ async function resolveQueuedFile(it){
    let dir=handle;const parts=it.watchPath.split("/");
    for(let i=0;i<parts.length-1;i++)dir=await dir.getDirectoryHandle(parts[i]);
    const fh=await dir.getFileHandle(parts[parts.length-1]);
-   const f=await fh.getFile();localFileMem.set(it.id,f);return f}catch(e){}}}
+   const f=await fh.getFile();localFileMemSet(it.id,f);return f}catch(e){}}}
  return null}
+async function readQueuedRange(it,file,start,end){
+ if(file)return new Uint8Array(await file.slice(start,end).arrayBuffer());
+ if(it.nativeUri&&window.SahabatiNative&&SahabatiNative.readChunk){
+  const out=new Uint8Array(end-start);let o=0;
+  for(let p=start;p<end;p+=1024*1024){const n=Math.min(1024*1024,end-p);
+   const b64=SahabatiNative.readChunk(it.nativeUri,p,n);if(!b64)break;
+   const u=b64d(b64);out.set(u.subarray(0,n),o);o+=Math.min(n,u.length)}
+  if(o!==end-start)throw new Error("تعذر قراءة «"+it.name+"» من مكانه الأصلي — أعد اختيار ملفه أو مجلده");
+  return out}
+ throw new Error("تعذر الوصول إلى «"+it.name+"» في مكانه الأصلي — أعد اختيار ملفه أو مجلده ثم حوّله")}
+/* ===== 5.2 الفكرة الذهبية: فهرس محلي + أجزاء فريدة فقط =====
+   الإضافة/الفرز/الاختيار والتخطيط والبصمات محليًا بلا إنترنت وبلا
+   أصول باقية. عند تأكيد ديكو فقط تُضغط الأجزاء الجديدة القابلة
+   للضغط وتُشفر بمفتاحه وتُرفع إلى Telegram؛ المكرر ببصمته لا يُرفع.
+   لا يُعد حذف الأصل آمنًا إلا بعد اكتمال كل الأجزاء والتحقق من
+   وجودها وبصماتها وإعادة تجميع تجريبية لجزء منها ببث يُحذف بعده.
+   رفع/تنزيل أي سيرفر بعيد يستهلك إنترنت بقدر الأجزاء الفريدة،
+   ولا بقاء للأبد مضمونًا خارج حساب Telegram وسياسته. */
+/* CDC: تقطيع معرّف بالمحتوى Gear + normalized chunking.
+   حدود تعتمد المحتوى لا الإزاحة الثابتة، فيعيد التزامن بعد إدخال/حذف
+   وتُعاد استخدام الأجزاء المشتركة عبر الأقسام الثلاثة كلها (delta فعلي:
+   لا يُرفع إلا الجزء الجديد/المتغير ضد أقرب نسخة سابقة). */
+const CDC_MIN=256*1024,CDC_AVG=1024*1024,CDC_MAX=4*1024*1024;
+const GOLD_CHUNK_BYTES=CDC_AVG; /* توافق أسماء قديمة فقط */
+const GEAR=(()=>{const t=new Uint32Array(256);let x=0x9e3779b9;
+ for(let i=0;i<256;i++){x^=x<<13;x^=x>>>17;x^=x<<5;t[i]=x>>>0}return t})();
+function cdcScanner(){
+ let gear=0,chunkLen=0;
+ return{feed(u){const cuts=[],G=GEAR,min=CDC_MIN,avg=CDC_AVG,max=CDC_MAX,n=u.length;
+   let g=gear,len=chunkLen;
+   for(let i=0;i<n;i++){g=((g<<1)+G[u[i]])>>>0;len++;
+    if(len>=max||(len>=min&&(g&(len<avg?0x1fffff:0x7ffff))===0)){cuts.push(i+1);len=0}}
+   gear=g;chunkLen=len;return cuts},
+  get chunkLen(){return chunkLen}}}
+const goldenPlans=new Map();let lastGoldenStats=null;
+function goldenChunkRegistry(items){
+ const reg=new Map();
+ for(const it of items||[])for(const c of it.chunks||[])
+  if(c&&c.hash&&c.tg&&(!reg.has(c.hash)||(c.ps&&!reg.get(c.hash).ps)))
+   reg.set(c.hash,{...c});
+ return reg}
+async function goldenManifest(size,fileHash,hashes,sizes,offsets,transform){
+ return sha(new TextEncoder().encode(
+  "cdc-v2|"+size+"|"+(fileHash||"")+"|"+(transform||"")+"|"+
+  hashes.map((h,n)=>h+":"+(offsets?offsets[n]:0)+":"+sizes[n]).join(",")))}
+async function goldenPlan(it){
+ const file=localFileMem.get(it.id)||(it.nativeUri?null:await resolveQueuedFile(it));
+ if(!file&&!it.nativeUri)throw new Error("تعذر الوصول إلى «"+it.name+"» في مكانه الأصلي — أعد اختيار ملفه أو مجلده");
+ const originalSize=file?file.size:it.size;
+ const type=file?file.type:(it.mime||it.type||"");
+ const key=it.id+"|"+originalSize+"|"+(file?file.lastModified:it.date)+"|cdc-v2";
+ if(goldenPlans.has(key))return goldenPlans.get(key);
+ /* إعادة ضغط متخصصة بلا فقد للملف كله إن توفر codec آمن مختبر
+    (JPEG XL/Oxipng/FLAC عبر hook) وكان أصغر ويثبت فكه ببصمة الأصل.
+    حد 16MB حتى لا يُحمل ملف ضخم كله في الذاكرة؛ بلا hook لا ادعاء. */
+ let transform=null,transformed=null;
+ const spec=specializedCodecFor(type,it.name);
+ if(spec&&file&&originalSize>0&&originalSize<=16*1024*1024){
+  try{const raw=await file.arrayBuffer();
+   const enc=await codecEncode(raw,spec);
+   if(enc.byteLength<raw.byteLength){
+    const back=await codecDecode(enc,spec);
+    if(back.byteLength===raw.byteLength&&await sha(back)===await sha(raw)){
+     transform=spec;transformed=new Uint8Array(enc)}}}catch(e){}}
+ const size=transformed?transformed.length:originalSize;
+ const hashes=[],sizes=[],offsets=[];
+ const storedHashStream=sha256Stream();
+ const fileHashStream=transformed?sha256Stream():storedHashStream; /* بلا تحويل: بصمة واحدة لا اثنتان */
+ let chunkParts=[],chunkStart=0,offset=0;
+ const scanner=cdcScanner();
+ const finishChunk=async end=>{
+  let bytes;
+  if(chunkParts.length===1)bytes=chunkParts[0];
+  else{bytes=new Uint8Array(end-chunkStart);let o=0;
+   for(const part of chunkParts){bytes.set(part,o);o+=part.length}}
+  hashes.push(await sha(bytes));sizes.push(end-chunkStart);offsets.push(chunkStart);
+  chunkParts=[];chunkStart=end};
+ const feed=async u=>{
+  storedHashStream.update(u);
+  const cuts=scanner.feed(u);let prev=0;
+  for(const cut of cuts){if(cut>prev)chunkParts.push(u.subarray(prev,cut));
+   await finishChunk(offset+cut);prev=cut}
+  if(prev<u.length)chunkParts.push(u.subarray(prev));
+  offset+=u.length};
+ if(transformed){
+  /* بصمة الأصل من الملف نفسه، وبصمة المخزن من المحول */
+  for(let o=0;o<originalSize;o+=1024*1024)
+   fileHashStream.update(await readQueuedRange(it,file,o,Math.min(originalSize,o+1024*1024)));
+  for(let o=0;o<size;o+=1024*1024)await feed(transformed.subarray(o,Math.min(size,o+1024*1024)));
+ }else{
+  for(let o=0;o<size;o+=1024*1024){
+   const u=await readQueuedRange(it,file,o,Math.min(size,o+1024*1024));
+   await feed(u);
+   if(o%(8*1024*1024)===0&&o)await new Promise(r=>setTimeout(r,0))}}
+ if(size===0||chunkStart<size||!hashes.length)await finishChunk(size);
+ const storedHash=storedHashStream.hex(),fileHash=transformed?fileHashStream.hex():storedHash;
+ const plan={key,file,size,originalSize,type,count:hashes.length,hashes,sizes,offsets,
+  fileHash,storedHash,transform,transformed,
+  manifest:await goldenManifest(size,storedHash,hashes,sizes,offsets,transform)};
+ goldenPlans.set(key,plan);return plan}
+function closestDeltaBase(it,plan,items){
+ let best=null;
+ const planSet=new Map();plan.hashes.forEach((h,n)=>planSet.set(h,(planSet.get(h)||0)+plan.sizes[n]));
+ const baseName=String(it.name||"").toLowerCase().replace(/(\.[^.]+)$/,"");
+ for(const other of items||[]){
+  if(!other||other.id===it.id||!other.synced||!other.chunks||!other.chunks.length)continue;
+  let reused=0;const seen=new Set();
+  for(const c of other.chunks)if(c&&c.hash&&planSet.has(c.hash)&&!seen.has(c.hash)){
+   seen.add(c.hash);reused+=Math.min(planSet.get(c.hash),c.size||planSet.get(c.hash))}
+  const sameName=String(other.name||"").toLowerCase().replace(/(\.[^.]+)$/,"")===baseName;
+  const score=reused+(sameName?1:0);
+  if(reused>0&&(!best||score>best.score))
+   best={id:other.id,name:other.name,kind:sourceKind(other),reusedBytes:reused,score}}
+ return best}
+async function estimateGolden(items){
+ const picked=(items||[]).filter(i=>isPending(i)&&!syncPrefOf(i));
+ const all=await allItems();
+ const reg=goldenChunkRegistry(all),seen=new Set(reg.keys());
+ let total=0,originalTotal=0,uniqueBytes=0,uniqueChunks=0,reusedChunks=0,reusedBytes=0;
+ const perItem=[];
+ for(const it of picked){const plan=await goldenPlan(it);
+  total+=plan.size;originalTotal+=plan.originalSize;
+  let uB=0,uC=0,rC=0,rB=0;
+  plan.hashes.forEach((h,n)=>{if(seen.has(h)){reusedChunks++;reusedBytes+=plan.sizes[n];rC++;rB+=plan.sizes[n]}
+   else{seen.add(h);uniqueBytes+=plan.sizes[n];uniqueChunks++;uB+=plan.sizes[n];uC++}});
+  perItem.push({id:it.id,name:it.name,size:plan.originalSize,storedSize:plan.size,
+   uniqueBytes:uB,uniqueChunks:uC,reusedChunks:rC,reusedBytes:rB,
+   transform:plan.transform,deltaBase:closestDeltaBase(it,plan,all)})}
+ return{items:picked.length,total,originalTotal,uniqueBytes,uniqueChunks,reusedChunks,reusedBytes,
+  expectedInternet:uniqueBytes+uniqueChunks*64,perItem}}
+function goldenEstimateText(est){
+ return "الحجم الفريد بعد CDC وإزالة التكرار عبر الأقسام الثلاثة: <b>نحو "+fmt(est.uniqueBytes)+"</b> ("+
+  est.uniqueChunks+" جزء جديد، "+est.reusedChunks+" جزء مكرر/مشترك مع نسخة سابقة لن يُرفع)"+
+  "<br>استهلاك الإنترنت المتوقع عند الإرسال: <b>نحو "+fmt(est.expectedInternet)+"</b> كحد أعلى قبل الضغط، رفعًا للأجزاء الفريدة فقط بعد أكبر تقليص بلا فقد متاح والتشفير. خيار الفهرسة وحده بلا إنترنت وبلا أصول باقية."}
+let goldenEstToken=0;
+function scheduleGoldenEstimate(items,elId){
+ const token=++goldenEstToken,el=$(elId);if(!el||!items.length)return;
+ const picked=items.filter(i=>isPending(i));
+ if(picked.length>50){el.innerHTML+="<br>الحجم الفريد يُحسب محليًا عند تأكيد الإرسال قبل أي رفع.";return}
+ el.innerHTML+="<br><span id=\""+elId+"Golden\">الحجم الفريد بعد إزالة التكرار: يُحسب محليًا الآن بلا إنترنت…</span>";
+ estimateGolden(picked).then(est=>{if(token!==goldenEstToken)return;
+  const g=$(elId+"Golden");if(g)g.innerHTML=goldenEstimateText(est)})
+ .catch(e=>{if(token!==goldenEstToken)return;const g=$(elId+"Golden");
+  if(g)g.textContent="تعذر حساب الحجم الفريد محليًا: "+e.message})}
+function originalDeleteWarning(it){
+ if(it&&it.synced&&it.deleteSafe)return "اكتمل رفع كل الأجزاء والتحقق منها وإعادة تجميع تجريبية — حذف الأصل من جهازك آمن من جهة سحابتي، مع بقاء الاسترجاع تابعًا لحساب Telegram وسياسته لا مضمونًا للأبد.";
+ return "⚠ لا تحذف الأصل من جهازك بعد: لم يكتمل رفع كل الأجزاء الفريدة والتحقق من بصماتها وإعادة تجميع تجريبية. حذفه الآن قد يجعل الملف غير قابل للاسترجاع."}
+async function verifyGoldenItem(it){
+ const chunks=(it.chunks||[]).filter(Boolean);
+ if(!chunks.length||chunks.some(c=>!c.tg||!c.hash))
+  throw new Error("أجزاء ناقصة — "+originalDeleteWarning(it));
+ const storedSize=chunks.reduce((a,c)=>a+(c.size||0),0);
+ const manifest=chunks.some(c=>c.off!=null)
+  ?await goldenManifest(storedSize,it.storedHash||"",chunks.map(c=>c.hash),
+    chunks.map(c=>c.size),chunks.map(c=>c.off||0),it.transform||null)
+  :await sha(new TextEncoder().encode(chunks.map(c=>c.hash).join("")));
+ if(it.manifest&&manifest!==it.manifest)
+  throw new Error("بصمة قائمة الأجزاء لا تطابق — لا تحذف الأصل");
+ const byChat=new Map();
+ for(const c of chunks)if(String(c.tg).startsWith("mt:")){
+  const[,chatId,msgId]=String(c.tg).split(":");
+  if(!byChat.has(chatId))byChat.set(chatId,[]);
+  byChat.get(chatId).push({c,msgId:Number(msgId)})}
+ if(mtClient&&mtClient.getMessages)for(const[chatId,refs]of byChat){
+  const entity=await mtClient.getEntity(chatId.startsWith("-")?chatId:Number(chatId))
+   .catch(()=>mtClient.getEntity(chatId));
+  const msgs=await mtClient.getMessages(entity,{ids:refs.map(r=>r.msgId)});
+  const byId=new Map((msgs||[]).filter(Boolean).map(m=>[Number(m.id),m]));
+  for(const{c,msgId}of refs){const m=byId.get(msgId);
+   if(!m)throw new Error("جزء مفقود في Telegram: "+(c.n+1)+" — لا تحذف الأصل");
+   const doc=m.media&&m.media.document||m.document||null;
+   const ps=doc&&doc.size!=null?Number(doc.size):null;
+   if(c.ps&&ps&&ps!==c.ps)throw new Error("حجم حمولة الجزء "+(c.n+1)+" لا يطابق — لا تحذف الأصل")}}
+ /* إعادة تجميع تجريبية كاملة ببث إلى مصرف يُحذف فورًا: كل جزء يُنزّل
+    ويُفك تشفيره وضغطه وتُتحقق بصمته، وبصمة المخزن والملف كاملة.
+    cache صغير بسقف 16MB للأجزاء المكررة المرجع فقط. */
+ const cache=new Map();let cacheBytes=0,trialBytes=0;
+ const storedHash=sha256Stream(),parts=it.transform?[]:null;
+ for(const c of chunks){
+  let buf=cache.get(c.tg+"|"+c.hash);
+  if(!buf){const blob=await tgDownloadChunk(c.tg);
+   buf=await maybeDecompress(await decChunk(blob,c.iv),c.codec||c.gz);
+   if(buf.byteLength<=16*1024*1024){
+    while(cacheBytes+buf.byteLength>16*1024*1024&&cache.size){
+     const k=cache.keys().next().value;cacheBytes-=cache.get(k).byteLength;cache.delete(k)}
+    cache.set(c.tg+"|"+c.hash,buf);cacheBytes+=buf.byteLength}}
+  if(buf.byteLength!==c.size||await sha(buf)!==c.hash)
+   throw new Error("بصمة الجزء "+(c.n+1)+" لا تطابق — لا تحذف الأصل");
+  const u=new Uint8Array(buf);storedHash.update(u);
+  if(parts)parts.push(u);
+  trialBytes+=u.length}
+ cache.clear();
+ if(it.storedHash&&storedHash.hex()!==it.storedHash)
+  throw new Error("بصمة المخزن الكاملة لا تطابق — لا تحذف الأصل");
+ if(parts){const joined=new Uint8Array(trialBytes);let o=0;
+  for(const u of parts){joined.set(u,o);o+=u.length}
+  const back=await codecDecode(joined.buffer,it.transform);
+  if(it.fileHash&&await sha(back)!==it.fileHash)
+   throw new Error("بصمة الملف الأصلي بعد فك التحويل لا تطابق — لا تحذف الأصل")}
+ else if(it.fileHash&&storedHash.hex()!==it.fileHash&&it.storedHash!==it.fileHash){
+  /* storedHash stream already consumed by hex() above only when storedHash set;
+     بلا storedHash تكون بصمة المخزن هي بصمة الملف */
+  if(!it.storedHash)throw new Error("بصمة الملف الكاملة لا تطابق — لا تحذف الأصل")}
+ it.verifiedAt=Date.now();it.deleteSafe=true;await putItem(it);
+ return{chunks:chunks.length,trialBytes,manifest}}
 /* إرسال عنصر مختار وحده: قراءة متدفقة من الأصل، تشفير أجزاء، لا حفظ محلي */
 async function uploadQueuedItem(it){
  const kind=sourceKind(it);
- const file=await resolveQueuedFile(it);
- if(!file)throw new Error("تعذر الوصول إلى «"+it.name+"» في مكانه الأصلي — أعد اختيار ملفه أو مجلده ثم حوّله");
  if(!mtClient||!mtMe)throw new Error("اربط عبر Telegram أولًا من الإعدادات");
- const chunkBytes=8*1024*1024,count=Math.max(1,Math.ceil(file.size/chunkBytes));
- const hashes=[];
- for(let n=0;n<count;n++){const raw=await file.slice(n*chunkBytes,Math.min(file.size,(n+1)*chunkBytes)).arrayBuffer();
-  hashes.push(await sha(raw))}
- it.manifest=await sha(new TextEncoder().encode(hashes.join("")));
- const dup=(await allItems()).find(i=>i.id!==it.id&&i.manifest===it.manifest&&i.size===file.size&&sourceKind(i)===kind&&i.synced);
- if(dup){it.synced=true;it.queued=false;it.chunks=dup.chunks;await putItem(it);return"dup"}
+ const plan=await goldenPlan(it),file=plan.file,fileSize=plan.size,fileType=plan.type;
+ it.manifest=plan.manifest;it.fileHash=plan.fileHash;it.storedHash=plan.storedHash;
+ it.transform=plan.transform||undefined;it.deleteSafe=false;
+ const all=await allItems(),reg=goldenChunkRegistry(all);
+ const deltaBase=closestDeltaBase(it,plan,all);
+ const dup=all.find(i=>i.id!==it.id&&i.manifest===it.manifest&&i.size===plan.originalSize&&i.synced&&i.chunks&&i.chunks.length===plan.count);
+ const stats={uploadedChunks:0,uploadedBytes:0,payloadBytes:0,reusedChunks:0,reusedBytes:0,
+  originalBytes:plan.originalSize,storedBytes:plan.size,codecs:{},deltaBase};
+ if(dup){it.chunks=dup.chunks.map(c=>({...c}));stats.reusedChunks=plan.count;stats.reusedBytes=fileSize;
+  it.synced=true;it.queued=false;it.sendState="sent";await putItem(it);
+  try{await verifyGoldenItem(it)}catch(e){it.synced=false;it.queued=true;it.sendState="pending-selection";it.deleteSafe=false;await putItem(it);throw e}
+  it._goldenStats=stats;await putItem(it);return"dup"}
+ /* خيار الإنترنت: الوجهة دائمًا مجموعة قسم الملف الخاصة وحدها */
  const rec=await ensureRecovery(kind);
  const entity=await mtClient.getEntity(rec.chatId.startsWith("-")?rec.chatId:Number(rec.chatId))
   .catch(()=>mtClient.getEntity(rec.chatId));
- it.chunks=it.chunks||[];
- for(let n=0;n<count;n++){
-  if(it.chunks[n]&&it.chunks[n].tg)continue;
-  if(syncPrefOf(it))throw new Error("أُوقفت مزامنة «"+it.name+"» بتفضيلك");
-  const start=n*chunkBytes,end=Math.min(file.size,start+chunkBytes);
-  const raw=await file.slice(start,end).arrayBuffer();
-  const {gz,buf}=await maybeCompress(raw,file.type);
-  const {iv,data}=await encChunk(buf);
-  const part=new File([data],it.name+".part"+(n+1)+"of"+count+".sahabati",{type:"application/octet-stream"});
-  const msg=await mtClient.sendFile(entity,{file:part,caption:"سحابتي · "+REC_TITLE[kind]+" · "+it.name+" · جزء "+(n+1)+"/"+count,forceDocument:true});
-  it.chunks[n]={n,hash:hashes[n],iv,size:raw.byteLength,gz:gz||undefined,tg:"mt:"+rec.chatId+":"+msg.id,recovery:kind};
-  await putItem(it);showUpload(it,end,file.size||1)}
- it.synced=it.chunks.length>=count&&it.chunks.every(c=>c&&c.tg);
- it.queued=!it.synced;await putItem(it);hideUpload();
+ const prev=it.chunks||[];it.chunks=new Array(plan.count);
+ for(let n=0;n<plan.count;n++){
+  if(syncPrefOf(it))throw new Error("أُوقفت مزامنة «"+it.name+"» بتفضيلك — لا تحذف الأصل");
+  const hash=plan.hashes[n],start=plan.offsets[n],end=start+plan.sizes[n];
+  const known=(prev[n]&&prev[n].tg&&prev[n].hash===hash)?prev[n]:reg.get(hash);
+  if(known){it.chunks[n]={...known,n,off:start,size:plan.sizes[n]};
+   stats.reusedChunks++;stats.reusedBytes+=plan.sizes[n];
+   await putItem(it);showUpload(it,end,fileSize||1);continue}
+  const raw=plan.transformed
+   ?plan.transformed.subarray(start,end).buffer
+   :(await readQueuedRange(it,file,start,end)).buffer;
+  if(await sha(raw)!==hash)throw new Error("تغير «"+it.name+"» أثناء الرفع — توقف ولا تحذف الأصل");
+  const comp=await maybeCompress(raw,fileType,it.name);
+  const {iv,data}=await encChunk(comp.buf,true); /* تشفير بعد الضغط، قسري بمفتاح ديكو */
+  const part=new File([data],it.name+".part"+(n+1)+"of"+plan.count+".sahabati",{type:"application/octet-stream"});
+  const msg=await mtClient.sendFile(entity,{file:part,caption:"سحابتي · "+REC_TITLE[kind]+" · "+it.name+" · جزء "+(n+1)+"/"+plan.count,forceDocument:true});
+  it.chunks[n]={n,off:start,hash,iv,size:raw.byteLength,ps:data.size,
+   codec:comp.codec||undefined,gz:comp.gz||undefined,
+   tg:"mt:"+rec.chatId+":"+msg.id,recovery:kind};
+  reg.set(hash,{...it.chunks[n]});
+  stats.uploadedChunks++;stats.uploadedBytes+=raw.byteLength;stats.payloadBytes+=data.size;
+  const ck=comp.codec||"stored";stats.codecs[ck]=(stats.codecs[ck]||0)+1;
+  await putItem(it);showUpload(it,end,fileSize||1)}
+ it.synced=it.chunks.length===plan.count&&it.chunks.every(c=>c&&c.tg);
+ it.queued=!it.synced;it.sendState=it.synced?"sent":"pending-selection";await putItem(it);
+ if(it.synced){try{await verifyGoldenItem(it)}
+  catch(e){it.synced=false;it.queued=true;it.sendState="pending-selection";it.deleteSafe=false;
+   await putItem(it);hideUpload();
+   throw new Error("رُفعت الأجزاء لكن التحقق لم يكتمل: "+e.message+" — لا تحذف الأصل")}}
+ hideUpload();it._goldenStats=stats;await putItem(it);
  return it.synced?"synced":"partial"}
-async function sendQueuedItems(picked){
- const items=(picked||[]).filter(i=>i.localOnly&&!i.synced&&!syncPrefOf(i));
+async function sendQueuedItems(picked,confirmed,opts){
+ const items=(picked||[]).filter(i=>isPending(i)&&!syncPrefOf(i));
+ const auto=!!(opts&&opts.auto);
+ if(!isWifiNetwork()){
+  toast("📶 لا إرسال إلى Telegram أبدًا إلا عند الواي فاي — "+items.length+" ملف بانتظار الواي فاي واختيارك «إرسالها الآن»");
+  return{waiting:true,sent:0}}
+ if(!confirmed&&!auto)return toast(items.length+" ملف "+PENDING_LABEL+" — لن يُرسل شيء دون اختيارك وتأكيدك الصريح");
  if(!items.length)return toast("لا عناصر مختارة في قائمة الانتظار");
+ if(!navigator.onLine)return toast("الإنترنت مقفول — المختار باقٍ "+PENDING_LABEL+"، ولم يُرسل شيء ولم تُستهلك ميجات");
  if(!mtClient||!mtMe){toast("خطوة تالية: اربط عبر Telegram من الإعدادات أولًا، ثم حوّل المختار");go("settings");return}
  let done=0,failed=null;
- for(const it of items){try{const r=await uploadQueuedItem(it);if(r==="synced"||r==="dup")done++}
+ lastGoldenStats={uploadedChunks:0,uploadedBytes:0,payloadBytes:0,reusedChunks:0,reusedBytes:0,originalBytes:0,storedBytes:0};
+ for(const it of items){try{const r=await uploadQueuedItem(it);
+   if(r==="synced"||r==="dup"){done++;
+    const st=it._goldenStats||{};for(const k of Object.keys(lastGoldenStats))lastGoldenStats[k]+=st[k]||0}}
   catch(e){failed=e.message;break}}
  localStorage.setItem("sahabati-last-sync",Date.now());renderAll();
- toast(failed?("توقف التحويل: "+failed+" — الباقي ما زال في قائمة الانتظار")
-  :"☁✓ حُوّل "+done+" عنصرًا مختارًا إلى Recovery داخل Telegram — غير المختار باقٍ في قائمة الانتظار دون رفع")}
+ toast(failed?("توقف التحويل: "+failed+" — الباقي ما زال في قائمة الانتظار، ولا تحذف أصلًا لم يكتمل تحققه")
+  :"☁✓ أُرسل "+done+" عنصرًا محددًا: "+lastGoldenStats.uploadedChunks+" جزء فريد فقط ("+fmt(lastGoldenStats.payloadBytes)+")، و"+lastGoldenStats.reusedChunks+" جزء مكرر لم يُرفع. اكتمل التحقق وإعادة التجميع التجريبية؛ غير المحدد باقٍ "+PENDING_LABEL+" دون إرسال")}
 /* شاشة قائمة الانتظار 5.0: تخصيصات حسب كل نوع — افتح قسم النوع
    (صور/فيديوهات/مستندات...) فيعرض عناصره كلها بنفس العرض الخارجي
    الفهرسي في الألبومات: شبكة ومصغرة وشرح مختصر أسفل كل عنصر،
    واختيار عنصر عنصر أو قسم كامل. لا حفظ أصل ولا تنزيل ولا مساحة
    دائمة: المصغرة من ذاكرة الجلسة/مكان الملف الأصلي فقط. */
 let queueState=null;
+const QUEUE_KINDS=["phone","pc","telegram"];
+const extOf=it=>{const n=String(it&&it.name||"");const i=n.lastIndexOf(".");
+ return i>0&&i<n.length-1?n.slice(i+1).toLowerCase():"بدون صيغة"};
+const formatLabel=it=>"."+extOf(it).toUpperCase();
+const pendingStatus=it=>it.synced?"مُرسل إلى Telegram":PENDING_LABEL+(it.sendDefer==="after-7"?" · إرسالها بعد ٧":it.sendDefer==="later"?" · إرسالها وقت لاحق":"");
+const pendingDetailLine=it=>[REC_TITLE[sourceKind(it)],CAT[it.cat][1],formatLabel(it),fmt(it.size||0),
+ new Date(it.date||it.added||0).toLocaleString("ar-EG"),it.album||it.watchPath||it.source||"",
+ it.mime||it.type||"",pendingStatus(it)].filter(Boolean).join(" · ");
 async function openSendQueue(kind,focusId){
- const items=(await allItems()).filter(i=>i.localOnly&&i.queued&&!i.synced&&sourceKind(i)===kind&&!syncPrefOf(i))
-  .sort((a,b)=>b.added-a.added);
- const picked=new Set(items.filter(i=>!focusId||focusId===i.id).map(i=>i.id));
- const focusCat=focusId?(items.find(i=>i.id===focusId)||{}).cat:null;
- const firstCat=focusCat||(TYPE_ORDER.find(([c])=>items.some(i=>i.cat===c))||[])[0]||null;
- queueState={kind,items,picked,openCat:firstCat};
- modal(`<h3>🗂 قائمة انتظار ${REC_TITLE[kind]}</h3>
- <div class="muted">مفهرسة داخل التطبيق فقط — لم تُرفع ولم تُنزّل ولم يُحفظ أصلها ولا تأخذ مساحة دائمة. افتح قسم النوع واختر منه ما تريد تحويله إلى Telegram وحده.</div>
- <div class="row" style="margin-top:10px;flex-wrap:wrap">
- <button class="btn sm" onclick="pickFiles('sync-${kind}')">＋ اختيار ملفات</button>
- <button class="btn sm ghost" onclick="pickFolder('sync-${kind}')">＋ اختيار مجلد كامل</button>
- <button class="btn sm ghost" onclick="chooseWatchFolder('${kind}')">📁 مجلد يُفهرس دائمًا تلقائيًا</button>
- <button class="btn sm ghost" onclick="scanWatchFolders('${kind}').then(()=>openSendQueue('${kind}'))">⟳ فحص الجديد الآن</button></div>
+ /* قائمة انتظار محلية تمامًا: تعمل والإنترنت مقفول، ولا شيء محدد مسبقًا
+    إلا عنصر فتحه ديكو بنفسه. الإرسال لمجموعة قسم كل ملف بتأكيده فقط. */
+ const kinds=QUEUE_KINDS.includes(kind)?[kind]:QUEUE_KINDS;
+ const items=pendingOf(await allItems())
+  .filter(i=>kinds.includes(sourceKind(i))&&!syncPrefOf(i))
+  .sort((a,b)=>QUEUE_KINDS.indexOf(sourceKind(a))-QUEUE_KINDS.indexOf(sourceKind(b))||
+   TYPE_ORDER.findIndex(([c])=>c===a.cat)-TYPE_ORDER.findIndex(([c])=>c===b.cat)||b.added-a.added);
+ const picked=new Set(focusId&&items.some(i=>i.id===focusId)?[focusId]:[]);
+ const focus=focusId?items.find(i=>i.id===focusId):null;
+ const first=focus||items[0]||null;
+ queueState={kind:QUEUE_KINDS.includes(kind)?kind:"all",kinds,items,picked,
+  openKey:first?sourceKind(first)+"|"+first.cat:null};
+ const title=queueState.kind==="all"?"كل الأقسام الثلاثة":REC_TITLE[kind];
+ const addBtns=kinds.map(k=>`<button class="btn sm" onclick="pickFiles('sync-${k}')">＋ ملفات ${REC_TITLE[k]}</button>
+  <button class="btn sm ghost" onclick="pickFolder('sync-${k}')">＋ مجلد ${REC_TITLE[k]}</button>`).join("");
+ modal(`<h3>🗂 ${PENDING_LABEL} — ${title}</h3>
+ ${stepsHtml(["هذه الملفات هنا فقط، ولم تُرسل إلى Telegram بعد.","اضغط الملفات التي تريدها لتحديدها.","اختر أسفل: إبقاءها هنا، أو إرسالها عبر الإنترنت، أو حذفها نهائيًا."])}
+ <div class="muted">الإضافة والتحديد بلا إنترنت. لا شيء يُرسل دون تأكيدك.</div>
+ ${kinds.map(k=>transferChoiceHtml(k,"queue")).join("")}
+ <div class="row" style="margin-top:10px;flex-wrap:wrap">${addBtns}
+ ${kinds.filter(k=>k!=="telegram").map(k=>`<button class="btn sm ghost" onclick="chooseWatchFolder('${k}')">📁 مجلد جديد يُضاف تلقائيًا</button>`).join("")}
+ <button class="btn sm ghost" onclick="scanWatchFolders(${queueState.kind==="all"?"":`'${kind}'`}).then(()=>openSendQueue('${queueState.kind}'))">⟳ فحص الجديد الآن</button></div>
  ${items.length?`<div id="queueCats" class="qcats"></div>
  <div class="row" style="margin-top:10px;flex-wrap:wrap">
  <button class="btn sm ghost" onclick="queuePickAll(true)">تحديد الكل</button>
  <button class="btn sm ghost" onclick="queuePickAll(false)">إلغاء الكل</button>
- <button class="btn sm ghost" id="queueCatPick" onclick="queuePickCat()"></button></div>
+ <button class="btn sm ghost" id="queueCatPick" onclick="queuePickCat()"></button>
+ <button class="btn sm ghost" id="queueSectionPick" onclick="queuePickSection()"></button>
+ <button class="btn sm ghost" id="queueFormatPick" onclick="queuePickFormat()"></button>
+ <button class="btn sm red" style="background:#b42318;color:#fff;border-color:#b42318;font-weight:700" onclick="openDeletePending()">🗑 حذف المحدد تمامًا نهائيًا</button></div>
  <div id="queueCatHead" style="margin-top:12px"></div>
  <div id="queueList" style="margin-top:4px"></div>
  <div class="muted" id="queueTotal" style="margin-top:10px"></div>
  <div class="row" style="margin-top:12px;flex-wrap:wrap">
- <button class="btn" style="flex:1;padding:14px" onclick="confirmSendQueue('${kind}')">☁ تحويل المختار إلى Telegram</button>
- <button class="btn sm ghost" onclick="closeModal()">إغلاق — يبقى في قائمة الانتظار</button></div>`
- :`<div class="muted" style="margin-top:12px">قائمة الانتظار فارغة — اختر ملفات أو مجلدًا فيُفهرس داخل التطبيق فورًا دون رفع، أو اختر مجلدًا يُفهرس دائمًا تلقائيًا فتظهر إضافاته وتحديثاته هنا فورًا مقسمة حسب النوع.</div>
+ <button class="btn sm ghost" style="flex:1;padding:14px" onclick="closeModal();toast('🗂 نسختي بفهرسة دون إرساله إلى Telegram — بلا إنترنت وبلا أصول باقية، ويبقى بانتظار اختيار الإرسال')">1) نسختي بفهرسة دون إرساله إلى Telegram</button>
+ <button class="btn" style="flex:1;padding:14px" onclick="confirmSendQueue()">2) نسخي أو نقلي عبر الإنترنت الآن إلى مجموعة قسمه الخاصة</button></div>`
+ :`<div class="muted" style="margin-top:12px">لا ملفات ${PENDING_LABEL} — أضف ملفات أو مجلدًا في أي قسم من الثلاثة فيُفهرس داخل سحابتي فورًا مرتبًا بقسمه ونوعه، دون إرسال إلى Telegram ودون إنترنت ودون حفظ أصل.</div>
  <div class="row" style="margin-top:12px"><button class="btn sm ghost" onclick="closeModal()">إغلاق</button></div>`}`);
  renderQueueCats();renderQueueCat();updateQueueTotal()}
+function queueGroups(){if(!queueState)return[];
+ if(queueState.groups)return queueState.groups;
+ const map=new Map();
+ for(const i of queueState.items){const k=sourceKind(i),ext=extOf(i),key=k+"|"+i.cat+"|"+ext;
+  let g=map.get(key);if(!g){g={key,kind:k,cat:i.cat,ext,label:CAT[i.cat][1],list:[],size:0};map.set(key,g)}
+  g.list.push(i);g.size+=i.size||0}
+ const catIx=new Map(TYPE_ORDER.map(([c],ix)=>[c,ix]));
+ queueState.groups=[...map.values()].sort((a,b)=>QUEUE_KINDS.indexOf(a.kind)-QUEUE_KINDS.indexOf(b.kind)||
+  catIx.get(a.cat)-catIx.get(b.cat)||a.ext.localeCompare(b.ext));
+ return queueState.groups}
 function renderQueueCats(){const el=$("queueCats");if(!el||!queueState)return;
- el.innerHTML=TYPE_ORDER.filter(([c])=>queueState.items.some(i=>i.cat===c)).map(([c,label])=>{
-  const list=queueState.items.filter(i=>i.cat===c);
-  const sel=list.filter(i=>queueState.picked.has(i.id)).length;
-  const size=list.reduce((a,i)=>a+(i.size||0),0);
-  return `<button class="qcat ${queueState.openCat===c?"on":""}" data-qcat="${c}" onclick="openQueueCat('${c}')">
-   <span class="ic">${CAT[c][0]}</span><b>${label.replace(/^[^ ]+ /,"")}</b>
-   <span>${list.length} عنصر · ${fmt(size)}</span><span>مختار ${sel}/${list.length}</span></button>`}).join("")}
-function openQueueCat(cat){if(!queueState)return;queueState.openCat=cat;
+ el.innerHTML=queueGroups().map(g=>{
+  const sel=g.list.filter(i=>queueState.picked.has(i.id)).length;
+  const size=g.list.reduce((a,i)=>a+(i.size||0),0);
+  return `<button class="qcat ${queueState.openKey===g.key?"on":""}" data-qcat="${g.key}" onclick="openQueueCat('${g.key}')">
+   <span class="ic">${CAT[g.cat][0]}</span><b>${REC_TITLE[g.kind]} · ${g.label.replace(/^[^ ]+ /,"")} · .${esc(g.ext.toUpperCase())}</b>
+   <span>${g.list.length} عنصر · ${fmt(size)} · ${PENDING_LABEL}</span><span>محدد ${sel}/${g.list.length}</span></button>`}).join("")}
+function openQueueCat(key){if(!queueState)return;queueState.openKey=key;
  renderQueueCats();renderQueueCat()}
-function queueCell(it){const sel=queueState.picked.has(it.id);const _capTxt=shortCap(it);
- const cap=(it.cat==="image"||it.cat==="video")
-  ?`<span class="cellcap">${_capTxt?_capTxt+" · ":""}${it.size?fmt(it.size):""}${it.w?" · "+it.w+"×"+it.h:""}</span>`
-  :`<span class="cellcap"><b>${esc(it.name)}</b>${_capTxt?_capTxt+" · ":""}${it.size?fmt(it.size)+" · ":""}${new Date(it.date).toLocaleDateString("ar-EG")}</span>`;
- const media=(it.cat==="image"||it.cat==="video")
-  ?`<div class="phic">${CAT[it.cat][0]}</div><img data-tid="${it.id}" ${thumbMem.has(it.id)?`src="${thumbMem.get(it.id)}"`:""} alt="${esc(it.name)}" decoding="async" style="position:relative">`
-  :(it.hasThumb?`<img data-tid="${it.id}" alt="${esc(it.name)}" loading="lazy" decoding="async">`:`<div class="phic" style="background:${CAT[it.cat][2]}">${CAT[it.cat][0]}</div>`);
- return `<label class="ph qcell ${sel?"sel":""}" title="${esc(it.name)}">
-  <input type="checkbox" class="queuePick" value="${it.id}" data-size="${it.size||0}" ${sel?"checked":""} onchange="queueToggle('${it.id}',this.checked)">
-  ${media}<span class="cl">☁</span>${cap}</label>`}
-function renderQueueCat(){const el=$("queueList"),head=$("queueCatHead");
- if(!el||!queueState)return;
- const cat=queueState.openCat;
- const list=queueState.items.filter(i=>i.cat===cat);
- const label=(TYPE_ORDER.find(([c])=>c===cat)||[])[1]||cat;
- const sel=list.filter(i=>queueState.picked.has(i.id)).length;
- if(head)head.innerHTML=`<b>${label}</b> <span class="muted">${list.length} عنصر · مختار ${sel} — اضغط أي عنصر لاختياره أو إلغائه، بنفس عرض الألبومات الفهرسي دون حفظ أو تحميل أو مساحة</span>`;
+function queueCell(it){const sel=!!(queueState&&queueState.picked.has(it.id));
+ return `<label class="file qrow ${sel?"sel":""}" title="${esc(it.name)} — ${esc(pendingDetailLine(it))}" style="height:72px;box-sizing:border-box;cursor:pointer;align-items:center">
+  <input type="checkbox" class="queuePick" value="${it.id}" data-size="${it.size||0}" ${sel?"checked":""} onchange="queueToggle('${it.id}',this.checked)" style="width:24px;height:24px;flex:none">
+  <div class="fic" style="background:${CAT[it.cat][2]}">${CAT[it.cat][0]}</div>
+  <div class="sp" style="min-width:0"><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it.name)}</b>
+  <span>${esc(pendingDetailLine(it))}</span>
+  <span>${esc(it.watchPath||it.album||"")} ${shortCap(it)?"· "+shortCap(it):""}</span></div>
+  <b style="flex:none">.${esc(extOf(it).toUpperCase())}</b></label>`}
+function updateQueueChrome(){const head=$("queueCatHead");
+ if(!queueState)return null;
+ const g=queueGroups().find(x=>x.key===queueState.openKey)||queueGroups()[0];
+ if(!g){if(head)head.innerHTML="";return null}
+ queueState.openKey=g.key;
+ const sel=g.list.filter(i=>queueState.picked.has(i.id)).length;
+ if(head)head.innerHTML=`<b>${REC_TITLE[g.kind]} · ${g.label} · .${esc(g.ext.toUpperCase())}</b> <span class="muted">${g.list.length} عنصر · ${fmt(g.size)} · محدد ${sel} · ${PENDING_LABEL} — كل صف باسمه وصيغته وحجمه وتاريخه ومصدره وحالته؛ اضغطه لتحديده أو إلغائه، دون إرسال أو إنترنت أو مساحة أصول باقية</span>`;
  const cp=$("queueCatPick");
- if(cp)cp.textContent=sel===list.length?"إلغاء تحديد هذا القسم":"تحديد هذا القسم كاملًا";
- /* شبكة الألبومات الفهرسية نفسها بخلايا اختيار */
- const rows=gridRows(el,list);el._vl=null;
- vlist(el,rows,row=>row.label!=null?gridRowHtml(row)
-  :`<div class="grid3 vrow" style="height:${row.h}px;padding-bottom:7px">${row.items.map(queueCell).join("")}</div>`);
+ if(cp)cp.textContent=sel===g.list.length?"إلغاء تحديد هذا القسم والنوع والصيغة":"تحديد هذا القسم والنوع والصيغة كاملًا";
+ const sp=$("queueSectionPick");
+ if(sp){const all=queueState.items.filter(i=>sourceKind(i)===g.kind);
+  sp.textContent=(all.length&&all.every(i=>queueState.picked.has(i.id))?"إلغاء تحديد قسم ":"تحديد قسم ")+REC_TITLE[g.kind]+" كاملًا ("+all.length+")"}
+ const fp=$("queueFormatPick");
+ if(fp){const all=queueState.items.filter(i=>sourceKind(i)===g.kind&&extOf(i)===g.ext);
+  fp.textContent=(all.length&&all.every(i=>queueState.picked.has(i.id))?"إلغاء صيغة .":"تحديد صيغة .")+g.ext.toUpperCase()+" في "+REC_TITLE[g.kind]+" ("+all.length+")"}
+ return g}
+let queueChromeRaf=0;
+function scheduleQueueChrome(){if(queueChromeRaf)return;
+ queueChromeRaf=requestAnimationFrame(()=>{queueChromeRaf=0;
+  renderQueueCats();updateQueueChrome();updateQueueTotal()})}
+function refreshQueueVisible(){const el=$("queueList");
+ if(el&&el._vl)vpaint(el,true);scheduleQueueChrome()}
+function renderQueueCat(){const el=$("queueList");
+ if(!el||!queueState)return;
+ const g=updateQueueChrome();if(!g){el.innerHTML="";return}
+ el._vl=null;
+ vlist(el,g.list.map(it=>({h:76,it})),row=>queueCell(row.it));
  const sheet=$("sheet");if(sheet&&!sheet._qScroll){sheet._qScroll=true;
   sheet.addEventListener("scroll",()=>{const q=$("queueList");
    if(q&&q._vl)vpaint(q)},{passive:true})}}
 function queueToggle(id,on){if(!queueState)return;
  if(on)queueState.picked.add(id);else queueState.picked.delete(id);
- const cell=document.querySelector(`.qcell input[value="${id}"]`);
- if(cell)cell.closest(".qcell").classList.toggle("sel",on);
- renderQueueCats();updateQueueTotal();
- const cp=$("queueCatPick");const list=queueState.items.filter(i=>i.cat===queueState.openCat);
- if(cp)cp.textContent=list.every(i=>queueState.picked.has(i.id))?"إلغاء تحديد هذا القسم":"تحديد هذا القسم كاملًا"}
+ const cell=document.querySelector(`.qrow input[value="${id}"]`);
+ if(cell)cell.closest(".qrow").classList.toggle("sel",on);
+ scheduleQueueChrome()}
 function queuePickAll(on){if(!queueState)return;
  queueState.picked=on?new Set(queueState.items.map(i=>i.id)):new Set();
- renderQueueCats();renderQueueCat();updateQueueTotal()}
+ refreshQueueVisible()}
 function queuePickCat(){if(!queueState)return;
- const list=queueState.items.filter(i=>i.cat===queueState.openCat);
- const all=list.every(i=>queueState.picked.has(i.id));
- for(const i of list){if(all)queueState.picked.delete(i.id);else queueState.picked.add(i.id)}
- renderQueueCats();renderQueueCat();updateQueueTotal()}
+ const g=queueGroups().find(x=>x.key===queueState.openKey);if(!g)return;
+ const all=g.list.every(i=>queueState.picked.has(i.id));
+ for(const i of g.list){if(all)queueState.picked.delete(i.id);else queueState.picked.add(i.id)}
+ refreshQueueVisible()}
+function queuePickSection(){if(!queueState)return;
+ const g=queueGroups().find(x=>x.key===queueState.openKey);if(!g)return;
+ const all=queueState.items.filter(i=>sourceKind(i)===g.kind);
+ const on=!all.every(i=>queueState.picked.has(i.id));
+ for(const i of all){if(on)queueState.picked.add(i.id);else queueState.picked.delete(i.id)}
+ refreshQueueVisible()}
+function queuePickFormat(){if(!queueState)return;
+ const g=queueGroups().find(x=>x.key===queueState.openKey);if(!g)return;
+ const all=queueState.items.filter(i=>sourceKind(i)===g.kind&&extOf(i)===g.ext);
+ const on=!all.every(i=>queueState.picked.has(i.id));
+ for(const i of all){if(on)queueState.picked.add(i.id);else queueState.picked.delete(i.id)}
+ refreshQueueVisible()}
 function updateQueueTotal(){
  const el=$("queueTotal");if(!el||!queueState)return;
  const picked=queueState.items.filter(i=>queueState.picked.has(i.id));
  const total=picked.reduce((a,i)=>a+(i.size||0),0);
- el.innerHTML="المختار: <b>"+picked.length+" عنصرًا</b> · الحجم الكلي: <b>"+fmt(total)+"</b> · استهلاك الرفع عند التحويل: <b>نحو "+fmt(total)+"</b> من إنترنتك (بقدر حجم المختار فقط) — غير المختار لا يُرفع ولا يستهلك شيئًا."}
-async function confirmSendQueue(kind){
+ const by={};for(const i of picked){const k=sourceKind(i);by[k]=by[k]||{n:0,size:0};by[k].n++;by[k].size+=i.size||0}
+ const detail=Object.entries(by).map(([k,v])=>REC_TITLE[k]+": "+v.n+" · "+fmt(v.size)).join(" · ");
+ el.innerHTML="المحدد الآن: <b>"+picked.length+" ملفًا</b> · الحجم: <b>"+fmt(total)+"</b>"+(detail?"<br>"+detail:"")+
+ "<br>استهلاك الإنترنت المتوقع: <b>نحو "+fmt(total)+"</b> كحد أعلى. غير المحدد يبقى هنا ولن يُرسل."+
+  (isWifiNetwork()?"<br>📶 أنت على الواي فاي. اضغط زر الإرسال أسفل إن أردت."
+   :"<br>📶 لست على الواي فاي. الإرسال متوقف حتى تتصل بالواي فاي.");
+ scheduleGoldenEstimate(picked,"queueTotal")}
+
+/* حذف نهائي للمنتظر داخل قسمه وحده: الفهرس والنسخة الأصل معًا.
+   لا يُحذف الفهرس إن فشل حذف الأصل، ولا يُدعى حذف أصل لا صلاحية له. */
+let deletePendingState=null;
+const originalDeviceLabel=kind=>kind==="pc"?"الكمبيوتر":"الهاتف";
+async function deleteOriginalFile(it){
+ if(typeof window.__sahabatiDeleteOriginal==="function")
+  return !!(await window.__sahabatiDeleteOriginal(it)); /* محاكاة اختبار فقط */
+ if(it.nativeUri&&window.SahabatiNative&&SahabatiNative.deleteOriginal)
+  return !!SahabatiNative.deleteOriginal(it.nativeUri);
+ if(it.folderId&&it.watchPath){
+  const handle=await kvGet("watch-handle-"+it.folderId).catch(()=>null);
+  if(handle&&handle.removeEntry){
+   try{
+    if(handle.queryPermission&&await handle.queryPermission({mode:"readwrite"})!=="granted"&&handle.requestPermission)
+     await handle.requestPermission({mode:"readwrite"});
+    let dir=handle;const parts=it.watchPath.split("/");
+    for(let i=0;i<parts.length-1;i++)dir=await dir.getDirectoryHandle(parts[i]);
+    await dir.removeEntry(parts[parts.length-1]);return true}catch(e){return false}}}
+ return false}
+const originalDeleteAccess=it=>
+ (typeof window.__sahabatiDeleteOriginal==="function")||
+ !!(it.nativeUri&&window.SahabatiNative&&SahabatiNative.deleteOriginal)||
+ !!(it.folderId&&it.watchPath);
+async function openDeletePending(kind,ids){
+ let items;
+ if(ids&&ids.length)items=pendingOf(await allItems()).filter(i=>ids.includes(i.id));
+ else if(queueState)items=queueState.items.filter(i=>queueState.picked.has(i.id));
+ else items=[];
+ if(kind)items=items.filter(i=>sourceKind(i)===kind);
+ if(!items.length)return toast("لم تحدد ملفات منتظرة للحذف — لم يُحذف شيء");
+ const kinds=[...new Set(items.map(sourceKind))];
+ if(kinds.length>1){ /* كل قسم على حدة، لا حذف مختلط الأقسام */
+  const first=kinds[0];
+  toast("الحذف النهائي لكل قسم على حدة — يبدأ الآن قسم "+REC_TITLE[first]+" وحده");
+  items=items.filter(i=>sourceKind(i)===first)}
+ const k=sourceKind(items[0]),total=items.reduce((a,i)=>a+(i.size||0),0);
+ const byFmt={};for(const i of items){const f=formatLabel(i);
+  byFmt[f]=byFmt[f]||{n:0,size:0};byFmt[f].n++;byFmt[f].size+=i.size||0}
+ const fmtDetail=Object.entries(byFmt).sort((a,b)=>b[1].n-a[1].n)
+  .map(([f,v])=>f+": "+v.n+" · "+fmt(v.size)).join(" · ");
+ const noAccess=items.filter(i=>!originalDeleteAccess(i));
+ deletePendingState={kind:k,items};
+ modal(`<h3 style="color:#b42318">🗑 حذفها تمامًا نهائيًا — ${REC_TITLE[k]} وحده</h3>
+ <div class="muted" style="line-height:1.9;border:2px solid #e05252;background:#fff5f5;border-radius:12px;padding:12px">
+ <b>تحذير صريح: لا استرجاع بعد هذا الحذف نهائيًا.</b><br>
+ سيُحذف كل ملف محدد أدناه من فهرس سحابتي ومن النسخة الأصل على ${originalDeviceLabel(k)} معًا.
+ لن يبقى في التطبيق ولا على ${originalDeviceLabel(k)}، ولا يمكن استرجاعه من سحابتي.
+ ${k==="telegram"?"هذا لا يحذف أي رسالة أو ملف موجود أصلًا داخل Telegram؛ يحذف النسخة الأصل المحلية المنتظرة وفهرسها فقط.":""}
+ ${noAccess.length?`<br><b>تنبيه صلاحية:</b> ${noAccess.length} ملفًا لا يملك التطبيق مرجع حذف أصله الآن (أُضيف باختيار ملف لا مجلد بصلاحية كتابة)؛ لن يُحذف فهرسه ولن يُدعى حذف أصله حتى تعيد اختيار مجلده بصلاحية كتابة.`:""}
+ </div>
+ <div class="muted" style="margin-top:10px">القسم: <b>${REC_TITLE[k]}</b> · العدد: <b>${items.length} ملفًا</b> · الحجم الكلي: <b>${fmt(total)}</b><br>الصيغ: ${esc(fmtDetail)}</div>
+ <div id="deletePendingList" style="margin-top:8px;max-height:46vh;overflow:auto"></div>
+ <label class="file" style="cursor:pointer;margin-top:12px"><input type="checkbox" id="deletePendingAck" style="width:24px;height:24px;flex:none" onchange="document.getElementById('deletePendingBtn').disabled=!this.checked">
+ <div class="sp"><b>أفهم أن الحذف نهائي تمامًا من التطبيق و${originalDeviceLabel(k)}، ولا استرجاع بعده</b><span>راجعت الاسم والصيغة والقسم والحجم والتاريخ والمصدر والحالة لكل ملف أعلاه</span></div></label>
+ <div class="row" style="margin-top:14px;flex-wrap:wrap">
+ <button class="btn sm ghost" style="flex:1;padding:14px" onclick="closeModal()">إلغاء — لا حذف</button>
+ <button class="btn sm red" id="deletePendingBtn" disabled style="flex:1;padding:14px;background:#b42318;color:#fff;border-color:#b42318;font-weight:700" onclick="confirmDeletePending()">🗑 حذفها تمامًا نهائيًا الآن</button></div>`);
+ const el=$("deletePendingList");
+ if(el)vlist(el,items.map(it=>({h:76,it})),row=>queueCell(row.it).replace(/<input[^>]*>/,"<span style=\"flex:none\">🗑</span>"))}
+async function confirmDeletePending(){
+ if(!deletePendingState)return;
+ const ack=$("deletePendingAck");if(!ack||!ack.checked)return toast("علّم تأكيد أن الحذف نهائي ولا استرجاع بعده أولًا");
+ const {kind,items}=deletePendingState;let deleted=0;const failed=[];
+ for(const it of items){
+  if(sourceKind(it)!==kind||!isPending(it)){failed.push(it.name);continue}
+  const ok=await deleteOriginalFile(it).catch(()=>false);
+  if(!ok){failed.push(it.name);continue} /* لا حذف فهرس إن بقي الأصل */
+  for(const c of it.chunks||[])await delChunk(it.id+":"+c.n).catch(()=>{});
+  await delItemDb(it.id);localFileMem.delete(it.id);deleted++}
+ deletePendingState=null;closeModal();renderAll();
+ if(queueState)await openSendQueue(queueState.kind);
+ toast(deleted?("🗑 حُذف نهائيًا "+deleted+" ملفًا من "+REC_TITLE[kind]+" ومن النسخة الأصل على "+originalDeviceLabel(kind)+" — لا استرجاع"):"لم يُحذف شيء");
+ if(failed.length)toast("⚠ لم يُحذف "+failed.length+" ملفًا لأن حذف نسخته الأصل لم يثبت؛ بقي فهرسه كما هو: "+failed.slice(0,5).join("، ")+(failed.length>5?"…":""));
+ return{deleted,failed}}
+async function confirmSendQueue(){
  const ids=queueState?[...queueState.picked]:[];
- if(!ids.length)return toast("لم تختر شيئًا — لن يُحوَّل أي شيء إلى Telegram");
- const items=(await allItems()).filter(i=>ids.includes(i.id));
+ if(!ids.length)return toast("لم تحدد شيئًا — كل شيء باقٍ "+PENDING_LABEL+" ولن يُرسل أي شيء إلى Telegram");
+ const items=pendingOf(await allItems()).filter(i=>ids.includes(i.id));
  const total=items.reduce((a,i)=>a+(i.size||0),0);
- if(!confirm("تحويل "+items.length+" عنصرًا مختارًا إلى "+REC_TITLE[kind]+" داخل Telegram؟\nالحجم الكلي: "+fmt(total)+"\nاستهلاك الرفع: نحو "+fmt(total)+" من إنترنتك.\nغير المختار يبقى في قائمة الانتظار دون رفع."))return;
- closeModal();await sendQueuedItems(items)}
+ const by={};for(const i of items){const k=sourceKind(i);by[k]=by[k]||{n:0,size:0};by[k].n++;by[k].size+=i.size||0}
+ const detail=Object.entries(by).map(([k,v])=>REC_TITLE[k]+": "+v.n+" ملفًا · "+fmt(v.size)).join("\n");
+ if(!isWifiNetwork())return toast("📶 لا إرسال إلى Telegram أبدًا إلا عند الواي فاي — المحدد باقٍ بانتظار الواي فاي واختيارك «إرسالها الآن»، ولم يُرسل شيء");
+ let est;try{toast("يُحسب الحجم الفريد محليًا بلا إنترنت قبل أي رفع…");est=await estimateGolden(items)}
+ catch(e){return toast("تعذر حساب الأجزاء الفريدة محليًا: "+e.message+" — لم يُرسل شيء")}
+ if(!confirm("نسخي أو نقلي عبر الإنترنت الآن: إرسال المحدد فقط فورًا إلى مجموعة قسم كل ملف الخاصة في Telegram وحدها دون وجهة أخرى؟\n"+detail+
+  "\nالمجموع: "+items.length+" ملفًا · "+fmt(total)+
+  "\nالحجم الفريد بعد إزالة تكرار الأجزاء: نحو "+fmt(est.uniqueBytes)+" ("+est.uniqueChunks+" جزء جديد، "+est.reusedChunks+" جزء مكرر لن يُرفع)"+
+  "\nاستهلاك الإنترنت المتوقع: نحو "+fmt(est.expectedInternet)+" رفعًا للأجزاء الفريدة فقط بعد الضغط والتشفير، وقد يقل بالضغط."+
+  "\n"+(isWifiNetwork()?"الشبكة واي فاي.":"لا إرسال إلا عند الواي فاي وبضغطك «إرسالها الآن».")+"\nلا تحذف أي أصل حتى يكتمل الرفع والتحقق وإعادة التجميع التجريبية.\nغير المحدد يبقى "+PENDING_LABEL+" دون إرسال."))return;
+ closeModal();await sendQueuedItems(items,true)}
 
 async function tgDownloadChunk(fileId){
  if(String(fileId).startsWith("mt:")){const[,chatId,msgId]=String(fileId).split(":");
@@ -2531,7 +3129,7 @@ async function mtStartQr(){
   await encLocal("sahabati-mt-creds",{apiId,apiHash});
   const saved=await decLocal("sahabati-mt-session");
   mtClient=new TelegramClient(new StringSession(saved&&saved.session?saved.session:""),apiId,apiHash,{connectionRetries:5,
-   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"5.1",langCode:"ar"});
+   deviceModel:"Sahabati",systemVersion:"Web",appVersion:"5.2",langCode:"ar"});
   await mtClient.connect();await saveMtSession();
   if(await mtTimeout(mtClient.isUserAuthorized(),12000,"فحص الجلسة السابقة").catch(()=>false)){
    mtDiagSet({stage:"الجلسة السابقة مؤكدة",authorized:true,hasCreds:true,hasSession:true});
@@ -2640,13 +3238,18 @@ function setSectionSync(kind,mode,hours){const all=sectionSyncState();
 const setTgSync=(mode,hours)=>setSectionSync("telegram",mode,hours);
 function sectionSyncControl(kind){const st=sectionSyncState()[kind]||{mode:"on"};const on=sectionSyncOn(kind);
  return `<div class="row" style="flex-wrap:wrap;margin-top:10px"><b class="sp">نسخ هذا القسم وحده: ${on?"▶ يعمل":st.mode==="off"?"⏹ موقوف دائمًا":"⏸ موقوف مؤقتًا حتى "+new Date(st.until).toLocaleString("ar-EG")}</b></div>
- <div class="muted">${kind==="telegram"?"مزامنة Telegram هي الوحيدة المفعلة دائمًا أساسيًا بعد الربط: فهرس ومصغرات فقط دون تنزيل أصول كاملة تلقائيًا.":"هذا القسم مطفأ أساسًا ولا يبدأ إلا باختيارك الدقيق وتأكيدك في شاشة المزامنة."} إيقافه أو تشغيله هنا يخص ${SECTION_SYNC_LABEL[kind]} فقط ولا يؤثر على باقي الأقسام، ويبقى محفوظًا بعد إعادة الفتح.</div>
+ <div class="muted">هذا الزر يخص ${SECTION_SYNC_LABEL[kind]} فقط.</div>
+ ${stepsHtml(["أضف ملفات أو مجلدًا.","ستظهر هنا بانتظار اختيارك، بلا إنترنت.","حدّد ما تريد، ثم أكّد إرساله أو حذفه."])}
+ ${transferChoiceHtml(kind,"section")}
+ <div class="row" style="margin-top:8px;flex-wrap:wrap">
+ <button class="btn sm" onclick="pickFiles('sync-${kind}')">＋ إضافة ملفات</button>
+ <button class="btn sm ghost" onclick="pickFolder('sync-${kind}')">＋ إضافة مجلد</button>
+ <button class="btn sm gold" onclick="openSendQueue('${kind}')">🗂 عرض الملفات المنتظرة</button></div>
  ${kind!=="telegram"?`<div class="muted" style="margin-top:6px">${(()=>{const w=watchMeta().filter(m=>m.kind===kind);
-  return w.length?"📁 مجلدات بصلاحية دائمة: "+w.map(m=>"«"+esc(m.name)+"»"+(m.lastScan?" (آخر فحص "+new Date(m.lastScan).toLocaleTimeString("ar-EG")+"، جديد "+(m.lastNew||0)+")":"")).join("، ")+" — أي إضافة أو تحديث داخلها يُفهرس فورًا داخل التطبيق في قائمة الانتظار بمصغرته وتفاصيله، دون إرسال إلى Telegram ودون تنزيل ودون حفظ أصل أو مساحة إلا الفهرس والمصغرة بسقف الكاش. أنت تفحص وتختار ما تحوّله بزر «تحويل المختار إلى Telegram» فيظهر حجمه واستهلاك الرفع قبل التأكيد."
+  return w.length?"📁 مجلدات بصلاحية دائمة: "+w.map(m=>"«"+esc(m.name)+"»"+(m.lastScan?" (آخر فحص "+new Date(m.lastScan).toLocaleTimeString("ar-EG")+"، جديد "+(m.lastNew||0)+")":"")).join("، ")+" — أي إضافة أو تحديث داخلها يُفهرس فورًا داخل التطبيق في قائمة الانتظار بمصغرته وتفاصيله، دون إرسال إلى Telegram ودون تنزيل ودون حفظ أصل أو مصغرة أو كاش باقٍ عدا الفهرس النصي. أنت تحدد بالضبط ما يُرسل فيظهر عدده وحجمه واستهلاك الإنترنت قبل تأكيدك."
   :"اختر مجلدًا بصلاحية دائمة فيُفهرس ما بداخله وإضافاته وتحديثاته فورًا داخل التطبيق في قائمة الانتظار، دون إرسال إلى Telegram ودون تنزيل ودون حفظ أصل. أنت تختار لاحقًا ما تحوّله، ويظهر حجمه واستهلاك الرفع قبل التأكيد."})()}</div>
  <div class="row" style="margin-top:8px;flex-wrap:wrap">
- <button class="btn sm" onclick="chooseWatchFolder('${kind}')">📁 اختيار مجلد يُفهرس دائمًا تلقائيًا</button>
- <button class="btn sm gold" onclick="openSendQueue('${kind}')">🗂 قائمة الانتظار وتحويل المختار إلى Telegram</button>
+ <button class="btn sm" onclick="chooseWatchFolder('${kind}')">📁 اختيار مجلد يُضاف تلقائيًا</button>
  <button class="btn sm ghost" style="color:#0f5fc4;border-color:#bcd7f7" onclick="scanWatchFolders('${kind}')">⟳ فحص الجديد الآن</button></div>`:""}
  <div class="row" style="margin-top:8px;flex-wrap:wrap">
  ${on?`<button class="btn sm ghost" style="color:#0f5fc4;border-color:#bcd7f7" onclick="setSectionSync('${kind}','paused',1)">⏸ إيقاف مؤقت ساعة</button>
@@ -2709,7 +3312,7 @@ async function mtAfterLogin(){
  await saveMtSession();
  try{mtMe=await mtTimeout(mtClient.getMe(),15000,"جلب حسابك")}
  catch(e){mtLoginDone=false;mtDiagSet({stage:"الجلسة مؤكدة لكن جلب الحساب تعثر",authorized:true,lastError:mtErr(e)});throw e}
- mtDiagSet({stage:"متصل ومزامنة Telegram تعمل",authorized:true,hasCreds:true,hasSession:true,lastError:""});
+ mtDiagSet({stage:"متصل وفهرسة Telegram تعمل",authorized:true,hasCreds:true,hasSession:true,lastError:""});
  await saveMtSession();
  renderMtLogin();renderAll();
  try{await registerMtHandlers()}catch(e){} await fetchMtContacts();
@@ -2736,7 +3339,7 @@ async function mtRestore(force){
     if(mtClient){try{await mtTimeout(mtClient.disconnect(),3000,"إغلاق الاتصال القديم")}catch(e){}}
     const {TelegramClient,StringSession}=await loadMtproto();
     mtClient=new TelegramClient(new StringSession(sess.session),creds.apiId,creds.apiHash,
-     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"5.1",langCode:"ar"});
+     {connectionRetries:5,deviceModel:"Sahabati",systemVersion:"Web",appVersion:"5.2",langCode:"ar"});
     mtLoginDone=false}
    try{
     await mtTimeout(mtClient.connect(),15000,"الاتصال بـ Telegram");
@@ -2744,7 +3347,7 @@ async function mtRestore(force){
     if(!alive())return false;
     if(auth){mtDiagSet({stage:"أكّد Telegram الجلسة المحفوظة",authorized:true,lastError:""});
      await mtAfterLogin();
-     toast("✓ اكتمل ربطك عبر Telegram — متصل الآن وبدأت المزامنة التلقائية");
+     toast("✓ اكتمل ربطك عبر Telegram — متصل الآن؛ كل جديد يُفهرس داخل قسمه وينتظر تحديدك وتأكيدك قبل أي إرسال");
      return true}
     mtDiagSet({stage:"الجلسة المحفوظة لم يؤكدها Telegram بعد",authorized:false,lastError:""});
     await saveMtSession();
@@ -2851,20 +3454,10 @@ const sanitizeDlgMsg=m=>({id:m.id,date:m.date||0,out:!!m.out,text:String(m.text|
  meta:m.meta?{name:m.meta.name||"",size:m.meta.size||0,mime:m.meta.mime||"",
   w:m.meta.w||0,h:m.meta.h||0,dur:m.meta.dur||0}:null,
  link:m.link?{url:m.link.url||"",title:m.link.title||"",desc:m.link.desc||"",site:m.link.site||""}:null});
-async function dlgCacheGet(id){id=String(id);
- if(dlgMsgMem.has(id))return dlgMsgMem.get(id);
- try{await dbP;const v=await reqP(tx("kv","readonly").get("dlgmsgs:"+id));
-  if(v&&v.msgs){dlgMsgMem.set(id,v.msgs);return v.msgs}}catch(e){}
- return null}
+async function dlgCacheGet(id){return dlgMsgMem.get(String(id))||null}
 async function dlgCachePut(id,msgs){id=String(id);msgs=msgs.slice(0,60).map(sanitizeDlgMsg);
- dlgMsgMem.set(id,msgs);
- try{await dbP;await reqP(tx("kv","readwrite").put({msgs,at:Date.now()},"dlgmsgs:"+id));
-  /* سقف صارم: كاش رسائل أحدث 120 محادثة فقط حتى لا تزيد المساحة بلا نهاية */
-  let reg=[];try{reg=JSON.parse(localStorage.getItem("sahabati-dlgcache-reg")||"[]")}catch(e){}
-  reg=reg.filter(x=>x!==id);reg.push(id);
-  while(reg.length>120){const old=reg.shift();dlgMsgMem.delete(old);
-   try{await reqP(tx("kv","readwrite").delete("dlgmsgs:"+old))}catch(e){}}
-  localStorage.setItem("sahabati-dlgcache-reg",JSON.stringify(reg))}catch(e){}}
+ if(dlgMsgMem.has(id))dlgMsgMem.delete(id);dlgMsgMem.set(id,msgs);
+ while(dlgMsgMem.size>20)dlgMsgMem.delete(dlgMsgMem.keys().next().value)}
 function dlgCacheMerge(id,fresh){ /* fresh أحدث أولًا؛ يرجع true إن تغير شيء */
  const old=(dlgMsgMem.get(String(id))||[]).map(sanitizeDlgMsg);
  const byId=new Map(old.map(m=>[m.id,m]));
@@ -3366,12 +3959,44 @@ function copyRoomLink(){const link=permLink();
 async function sendOverDc(){const f=sendFile;const cs=1024*1024;const total=Math.ceil(f.size/cs)||1;
  dc.send(JSON.stringify({meta:1,name:f.name,size:f.size,type:f.type,total}));
  const t0=Date.now();
- for(let n=0;n<total;n++){while(dc.bufferedAmount>16*1024*1024)await new Promise(r=>setTimeout(r,30));
+ for(let n=0;n<total;n++){while(dc.bufferedAmount>4*1024*1024)await new Promise(r=>setTimeout(r,30));
   dc.send(await f.slice(n*cs,(n+1)*cs).arrayBuffer());
   const pct=Math.round((n+1)/total*100),spd=(n+1)*cs/Math.max(1,(Date.now()-t0)/1000);
   setSendProg("إرسال "+f.name+": "+pct+"% · "+fmt(spd)+"/ث")}
  dc.send(JSON.stringify({done:1}));
  setSendProg("✓ اكتمل إرسال "+f.name+" ("+fmt(f.size)+") مباشرة بين الجهازين")}
+/* 5.2 ذهبي LAN: إن اختار ديكو مجلدًا على كمبيوتره يُستلم الملف فيه
+   ببث مباشر عبر الشبكة المحلية بلا ميجات بيانات وبلا Telegram،
+   ويُفهرس Recovery PC بانتظار اختياره. إشارة WebRTC الصغيرة عبر
+   خادم الإشارة ليست بيانات الملف؛ بلا مجلد يبقى بديل Telegram
+   المعلن باستهلاك إنترنت بقدر الملف. */
+let lanSaveDir=null;
+async function chooseLanSaveFolder(){
+ if(!window.showDirectoryPicker)return toast("هذا المتصفح لا يتيح اختيار مجلد حفظ محلي — جرّب Chrome/Edge على الكمبيوتر، أو يبقى بديل Telegram باستهلاك إنترنت بقدر الملف");
+ try{lanSaveDir=await showDirectoryPicker({mode:"readwrite"});
+  const el=$("lanSaveStatus");if(el)el.textContent="✓ مجلد الحفظ المحلي جاهز: «"+lanSaveDir.name+"» — الاستلام القادم يُكتب فيه مباشرة عبر LAN بلا ميجات بيانات ويُفهرس Recovery PC بانتظار اختيار إرساله.";
+  toast("✓ جاهز: الاستلام المحلي سيُحفظ في «"+lanSaveDir.name+"» بلا ميجات بيانات")}
+ catch(e){if(e&&e.name!=="AbortError")toast("تعذر اختيار مجلد الحفظ: "+e.message)}}
+const lanSafeName=n=>String(n||"file").replace(/[\\/:*?"<>|]/g,"_").slice(0,180)||"file";
+async function lanBeginReceive(meta,dir){
+ const handle=await dir.getFileHandle(lanSafeName(meta.name),{create:true});
+ const writable=await handle.createWritable();
+ return{meta,dir,handle,writable,got:0,hash:sha256Stream()}}
+async function lanWriteReceive(st,u){st.hash.update(u);await st.writable.write(u);st.got+=u.length}
+async function lanAbortReceive(st){if(!st)return;
+ try{await st.writable.abort()}catch(e){}
+ try{await st.dir.removeEntry(st.handle.name)}catch(e){}}
+async function lanFinishReceive(st){
+ await st.writable.close();
+ if(st.got!==st.meta.size)throw new Error("وصل "+fmt(st.got)+" من "+fmt(st.meta.size)+" فقط عبر LAN");
+ const item={id:"f"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+  name:st.meta.name,type:st.meta.type||"",size:st.meta.size,date:Date.now(),added:Date.now(),
+  cat:catOf(st.meta.name,st.meta.type),album:"Recovery PC",fav:false,chunks:[],synced:false,
+  queued:true,localOnly:true,syncApproved:false,sendState:"pending-selection",
+  source:"pc",mime:st.meta.type||"",watchPath:st.handle.name,fileHash:st.hash.hex()};
+ await putItem(item);
+ try{localFileMemSet(item.id,await st.handle.getFile())}catch(e){}
+ return item}
 async function joinRoom(codeArg){const code=(codeArg||$("joinCode").value||"").trim().toUpperCase();
  if(!code)return toast("اضغط «استلام» واختر المرسل الظاهر على شبكتك");
  setRecvProg("جارٍ الاتصال بالمرسل على شبكتك… إن لم يكن جاهزًا بعد سننتظره هنا");
@@ -3379,23 +4004,88 @@ async function joinRoom(codeArg){const code=(codeArg||$("joinCode").value||"").t
  for(let i=0;i<60&&!offer;i++){offer=await signalGet(code,"offer");
   if(!offer)await new Promise(r=>setTimeout(r,1500))}
  if(!offer)return setRecvProg("لا مرسل جاهز بعد — تأكد أنه اختار الملف وضغط «إرسال ملف» وأنكما على Wi-Fi نفسها، ثم اضغط «استلام» من جديد");
- pc=new RTCPeerConnection(RTC);let meta=null,parts=[],got=0;const t0=Date.now();
+ pc=new RTCPeerConnection(RTC);let meta=null,got=0;const t0=Date.now();
+ /* 5.2: استلام محلي بث مباشر إلى Telegram — مؤقت ذاكرة ≤2MB فقط،
+    لا تجميع ملف ولا تنزيل على الجهاز ولا جزء باقٍ داخل التطبيق. */
+ let recvItem=null,recvBuf=[],recvBufLen=0,recvChain=Promise.resolve(),recvEntity=null,recvHashes=[],recvLan=null;
+ let recvScanner=cdcScanner(),recvOffset=0,recvFileHash=sha256Stream(),recvReg=new Map();
+ const flushRecvChunk=async(raw,off)=>{
+  const n=recvItem.chunks.length;
+  const hash=await sha(raw.buffer);recvHashes.push(hash);
+  const known=recvReg.get(hash);
+  if(known){recvItem.chunks[n]={...known,n,off,size:raw.byteLength};await putItem(recvItem);return}
+  const comp=await maybeCompress(raw.buffer,meta.type,meta.name);
+  const {iv,data}=await encChunk(comp.buf,true);
+  const part=new File([data],meta.name+".part"+(n+1)+".sahabati",{type:"application/octet-stream"});
+  const msg=await mtClient.sendFile(recvEntity,{file:part,
+   caption:"سحابتي · Recovery Phone · نقل محلي · "+meta.name+" · جزء "+(n+1),forceDocument:true});
+  recvItem.chunks[n]={n,off,hash,iv,size:raw.byteLength,ps:data.size,
+   codec:comp.codec||undefined,gz:comp.gz||undefined,
+   tg:"mt:"+recovery().phone.chatId+":"+msg.id,recovery:"phone"};
+  recvReg.set(hash,{...recvItem.chunks[n]});
+  await putItem(recvItem)};
+ const takeRecv=async count=>{
+  const raw=new Uint8Array(count);let o=0;
+  while(o<count){const u=recvBuf[0],take=Math.min(u.length,count-o);
+   raw.set(u.subarray(0,take),o);o+=take;
+   if(take===u.length)recvBuf.shift();else recvBuf[0]=u.subarray(take)}
+  const off=recvOffset-recvBufLen;recvBufLen-=count;await flushRecvChunk(raw,off)};
+ const flushRecv=async(final)=>{
+  if(final&&(recvBufLen||!recvItem.chunks.length))await takeRecv(recvBufLen)};
  pc.ondatachannel=e=>{dc=e.channel;dc.binaryType="arraybuffer";
-  dc.onmessage=async ev=>{if(typeof ev.data==="string"){const j=JSON.parse(ev.data);
-    if(j.meta){meta=j;parts=[];got=0;
-     if(!$("autoAccept").checked&&!confirm("استلام «"+j.name+"» ("+fmt(j.size)+")؟")){pc.close();setRecvProg("رفضت الاستلام");return}
-     setRecvProg("استلام "+j.name+"…")}
-    if(j.done&&meta){const blob=new Blob(parts,{type:meta.type});
-     const f=new File([blob],meta.name,{type:meta.type});
-     await importFile(f,"نقل محلي");renderAll();
-     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=meta.name;a.click();
-     setRecvProg("✓ استُلم "+meta.name+" ("+fmt(meta.size)+") وحُفظ في خزنتك ونُزّل على جهازك");
-     const wd=$("webDownload");if(wd&&$("webRecv").classList.contains("on"))
-      wd.innerHTML=`<a class="btn" style="display:block;text-align:center;text-decoration:none;padding:15px" href="${a.href}" download="${esc(meta.name)}">⬇️ تنزيل ${esc(meta.name)} (${fmt(meta.size)})</a>`}
-    return}
-   parts.push(ev.data);got+=ev.data.byteLength;
-   if(meta)setRecvProg("استلام "+meta.name+": "+Math.round(got/meta.size*100)+"% · "+
-    fmt(got/Math.max(1,(Date.now()-t0)/1000))+"/ث")}};
+  dc.onmessage=ev=>{recvChain=recvChain.then(async()=>{
+   try{
+    if(typeof ev.data==="string"){const j=JSON.parse(ev.data);
+     if(j.meta){meta=j;got=0;recvBuf=[];recvBufLen=0;recvHashes=[];recvLan=null;
+      recvScanner=cdcScanner();recvOffset=0;recvFileHash=sha256Stream();
+      recvReg=goldenChunkRegistry(await allItems());
+      if(lanSaveDir){
+       if(!$("autoAccept").checked&&!confirm("استلام «"+j.name+"» ("+fmt(j.size)+") وحفظه مباشرة في مجلد الكمبيوتر المختار عبر LAN بلا ميجات بيانات؟")){
+        pc.close();setRecvProg("رفضت الاستلام");return}
+       recvLan=await lanBeginReceive(j,lanSaveDir);
+       setRecvProg("استلام وحفظ مباشر في مجلد الكمبيوتر عبر LAN: "+j.name+"…");return}
+      if(!isWifiNetwork()){pc.close();
+       setRecvProg("📶 لا إرسال إلى Telegram أبدًا إلا عند الواي فاي — الاستلام المباشر إلى Telegram متوقف حتى الواي فاي واختيارك «إرسالها الآن»");return}
+      if(transferChoice("phone")!=="online"){pc.close();
+       setRecvProg("خيار Recovery Phone الحالي: نسختي بفهرسة دون إرساله إلى Telegram — اختر مجلد حفظ محلي على الكمبيوتر، أو بدّل خيار القسم إلى نسخي أو نقلي عبر الإنترنت");return}
+      if(!mtClient||!mtMe){pc.close();setRecvProg("اختر مجلد حفظ محلي على الكمبيوتر أولًا، أو اربط Telegram — بلا مجلد لا حفظ محليًا");return}
+      if(!$("autoAccept").checked&&!confirm("نسخي أو نقلي عبر الإنترنت: استلام «"+j.name+"» ("+fmt(j.size)+") وتخزينه فورًا في مجموعة Recovery Phone الخاصة في Telegram وحدها دون وجهة أخرى؟ استهلاك الإنترنت المتوقع نحو "+fmt(j.size)+" كحد أعلى قبل CDC وإزالة التكرار وأكبر تقليص بلا فقد والتشفير.")){
+       pc.close();setRecvProg("رفضت الاستلام");return}
+      const rec=await ensureRecovery("phone");
+      recvEntity=await mtClient.getEntity(rec.chatId.startsWith("-")?rec.chatId:Number(rec.chatId))
+       .catch(()=>mtClient.getEntity(rec.chatId));
+      recvItem={id:"f"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+       name:j.name,type:j.type,size:j.size,date:Date.now(),added:Date.now(),
+       cat:catOf(j.name,j.type),album:"نقل محلي",fav:false,chunks:[],synced:false,
+       queued:false,localOnly:false,source:"device",mime:j.type||""};
+      await putItem(recvItem);setRecvProg("استلام وبث مباشر إلى Telegram: "+j.name+"…")}
+     if(j.done&&meta&&recvLan){const item=await lanFinishReceive(recvLan);recvLan=null;renderAll();
+      setRecvProg("✓ استُلم "+meta.name+" ("+fmt(meta.size)+") وحُفظ في مجلد الكمبيوتر عبر LAN بلا ميجات بيانات — مفهرس Recovery PC "+PENDING_LABEL+"، ولم يُرسل إلى Telegram");return}
+     if(j.done&&meta&&recvItem){await flushRecv(true);
+      recvItem.fileHash=recvFileHash.hex();recvItem.storedHash=recvItem.fileHash;
+      recvItem.manifest=await goldenManifest(meta.size,recvItem.storedHash,recvHashes,
+       recvItem.chunks.map(c=>c.size),recvItem.chunks.map(c=>c.off||0),null);
+      recvItem.synced=got===meta.size;await putItem(recvItem);
+      if(recvItem.synced)await verifyGoldenItem(recvItem);
+      renderAll();
+      setRecvProg("✓ استُلم "+meta.name+" ("+fmt(meta.size)+") وحُفظ في سحابة Telegram الخاصة فقط واكتمل التحقق — لا نسخة على الجهاز ولا داخل التطبيق");
+      recvBuf=[];recvBufLen=0}
+     return}
+    const u=new Uint8Array(ev.data);got+=u.length;
+    if(recvLan){await lanWriteReceive(recvLan,u);
+     if(meta)setRecvProg("استلام وحفظ في مجلد الكمبيوتر عبر LAN: "+meta.name+": "+
+      Math.round(got/Math.max(1,meta.size)*100)+"% · "+fmt(got/Math.max(1,(Date.now()-t0)/1000))+"/ث — بلا ميجات بيانات");
+     return}
+    recvFileHash.update(u);recvBuf.push(u);recvBufLen+=u.length;recvOffset+=u.length;
+    for(const cut of recvScanner.feed(u)){
+     /* cut داخل هذه الدفعة؛ ما قبلها في المخزن + أولها = جزء CDC كامل */
+     const before=recvBufLen-u.length;
+     await takeRecv(before+cut)}
+    if(meta)setRecvProg("استلام وبث CDC إلى مجموعة Recovery Phone الخاصة في Telegram: "+meta.name+": "+
+     Math.round(got/Math.max(1,meta.size)*100)+"% · "+fmt(got/Math.max(1,(Date.now()-t0)/1000))+"/ث — مؤقت جزء CDC واحد فقط")
+   }catch(err){recvBuf=[];recvBufLen=0;await lanAbortReceive(recvLan);recvLan=null;
+    try{pc.close()}catch(_){}
+    setRecvProg("توقف الاستلام ونُظف المؤقت: "+err.message)}}).catch(()=>{})}};
  await pc.setRemoteDescription(offer);
  const ans=await pc.createAnswer();await pc.setLocalDescription(ans);await waitIce(pc);
  await signal(code,"answer",pc.localDescription)}
@@ -3464,6 +4154,7 @@ if(location.hash.startsWith("#recv=")){const code=location.hash.slice(6).toUpper
  setTimeout(()=>receiveFrom(code),80)}
 renderCachedHome();
 requestAnimationFrame(()=>renderAll());
+setTimeout(()=>showPendingSendNotifications().catch(()=>{}),1200);
 /* استكمال تنظيف تلقائي لم يكتمل قبل قتل التطبيق + مؤقتات معاينة يتيمة، في وقت خامل */
 setTimeout(()=>{const run=()=>autoCleanOnClose("startup").catch(()=>{});
  if(window.requestIdleCallback)requestIdleCallback(run,{timeout:8000});else run()},6000);
@@ -3472,6 +4163,6 @@ setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(()=>mtRestore(
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))
  navigator.serviceWorker.register("/sw.js").catch(()=>{});
 </script><script>fetch("https://sahabati.mdeko.workers.dev/api/health").then(r=>r.json()).then(j=>{
- if(j.version&&j.version!=="5.1"){const e=document.getElementById("updBox");
+ if(j.version&&j.version!=="5.2"){const e=document.getElementById("updBox");
   if(e)e.innerHTML='· <a href="https://sahabati.mdeko.workers.dev/download/sahabati.apk" style="color:#0f5fc4;font-weight:700">تحديث '+j.version+' متاح — ثبّته فوق الحالي دون حذف بياناتك</a>'}}).catch(()=>{})</script>
 </body></html>
