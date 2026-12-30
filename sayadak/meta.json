@@ -1,7 +1,7 @@
 {
- "version": "5.2",
- "index_size": 2164481,
- "index_sha256": "f1c07406e8391974f6f04be8b2147cfda4f9e2691aed4f302f5babbc74940ca5",
+ "version": "5.3",
+ "index_size": 2165079,
+ "index_sha256": "7154df9fe8c491833ec4daef9307b5bf39b7eb40b018562cb3eacd793f96bdc5",
  "apk_size": 1067072,
- "apk_sha256": "65f212fb281bcb9cc68b2b9f90ae8f120cc89a40a848c96ae1e25fe2308f5686"
+ "apk_sha256": "ee7654baa6ea64fd163f469a67816d924b7b156f92f7426a947a63174af26036"
 }
